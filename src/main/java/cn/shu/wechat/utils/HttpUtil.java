@@ -87,6 +87,9 @@ public class HttpUtil {
 
     private final static WechatConfiguration config = SpringContextHolder.getBean(WechatConfiguration.class);
 
+    /** 最大重试次数（针对 content-length 不匹配等网络抖动类 IOException） */
+    private static final int MAX_RETRY = 1;
+
     public static<R> R doPost(String url, String jsonBody, HttpResponse.BodyHandler<R> bodyHandler) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
                 .timeout(Duration.ofMinutes(5))
@@ -99,14 +102,49 @@ public class HttpUtil {
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
 
-        try {
-            HttpResponse<R> response = clientWithRedirect.send(request, bodyHandler);
-
-            return response.body();
-        } catch (HttpTimeoutException e) {
-            log.error("请求超时: {}", url, e);
-            throw e;
+        IOException lastException = null;
+        for (int attempt = 1; attempt <= MAX_RETRY; attempt++) {
+            try {
+                HttpResponse<R> response = clientWithRedirect.send(request, bodyHandler);
+                return response.body();
+            } catch (HttpTimeoutException e) {
+                // 超时不重试，直接抛出
+                log.error("请求超时: {}", url, e);
+                throw e;
+            } catch (IOException e) {
+                lastException = e;
+                // content-length 不匹配、连接被重置等网络抖动类异常才重试
+                if (isRetryableIoException(e) && attempt < MAX_RETRY) {
+                    long backoff = 1000L * attempt; // 1s, 2s, 3s
+                    log.warn("请求失败（第 {}/{} 次），{}ms 后重试: {} - {}", attempt, MAX_RETRY, backoff, url, e.getMessage());
+                    Thread.sleep(backoff);
+                } else {
+                    log.error("请求失败，已达最大重试次数或不可重试: {}", url, e);
+                    throw e;
+                }
+            }
         }
+        throw lastException;
+    }
+
+    /**
+     * 判断 IOException 是否属于可重试的网络抖动类异常。
+     * 微信服务器偶尔会在 HTTP/1.1 下提前关闭连接，导致
+     * "fixed content-length: X, bytes received: Y" 或 SSL BUFFER_UNDERFLOW。
+     */
+    private static boolean isRetryableIoException(IOException e) {
+        String msg = e.getMessage();
+        if (msg == null) {
+            // 检查 cause
+            Throwable cause = e.getCause();
+            if (cause != null) msg = cause.getMessage();
+        }
+        if (msg == null) return false;
+        return msg.contains("fixed content-length")
+                || msg.contains("BUFFER_UNDERFLOW")
+                || msg.contains("Connection reset")
+                || msg.contains("broken pipe")
+                || msg.contains("recv failure");
     }
 
 
