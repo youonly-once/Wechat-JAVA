@@ -1046,13 +1046,24 @@ public class ContactsTools {
                 if ("attrstatus".equalsIgnoreCase(fieldName)) {
                     continue;
                 }
-
-                // 问题4：null 值规范化 —— String 字段做 null→"" 规范化，其他类型保持原样；仅二者都 null 时才跳过
+                if ("snsflag".equalsIgnoreCase(fieldName)) {
+                    continue;
+                }
+                if ("uin".equalsIgnoreCase(fieldName)) {
+                    continue;
+                }
+                // null 值规范化：
+                // - String 字段：null -> ""
+                // - 数值字段（Integer/Long/Byte/Short 等）：null -> 0，避免 null->0 的默认值填充被误报为差异
+                // - 其他类型保持原样
                 Object oldV;
                 Object newV;
                 if (oldValue instanceof String || newValue instanceof String) {
                     oldV = oldValue == null ? "" : oldValue;
                     newV = newValue == null ? "" : newValue;
+                } else if (oldValue instanceof Number || newValue instanceof Number) {
+                    oldV = oldValue == null ? 0 : oldValue;
+                    newV = newValue == null ? 0 : newValue;
                 } else {
                     oldV = oldValue;
                     newV = newValue;
@@ -1095,5 +1106,45 @@ public class ContactsTools {
         }
 
         return diffMap;
+    }
+    public static Map<String, Long> getCountGroupByAttr(String groupName, String attr) {
+        List<Contacts> memberList = Optional.ofNullable(Core.getMemberMap().get(groupName))
+                .map(Contacts::getMemberlist)
+                .orElseGet(ArrayList::new);
+       return getCountGroupByAttr(memberList,attr);
+
+    }
+    public static Map<String, Long> getCountGroupByAttr(Collection<Contacts> sourceList, String attr) {
+        try {
+            Field declaredField = Contacts.class.getDeclaredField(attr);
+            declaredField.setAccessible(true);
+            Map<String, Long> map = sourceList.stream()
+                    .collect(Collectors.groupingBy(contacts -> {
+                        Object value = null;
+                        try {
+                            value = declaredField.get(contacts);
+                        } catch (IllegalAccessException e) {
+                            e.printStackTrace();
+                        }
+                        if (value == null || "".equals(value.toString())) {
+                            value = "未设置" + attr;
+                        } else if (attr.equals("sex")) {
+                            if (Byte.parseByte(value.toString()) == 2) {
+                                value = "女";
+                            } else if (Byte.parseByte(value.toString()) == 1) {
+                                value = "男";
+                            } else {
+                                value = "未设置";
+                            }
+                        }
+                        return value.toString();
+                    }, Collectors.counting()));
+
+            return map;
+
+        } catch (NoSuchFieldException e) {
+            throw new RuntimeException("未找到属性："+attr);
+        }
+
     }
 }

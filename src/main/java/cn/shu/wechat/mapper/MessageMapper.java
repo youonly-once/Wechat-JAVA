@@ -90,6 +90,7 @@ public interface MessageMapper extends BaseMapper<Message> {
      */
     List<Map<String,Object>> groupByContent(@Param("fromUserName") String fromUserName,
                                                     @Param("fromNickName") String fromNickName,
-                                                    @Param("fromRemarkName") String fromRemarkName);
+                                                    @Param("fromRemarkName") String fromRemarkName,
+                                            @Param("n") Integer n);
 
 }

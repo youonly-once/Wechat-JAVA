@@ -1258,7 +1258,7 @@ order by create_time desc
     content
     ORDER BY
     count( * ) DESC
-    limit 0,10
+    limit 0,#{n}
   </select>
 
 

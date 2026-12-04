@@ -50,8 +50,12 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
     @Resource
     private StatusMapper statusMapper;
 
+//    @Resource
+//    private Ollama ollama;
+
     @Resource
-    private Ollama ollama;
+    private Qwen qwen;
+
 
     /**
      * autoChatUserNameList 包含 发送者：自动回复
@@ -479,7 +483,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
     private List<Message> autoReply(String text, AddMsgList msg)  {
         try {
 
-            String result = ollama.chatWithSpringAi(msg.getMemberName() == null ? msg.getFromUserName() : msg.getMemberName(), msg.getFromUserName(), text);
+            String result = qwen.chat(msg.getMemberName() == null ? msg.getFromUserName() : msg.getMemberName(), msg.getFromUserName(), text);
             List<Message> messageList = Collections.singletonList(Message.builder()
                     .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                     .toUsername(msg.getFromUserName())
@@ -493,11 +497,11 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
 
         } catch (Exception e) {
             log.error(e.getMessage());
-            try {
-                return handleTuLingMsg(TuLingUtil.robotMsgTuling(text), msg);
-            } catch (InterruptedException | IOException ex) {
-                log.error(ex.getMessage());
-            }
+//            try {
+//                return handleTuLingMsg(TuLingUtil.robotMsgTuling(text), msg);
+//            } catch (InterruptedException | IOException ex) {
+//                log.error(ex.getMessage());
+//            }
         }
         return Collections.emptyList();
     }
@@ -515,20 +519,20 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
             String msgFilePath = msg.getFilePath();
             if (autoChatUserNameList.contains(to)) {
                 DownloadManager.awaitDownloadTimeOut(msgFilePath);
-                String result = ollama.chatWithHistory(msg.getFromUserName(), Paths.get(msgFilePath));
-                return Collections.singletonList(Message.builder()
-                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
-                        .toUsername(msg.getFromUserName())
-                        .content(result).build());
+//                String result = qwen.chatWithPic(msg.getFromUserName(), Paths.get(msgFilePath));
+//                return Collections.singletonList(Message.builder()
+//                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+//                        .toUsername(msg.getFromUserName())
+//                        .content(result).build());
             } else if (autoChatWithPersonal && !msg.isGroupMsg()) {
                 DownloadManager.awaitDownloadTimeOut(msgFilePath);
-                String result = ollama.chatWithHistory(msg.getFromUserName(),Paths.get(msgFilePath));
-                return Collections.singletonList(Message.builder()
-                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
-                        .toUsername(msg.getFromUserName())
-                        .content(result).build());
+//                String result = qwen.chatWithPic(msg.getFromUserName(),Paths.get(msgFilePath));
+//                return Collections.singletonList(Message.builder()
+//                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+//                        .toUsername(msg.getFromUserName())
+//                        .content(result).build());
             }
-        } catch (NullPointerException | IOException e) {
+        } catch (NullPointerException e) {
             log.error(e.getMessage(),e);
         }
         return null;
@@ -889,22 +893,22 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
             String to = ContactsTools.getContactDisplayNameByUserName(msg.getFromUserName());
             String msgFilePath = msg.getFilePath();
             if (autoChatUserNameList.contains(to)) {
-                DownloadManager.awaitDownloadTimeOut(msgFilePath);
-                String result = ollama.chatWithHistory(msg.getFromUserName(), Paths.get(msgFilePath));
-
-                return Collections.singletonList(Message.builder()
-                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
-                        .toUsername(msg.getFromUserName())
-                        .content(result).build());
+//                DownloadManager.awaitDownloadTimeOut(msgFilePath);
+//                String result = qwen.chatWithPic(msg.getFromUserName(), Paths.get(msgFilePath));
+//
+//                return Collections.singletonList(Message.builder()
+//                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+//                        .toUsername(msg.getFromUserName())
+//                        .content(result).build());
             } else if (autoChatWithPersonal && !msg.isGroupMsg()) {
-                DownloadManager.awaitDownloadTimeOut(msgFilePath);
-                String result = ollama.chatWithHistory(msg.getFromUserName(),Paths.get(msgFilePath));
-                return Collections.singletonList(Message.builder()
-                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
-                        .toUsername(msg.getFromUserName())
-                        .content(result).build());
+               // DownloadManager.awaitDownloadTimeOut(msgFilePath);
+//                String result = qwen.chatWithPic(msg.getFromUserName(),Paths.get(msgFilePath));
+//                return Collections.singletonList(Message.builder()
+//                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+//                        .toUsername(msg.getFromUserName())
+//                        .content(result).build());
             }
-        } catch (NullPointerException | IOException e) {
+        } catch (NullPointerException e) {
             log.error(e.getMessage());
         }
         return null;

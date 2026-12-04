@@ -98,18 +98,24 @@ public final class ChartUtil {
      *
      * @param userName 用户昵称
      * @param attrName 属性名称
-     * @param width    图片宽度
-     * @param height   图片高度
      * @return JFreeChart
      */
-    private Optional<JFreeChart> makeContactsAttrPieChart(String userName, String attrName, int width, int height){
+    private Optional<JFreeChart> makeContactsAttrPieChart(String userName, String attrName){
         Optional<JFreeChart> jFreeChartOptional = Optional.empty();
         if (ContactsTools.isRoomContact(userName)) {
             String remarkNameByGroupUserName = ContactsTools.getContactDisplayNameByUserName(userName);
-            jFreeChartOptional = makeGroupMemberAttrPieChart(userName, remarkNameByGroupUserName, attrName, width, height);
+            jFreeChartOptional = makeGroupMemberAttrPieChart(userName, remarkNameByGroupUserName, attrName);
         } else if (userName.equals(Core.getUserName())) {
-            jFreeChartOptional = makeMineContactsAttrPieChart(attrName, width, height);
+            jFreeChartOptional = makeMineContactsAttrPieChart(attrName);
 
+        }
+        return jFreeChartOptional;
+    }
+    private Optional<JFreeChart> makeContactsAttrPieChart(Map<String, Long> attrCount,String userName, String attrName){
+        Optional<JFreeChart> jFreeChartOptional = Optional.empty();
+        if (ContactsTools.isRoomContact(userName)) {
+            String remarkNameByGroupUserName = ContactsTools.getContactDisplayNameByUserName(userName);
+            jFreeChartOptional = makeGroupMemberAttrPieChart(attrCount, remarkNameByGroupUserName, attrName);
         }
         return jFreeChartOptional;
     }
@@ -122,9 +128,15 @@ public final class ChartUtil {
      * @param height   图片高度
      * @return 图片路径
      */
+    public Optional<String> makeContactsAttrPieChartAsPng(Map<String, Long> attrCount, String userName,String attrName, int width, int height) {
+        String chartName = UUID.randomUUID().toString().replace("-", "") + "_" + attrName + ".png";
+        Optional<JFreeChart> jFreeChartOptional = makeContactsAttrPieChart(attrCount,userName, attrName);
+        return jFreeChartOptional.map(a->saveChartAsPng(chartName,a , width, height));
+    }
+
     public Optional<String> makeContactsAttrPieChartAsPng(String userName, String attrName, int width, int height) {
         String chartName = UUID.randomUUID().toString().replace("-", "") + "_" + attrName + ".png";
-        Optional<JFreeChart> jFreeChartOptional = makeContactsAttrPieChart(userName, attrName, width, height);
+        Optional<JFreeChart> jFreeChartOptional = makeContactsAttrPieChart(userName, attrName);
         return jFreeChartOptional.map(a->saveChartAsPng(chartName,a , width, height));
     }
 
@@ -138,7 +150,7 @@ public final class ChartUtil {
      * @return BufferedImage
      */
     public Optional<BufferedImage> makeContactsAttrPieChartAsBufferedImage(String userName, String attrName, int width, int height) {
-        Optional<JFreeChart> jFreeChartOptional = makeContactsAttrPieChart(userName, attrName, width, height);
+        Optional<JFreeChart> jFreeChartOptional = makeContactsAttrPieChart(userName, attrName);
         return jFreeChartOptional.map(jFreeChart -> jFreeChart.createBufferedImage(width, height));
     }
 
@@ -148,28 +160,23 @@ public final class ChartUtil {
      * @param groupName       群id
      * @param groupRemarkName 群备注
      * @param attrName        属性名
-     * @param width           图片宽度
-     * @param height          图片高度
      * @return 图表对象
      */
-    public Optional<JFreeChart> makeGroupMemberAttrPieChart(String groupName, String groupRemarkName, String attrName, int width, int height) {
-        log.info("makeGroupMemberAttrPieChart：" + attrName);
+    public Optional<JFreeChart> makeGroupMemberAttrPieChart(String groupName, String groupRemarkName, String attrName) {
 
         List<Contacts> memberList = Optional.ofNullable(Core.getMemberMap().get(groupName))
                 .map(Contacts::getMemberlist)
-                .orElseGet(() -> {
-                    /*try {
-                        return loginService.WebWxBatchGetContact(groupName);
-                    } catch (IOException | InterruptedException e) {
-                        return Core.getMemberMap().get(groupName).getMemberlist();
-                    }*/
-                    return new ArrayList<>();
-                });
-        if (!Optional.ofNullable(memberList).isPresent()) {
-            return Optional.empty();
-        }
+                .orElseGet(ArrayList::new);
+        Map<String, Long> countGroupByAttr = ContactsTools.getCountGroupByAttr(memberList, attrName);
+        return makeGroupMemberAttrPieChart(countGroupByAttr,groupRemarkName,attrName);
+
+    }
+
+    public Optional<JFreeChart> makeGroupMemberAttrPieChart(Map<String, Long> map, String groupRemarkName, String attrName) {
+        log.info("makeGroupMemberAttrPieChart：" + attrName);
+
         String title = "【" + groupRemarkName + "】群成员" + attrName + "比例";
-        Optional<DefaultPieDataset<String>> dataPieSet = getPieChatDatasetByWXContactsAttr(memberList, attrName);
+        Optional<DefaultPieDataset<String>> dataPieSet = getPieChatDatasetByWXContactsAttr(map);
         return dataPieSet.flatMap(stringDefaultPieDataset -> createValidityComparePimChar(stringDefaultPieDataset, title));
 
     }
@@ -178,60 +185,31 @@ public final class ChartUtil {
      * 我的好友属性饼图
      *
      * @param attrName 属性名
-     * @param width    图片宽度
-     * @param height   图片高度
      * @return 图表对象
      */
-    public Optional<JFreeChart> makeMineContactsAttrPieChart(String attrName, int width, int height) {
+    public Optional<JFreeChart> makeMineContactsAttrPieChart(String attrName) {
         String title = attrName + "分布图";
-        Optional<DefaultPieDataset<String>> dataPieSet = getPieChatDatasetByWXContactsAttr(Core.getMemberMap().values(), attrName);
+        Optional<DefaultPieDataset<String>> dataPieSet = getPieChatDatasetByWXContactsAttr(ContactsTools.getCountGroupByAttr(Core.getMemberMap().values(), attrName));
         return dataPieSet.flatMap(stringDefaultPieDataset -> createValidityComparePimChar(stringDefaultPieDataset, title));
     }
 
     /**
      * 根据属性创建饼图数据集
      *
-     * @param sourceList 数据源
-     * @param attr       属性名
+     * @param map
      * @return 饼图数据集
      */
-    public Optional<DefaultPieDataset<String>> getPieChatDatasetByWXContactsAttr(Collection<Contacts> sourceList, String attr) {
-        try {
-            Field declaredField = Contacts.class.getDeclaredField(attr);
-            declaredField.setAccessible(true);
-            DefaultPieDataset<String> dataset = new DefaultPieDataset<>();
-            Map<String, Long> map = sourceList.stream()
-                    .collect(Collectors.groupingBy(contacts -> {
-                        Object value = null;
-                        try {
-                            value = declaredField.get(contacts);
-                        } catch (IllegalAccessException e) {
-                            e.printStackTrace();
-                        }
-                        if (value == null || "".equals(value.toString())) {
-                            value = "未设置" + attr;
-                        } else if (attr.equals("sex")) {
-                            if (Byte.parseByte(value.toString()) == 2) {
-                                value = "女";
-                            } else if (Byte.parseByte(value.toString()) == 1) {
-                                value = "男";
-                            } else {
-                                value = "未设置";
-                            }
-                        }
-                        return value.toString();
-                    }, Collectors.counting()));
-            for (Map.Entry<String, Long> entry : map.entrySet()) {
-                dataset.setValue(entry.getKey(), entry.getValue());
-            }
-            dataset.sortByValues(SortOrder.DESCENDING);
-            return Optional.of(dataset);
+    public Optional<DefaultPieDataset<String>> getPieChatDatasetByWXContactsAttr(Map<String, Long> map) {
 
-        } catch (NoSuchFieldException e) {
-            e.printStackTrace();
+        DefaultPieDataset<String> dataset = new DefaultPieDataset<>();
+
+        for (Map.Entry<String, Long> entry : map.entrySet()) {
+            dataset.setValue(entry.getKey(), entry.getValue());
         }
-        return Optional.empty();
+        dataset.sortByValues(SortOrder.DESCENDING);
+        return Optional.of(dataset);
     }
+
 
 
     /**
@@ -381,16 +359,8 @@ public final class ChartUtil {
         String nickName = ContactsTools.getContactNickNameByUserName(userName);
         String remarkName = ContactsTools.getContactRemarkNameByUserName(userName);
         //内容汇总
-        List<Map<String, Object>> mapsContent = messageMapper.groupByContent(userName, nickName, remarkName);
-        DefaultCategoryDataset categoryDatasetOfContent = new DefaultCategoryDataset();
-
-        for (Map<String, Object> map : mapsContent) {
-            categoryDatasetOfContent.setValue(Double.parseDouble(map.get("count").toString())
-                    ,"发送次数"
-                    ,map.get("content").toString().length()>10?map.get("content").toString().substring(0,10)+"...":map.get("content").toString());
-        }
-        Optional<JFreeChart> barChart = createBarChart(categoryDatasetOfContent, "消息内容", "发送数量", "【" + nickName + "】群消息内容排行");
-        return barChart.map(chart -> chart.createBufferedImage(900, 700));
+        List<Map<String, Object>> mapsContent = messageMapper.groupByContent(userName, nickName, remarkName,10);
+        return makeWXGroupMessageTopBufferedImage(userName, mapsContent);
 
     }
 
@@ -418,6 +388,26 @@ public final class ChartUtil {
     public String makeWXGroupMessageTopFile(String userName) {
         Optional<BufferedImage> bufferedImage = makeWXGroupMessageTopBufferedImage(userName);
         return writeBufferedImageAsPNG(bufferedImage,"makeWXGroupMessageTop1"+System.nanoTime()+".png");
+    }
+
+    public String makeWXGroupMessageTopFile(String userName, List<Map<String, Object>> countGroupByContent) {
+        Optional<BufferedImage> bufferedImage = makeWXGroupMessageTopBufferedImage(userName,countGroupByContent);
+        return writeBufferedImageAsPNG(bufferedImage,"makeWXGroupMessageTop1"+System.nanoTime()+".png");
+    }
+
+    private Optional<BufferedImage> makeWXGroupMessageTopBufferedImage(String userName, List<Map<String, Object>> countGroupByContent) {
+
+        String nickName = ContactsTools.getContactNickNameByUserName(userName);
+
+        DefaultCategoryDataset categoryDatasetOfContent = new DefaultCategoryDataset();
+
+        for (Map<String, Object> map : countGroupByContent) {
+            categoryDatasetOfContent.setValue(Double.parseDouble(map.get("count").toString())
+                    ,"发送次数"
+                    ,map.get("content").toString().length()>10?map.get("content").toString().substring(0,10)+"...":map.get("content").toString());
+        }
+        Optional<JFreeChart> barChart = createBarChart(categoryDatasetOfContent, "消息内容", "发送数量", "【" + nickName + "】群消息内容排行");
+        return barChart.map(chart -> chart.createBufferedImage(900, 700));
     }
 
     /**
