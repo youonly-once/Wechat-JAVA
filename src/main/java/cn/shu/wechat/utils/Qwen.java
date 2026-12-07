@@ -15,16 +15,21 @@ import dev.langchain4j.store.memory.chat.ChatMemoryStore;
 import dev.langchain4j.store.memory.chat.InMemoryChatMemoryStore;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
+import javax.net.ssl.SSLContext;
 import java.io.IOException;
+import java.net.ProxySelector;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.NoSuchAlgorithmException;
+import java.security.Security;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,7 +42,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class Qwen {
 
-    private static final String DASHSCOPE_BASE_URL = "https://%s.cn-beijing.maas.aliyuncs.com/compatible-mode/v1";
 
     /**
      * 百炼“查询模型列表”接口，%s 为业务空间 ID（WorkspaceId）
@@ -70,9 +74,14 @@ public class Qwen {
     @Value("${aliyun.bailian.workspace-id}")
     private String workspaceId;
 
+    @Value("${aliyun.bailian.baseUrl}")
+    private String baseUrl;
+
+    @Value("${aliyun.bailian.modelsApiUrl}")
+    private String modelsApiUrl;
+
     @Value("${aliyun.bailian.apikey}")
     private String apiKey;
-
     /**
      * 降级顺序配置，逗号分隔，配置后优先生效
      */
@@ -82,8 +91,6 @@ public class Qwen {
     @Value("${aliyun.bailian.chat-timeout:300000}")
     private long chatTimeoutMillis;
 
-    @Resource
-    private Assisant assisant;
 
     /**
      * 模型名 -> Assisant 代理缓存，同一模型只构建一次
@@ -103,26 +110,9 @@ public class Qwen {
                 .build());
     }
 
-    @Bean
-    public Assisant assistant(@Qualifier("testModel") ChatModel model) {
-        return  AiServices.builder(Assisant.class)
-                .chatModel(model)
-                .tools(functionCallingService)
-                .chatMemoryProvider(chatMemoryProvider)
-                .build();
-    }
-
-    @Bean
-    @Qualifier("testModel")
-    public ChatModel testModel(@Value("${aliyun.bailian.workspace-id}") String workspaceId) {
-        return buildChatModel(
-                "https://dashscope.aliyuncs.com/compatible-mode/v1",
-                "sk-98220bde55ee41b091cbe5ee20db520c",
-                "deepseek-v4.1-flash");
-    }
 
     private ChatModel createQwenModel(String modelName) {
-        return buildChatModel(DASHSCOPE_BASE_URL, apiKey, modelName);
+        return buildChatModel(baseUrl, apiKey, modelName);
     }
 
     /**
@@ -134,38 +124,37 @@ public class Qwen {
                 .baseUrl(baseUrl)
                 .apiKey(modelApiKey)
                 .modelName(modelName)
-                .timeout(Duration.ofMillis(300000))
-                // 429 由外层降级逻辑处理，模型内部不重试，保证快速切换
                 .maxRetries(0)
                 .build();
     }
 
 
 
-
     /**
      * 按降级顺序调用文本模型，遇到 429（限流/额度限制）切换下一个
      */
-    public String chat(String fromUserName, String toUserName, String question) {
-        List<String> models = textModels();
-        RateLimitException lastException = null;
-        for (String model : models) {
+    /**
+     *
+     * @param memberNameOrUserName  是群则为群成员，非群则为用户
+     * @param fromUserName 群则是群用户，否则和memberNameOrUserName同值
+     * @param question 问题
+     * @param modelName 模型
+     * @return
+     */
+    public String chat(String memberNameOrUserName, String fromUserName, String question,String modelName) {
             try {
-                FunctionCallingService.setUserName(toUserName);
-                Result<String> chat = assisant.chat(fromUserName, question);
+                //消息即将发给谁
+                FunctionCallingService.setUserName(fromUserName);
+                //memberNameOrUserName 主要用于消息会话保存，如果是群聊则群成员隔离
+                Result<String> chat = assistant(modelName).chat(memberNameOrUserName, question);
                 String answer = Assisant.extractAnswer(chat);
-                if (answer != null) {
+                if (StringUtils.isNotEmpty(answer)) {
                     return answer;
                 }
-                log.warn("百炼模型 {} 返回空结果，切换下一个模型", model);
-            } catch (RateLimitException e) {
-                lastException = e;
-                log.warn("百炼模型 {} 触发限流或额度限制(429)，切换下一个模型: {}", model, e.getMessage());
+                throw new RuntimeException("模型返回空！");
             } finally {
                 FunctionCallingService.clearUserName();
             }
-        }
-        throw new IllegalStateException("全部文本模型均触发限流或额度限制: " + models, lastException);
     }
 
     /**
@@ -215,7 +204,8 @@ public class Qwen {
                 .toList();
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws NoSuchAlgorithmException {
+        System.setProperty("jsse.enableSNIExtension", "false");
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(String.format(MODELS_API_URL, "llm-s5hs5unsdba8f9i3")
                         + "?capabilities=TG&page_no=" + 1 + "&page_size=100&language=zh-CN"))

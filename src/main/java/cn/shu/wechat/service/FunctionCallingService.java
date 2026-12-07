@@ -57,7 +57,7 @@ public class FunctionCallingService {
     /**
      * 群成员属性：自然语言 -> 数据库字段
      */
-    private static final Map<String, String> ATTRIBUTE_MAP = Map.ofEntries(
+    private static final Map<String, String> ATTRIBUTE_MAP_Z = Map.ofEntries(
             Map.entry("性别", "sex"),
             Map.entry("城市", "city"),
             Map.entry("省份", "province"),
@@ -95,6 +95,12 @@ public class FunctionCallingService {
             Map.entry("头像图标", "avatarIcon"),
             Map.entry("群名称", "groupName")
     );
+
+    Map<String, String> ATTRIBUTE_MAP_E = ATTRIBUTE_MAP_Z.entrySet().stream()
+            .collect(Collectors.toMap(
+                    Map.Entry::getValue,
+                    Map.Entry::getKey
+            ));
 
     @Resource
     private ChartUtil chartUtil;
@@ -213,8 +219,8 @@ public class FunctionCallingService {
         });
     }
 
-    @Tool("统计当前会话最近N条消息中重复出现的内容及次数，返回内容与数量列表")
-    public List<Map<String, Object>> countMessagesByContent(@P("要统计的消息条数，例如 20，默认传10") int n) {
+    @Tool("统计当前会话消息中重复出现的内容及次数，返回数量最多的前n条内容与数量列表")
+    public List<Map<String, Object>> countMessagesByContent(@P("要返回的统计列表数量，例如 10，默认传10") int n) {
         return safeRun(() -> {
             String userName = contextToUserName.get();
             String nickName = ContactsTools.getContactNickNameByUserName(userName);
@@ -225,7 +231,7 @@ public class FunctionCallingService {
         });
     }
 
-    @Tool(value = "根据已统计好的内容数量绘制关键词柱状图并发送到当前会话", returnBehavior = ReturnBehavior.IMMEDIATE)
+    @Tool(value = "根据已统计好的消息重复次数绘制关键词柱状图并发送到当前会话", returnBehavior = ReturnBehavior.IMMEDIATE)
     public String generateContentCountChart(
             @P("按消息内容统计好的数量列表，JSON数组字符串，例如 [{\"content\":\"你好\",\"count\":10}]，来自 countMessagesByContent 工具的结果") String countGroupByContentJson) {
         return safeRun(() -> {
@@ -280,7 +286,7 @@ public class FunctionCallingService {
             String attributeEn = resolveAttribute(attribute);
             if (attributeEn == null) {
                 throw new IllegalArgumentException("不支持的属性：" + attribute
-                        + "，支持的属性有：" + ATTRIBUTE_MAP.keySet() + " 或 " + ATTRIBUTE_MAP.values());
+                        + "，支持的属性有：" + ATTRIBUTE_MAP_E.keySet() + " 或 " + ATTRIBUTE_MAP_E.values());
             }
             String toUserName = contextToUserName.get();
             Map<String, Long> countGroupByAttr = ContactsTools.getCountGroupByAttr(toUserName, attributeEn);
@@ -296,7 +302,7 @@ public class FunctionCallingService {
             String attributeEn = resolveAttribute(attribute);
             if (attributeEn == null) {
                 return "不支持的属性：" + attribute
-                        + "，支持的属性有：" + ATTRIBUTE_MAP.keySet() + " 或 " + ATTRIBUTE_MAP.values();
+                        + "，支持的属性有：" + ATTRIBUTE_MAP_Z.keySet() + " 或 " + ATTRIBUTE_MAP_Z.values();
             }
             Map<String, Long> attrCount = parseAttrCount(attrCountJson);
             if (attrCount == null || attrCount.isEmpty()) {
@@ -307,7 +313,7 @@ public class FunctionCallingService {
                     ? chartUtil.makeContactsAttrPieChartAsPng(attrCount, toUserName, "sex", 960, 540)
                     : chartUtil.makeContactsAttrPieChartAsPng(toUserName, attributeEn, 1920, 1080);
             pathOptional.ifPresent(path -> MessageTools.sendMsgByUserId(MessageTools.toPicMessage(path, toUserName)));
-            return pathOptional.map(path -> "生成【" + attributeEn + "】分布图成功")
+            return pathOptional.map(path -> "生成【" + ATTRIBUTE_MAP_E.get(attributeEn) + "】分布图成功")
                     .orElse("生成【" + attributeEn + "】分布图失败");
         });
     }
@@ -318,7 +324,7 @@ public class FunctionCallingService {
             String attributeEn = resolveAttribute(attribute);
             if (attributeEn == null) {
                 return "不支持的属性：" + attribute + "，支持的属性有："
-                        + ATTRIBUTE_MAP.keySet() + " 或 " + ATTRIBUTE_MAP.values();
+                        + ATTRIBUTE_MAP_Z.keySet() + " 或 " + ATTRIBUTE_MAP_Z.values();
             }
             String toUserName = contextToUserName.get();
             Optional<String> pathOptional = "sex".equals(attributeEn)
@@ -326,7 +332,7 @@ public class FunctionCallingService {
                     : chartUtil.makeContactsAttrPieChartAsPng(toUserName, attributeEn, 1920, 1080);
             pathOptional.ifPresent(path -> MessageTools.sendMsgByUserId(MessageTools.toPicMessage(path, toUserName)));
 
-            return pathOptional.map(path -> "生成【" + attributeEn + "】分布图成功")
+            return pathOptional.map(path -> "生成【" + ATTRIBUTE_MAP_E.get(attributeEn) + "】分布图成功")
                     .orElse("生成【" + attributeEn + "】分布图失败");
         });
     }
@@ -373,11 +379,11 @@ public class FunctionCallingService {
         if (attribute == null) {
             return null;
         }
-        String attributeEn = ATTRIBUTE_MAP.get(attribute);
+        String attributeEn = ATTRIBUTE_MAP_Z.get(attribute);
         if (attributeEn != null) {
             return attributeEn;
         }
-        return ATTRIBUTE_MAP.containsValue(attribute) ? attribute : null;
+        return ATTRIBUTE_MAP_Z.containsValue(attribute) ? attribute : null;
     }
 
     private int clampMessageCount(int count) {

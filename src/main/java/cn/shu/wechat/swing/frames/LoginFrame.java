@@ -300,8 +300,7 @@ public final class LoginFrame extends JFrame {
      * @param dHImg 是否下载头像
      */
     public void login(boolean dHImg) {
-        try { // 防止SSL错误
-            System.setProperty("jsse.enableSNIExtension", "false");
+        try {
             showMessage("获取UUID");
             getUUID();
 

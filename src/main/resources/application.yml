@@ -45,7 +45,9 @@ aliyun:
     # 百炼业务空间 ID(WorkspaceId)，配置后通过"查询模型列表"接口动态获取文本生成模型(capabilities=TG)，留空则使用默认降级列表
     workspace-id: llm-s5hs5unsdba8f9i3
     # 文本模型降级顺序，逗号分隔(主力在前)，配置后优先生效，例如: qwen3-max-preview,qwen-max,qwen-plus,qwen-turbo
-    text-models: deepseek-v4.1-flash,qwen-mt-uni,qwen3.8-omni-flash,qwen3.8-omni-flash-realtime,deepseek-v4.1-flash-1017
+    text-models:
     # 单次模型调用超时时间(毫秒)
     chat-timeout: 300000
-    apikey: sk-98220bde55ee41b091cbe5ee20db520c
+    apikey:
+    baseUrl: https://llm-s5hs5unsdba8f9i3.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+    modelsApiUrl: https://%s.cn-beijing.maas.aliyuncs.com/api/v1/models

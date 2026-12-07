@@ -63,6 +63,8 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
      */
     private boolean autoChatWithPersonal = false;
 
+    private volatile String model;
+
     /**
      * 自动聊天联系人列表，包括个人、群...
      */
@@ -442,9 +444,13 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
         if (!messages.isEmpty()) {
             return messages;
         }
+
         try {
             //是否需要自动回复
             String to = ContactsTools.getContactDisplayNameByUserName(msg.getFromUserName());
+            if ((text.startsWith("test:")||text.startsWith("test：")) && to.equals(Core.getNickName())) {
+                messages = autoReply(text.replaceFirst("test:","").replaceFirst("test：",""), msg);
+            }
             if (autoChatUserNameList.contains(to)) {
                 if (msg.isGroupMsg()){
                     String atOnlyMe = ChatUtil.isAtOnlyMe(msg.getFromUserName(), text);
@@ -482,26 +488,32 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
      */
     private List<Message> autoReply(String text, AddMsgList msg)  {
         try {
+            if (StringUtils.isBlank(model)) {
+                synchronized (this) {
+                    if (StringUtils.isBlank(model)) {
+                        Status all = statusMapper.selectOne(Wrappers.<Status>lambdaQuery().eq(Status::getName, "all"));
+                        if(all !=null && all.getKey().equals("model") && StringUtils.isNotEmpty(all.getValue())){
+                            model = all.getValue();
+                        }
+                    }
 
-            String result = qwen.chat(msg.getMemberName() == null ? msg.getFromUserName() : msg.getMemberName(), msg.getFromUserName(), text);
-            List<Message> messageList = Collections.singletonList(Message.builder()
-                    .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
-                    .toUsername(msg.getFromUserName())
-                    .content(result).build());
-//            List<Message> messageList = OpenAPIUtil.chat(text);
-//            for (Message message : messageList) {
-//                message.setToUsername(msg.getFromUserName());
-//                message.setMsgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode());
-//            }
-            return messageList;
+                }
+            }
+            if (StringUtils.isNotEmpty(model)) {
+                String result = qwen.chat(msg.getMemberName() == null ? msg.getFromUserName() : msg.getMemberName(),
+                        msg.getFromUserName().equals(Core.getUserName())?msg.getToUserName():msg.getFromUserName()
+                        , text,model);
+                List<Message> messageList = Collections.singletonList(Message.builder()
+                        .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                        .toUsername(msg.getFromUserName().equals(Core.getUserName())?msg.getToUserName():msg.getFromUserName())
+                        .content(result).build());
+                return messageList;
+            }else{
+                log.error("未配置模型！");
+            }
 
         } catch (Exception e) {
             log.error(e.getMessage());
-//            try {
-//                return handleTuLingMsg(TuLingUtil.robotMsgTuling(text), msg);
-//            } catch (InterruptedException | IOException ex) {
-//                log.error(ex.getMessage());
-//            }
         }
         return Collections.emptyList();
     }

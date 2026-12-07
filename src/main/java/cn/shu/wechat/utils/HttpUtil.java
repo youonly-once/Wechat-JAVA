@@ -4,6 +4,7 @@ import cn.shu.wechat.configuration.WechatConfiguration;
 import com.alibaba.fastjson.JSON;
 import lombok.extern.log4j.Log4j2;
 
+import javax.net.ssl.SSLParameters;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.*;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicLong;
@@ -30,25 +32,36 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 @Log4j2
 public class HttpUtil {
+
+    private static final SSLParameters sslParameters = new SSLParameters();
+
     static {
         //复用失效连接导致的 HTTP/1.1 header parser received no bytes 将连接活跃时间缩小
         System.setProperty("jdk.httpclient.keepalive.timeout", "10");
+        // 防止SSL错误
+        //System.setProperty("jsse.enableSNIExtension", "false");
+        sslParameters.setServerNames(Collections.emptyList());
     }
 
     private static final CookieManager cookieManager = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
 
 
+
     private static final HttpClient clientWithRedirect = HttpClient.newBuilder()
                     .cookieHandler(cookieManager)
                     .followRedirects(HttpClient.Redirect.NORMAL)
+                    .sslParameters(sslParameters)
                     .build();
 
     private static final HttpClient clientNoRedirect = HttpClient.newBuilder()
             .cookieHandler(cookieManager)
             .followRedirects(HttpClient.Redirect.NEVER)
+            .sslParameters(sslParameters)
             .build();
 
-    private HttpUtil() {}
+    private HttpUtil() {
+
+    }
 
 
     public static HttpResponse.BodyHandler<Void> getProgressBytesBodyHandler(BlockingQueue<Long> process, Path path) throws IOException {
