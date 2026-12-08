@@ -6,27 +6,23 @@ import cn.shu.wechat.utils.IconUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.event.MouseListener;
 
 /**
- *
- * @author 舒新胜
- * @date 17-6-2
+ * 对方发送的语音消息 ViewHolder
  */
-
 public class MessageLeftVoiceViewHolder extends MessageVoiceViewHolder {
     private JLabel unreadPoint;
     protected final boolean isGroup;
 
     public MessageLeftVoiceViewHolder(boolean isGroup) {
-       super();
-       this.isGroup = isGroup;
-
+        super();
+        this.isGroup = isGroup;
         initComponents();
         initView();
         setListeners();
     }
-    protected void initComponents(){
+
+    protected void initComponents() {
         super.initComponents();
         voiceImgLabel.setIcon(IconUtil.getIcon(this, "/image/left_voice.png"));
         messageBubble = new RCLeftAttachmentMessageBubble();
@@ -35,18 +31,15 @@ public class MessageLeftVoiceViewHolder extends MessageVoiceViewHolder {
 
         unreadPoint = new JLabel(IconUtil.getIcon(this, "/image/voice_redpoint.png"));
         unreadPoint.setBorder(new EmptyBorder(0, 5, 0, 0));
-
-
     }
 
-
-
-    protected void initView(){
+    protected void initView() {
         super.initView();
         messageBubble.add(voiceImgLabel);
         messageBubble.add(durationText);
         messageBubble.add(unitLabel);
         messageBubble.add(gapText);
+
         add(time, new GBC(0, 0).setWeight(1, 1)
                 .setAnchor(GBC.NORTH).setInsets(0, 0, 0, 0).setGridWidth(4)
                 .setFill(GBC.HORIZONTAL));
@@ -82,7 +75,10 @@ public class MessageLeftVoiceViewHolder extends MessageVoiceViewHolder {
         //占位，revoke被隐藏则messageBubble被拉伸到最右边，从而不能左对齐
         add(Box.createHorizontalStrut(5), new GBC(3, 1 + newLine).setWeight(1, 100)); // 占位行
 
-
+        // 转文字结果展示区（跨多列，跟在语音气泡下方）
+        add(asrPanel, new GBC(1, 3 + newLine).setWeight(1, 0)
+                .setAnchor(GBC.WEST).setInsets(2, 12, 0, 5)
+                .setGridWidth(3).setFill(GBC.NONE));
 
 
     }

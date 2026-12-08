@@ -8,6 +8,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.adapter.message.app.MessageAppViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageAttachmentViewHolder;
@@ -46,6 +47,7 @@ import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.media.Mp3Player;
 import cn.shu.wechat.swing.media.VoicePlaybackListenerImpl;
 import cn.shu.wechat.swing.panels.chat.ChatMessagePanel;
+import cn.shu.wechat.service.VoiceAsrService;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.*;
@@ -92,6 +94,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         this.messageItems = messageItems;
         this.listView = listView;
         this.parent = parent;
+        // 右键菜单“转文字”处理
+        this.popupMenu.setAsrHandler(this::handleAsrMenuAction);
     }
 
     @Override
@@ -605,8 +609,11 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item
      */
     private void processLeftVoiceMessage(MessageLeftVoiceViewHolder holder, Message item) {
-        processVoice(item, holder);
 
+        processVoice(item, holder);
+        if (StringUtils.isNotEmpty(item.getVoiceText())){
+            holder.removeUnreadPoint();
+        }
         attachPopupMenu(holder, item);
 
     }
@@ -682,6 +689,135 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         holder.voiceImgLabel.addMouseListener(messageMouseListener);
         holder.unitLabel.addMouseListener(messageMouseListener);
         holder.gapText.addMouseListener(messageMouseListener);
+
+        // 重置转文字状态（由右键菜单触发）
+        resetAsrState(holder);
+    }
+
+    /**
+     * 重置语音消息的转文字展示状态
+     */
+    private void resetAsrState(MessageVoiceViewHolder holder) {
+        holder.asrStatus = 0;
+        holder.asrPanel.setVisible(false);
+    }
+
+    /**
+     * 右键菜单“转文字”处理
+     *
+     * @param item    语音消息
+     * @param invoker 触发菜单的组件
+     */
+    private void handleAsrMenuAction(Message item, Component invoker) {
+        MessageVoiceViewHolder holder =
+                (MessageVoiceViewHolder) SwingUtilities.getAncestorOfClass(MessageVoiceViewHolder.class, invoker);
+        if (holder == null) {
+            return;
+        }
+
+        // 已转写过：直接展示数据库中的文本，无需再次转换
+        String cachedText = getTranscribedText(item);
+        if (cachedText != null) {
+            holder.asrStatus = 2;
+            holder.asrPanel.setVisible(true);
+            holder.asrTextArea.setText(cachedText);
+            refreshHolderLayout(holder);
+            return;
+        }
+
+        // 防重复点击
+        if (holder.asrStatus == 1) {
+            return;
+        }
+
+        String voicePath = item.getFilePath();
+        File file = new File(voicePath);
+        if (!file.exists()) {
+            DownloadStatus status = DownloadManager.getStatus(voicePath);
+            if (status == DownloadStatus.RUNNING) {
+                JOptionPane.showMessageDialog(null, "语音下载中，请稍后再试", "提示", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                JOptionPane.showMessageDialog(null, "语音文件不存在", "转文字失败", JOptionPane.ERROR_MESSAGE);
+            }
+            return;
+        }
+
+        holder.asrStatus = 1;
+        holder.asrPanel.setVisible(true);
+        holder.asrTextArea.setText("识别中，请稍候...");
+        refreshHolderLayout(holder);
+
+        VoiceAsrService asrService = SpringContextHolder.getBean(VoiceAsrService.class);
+
+        asrService.recognizeMp3(voicePath,
+                // 中间更新（实时增量显示）
+                text -> SwingUtilities.invokeLater(() -> {
+                    holder.asrTextArea.setText(text.isEmpty() ? "识别中，请稍候..." : text);
+                    refreshHolderLayout(holder);
+                }),
+                // 完成回调
+                fullText -> SwingUtilities.invokeLater(() -> {
+                    holder.asrStatus = 2;
+                    if (fullText != null && !fullText.isEmpty()) {
+                        holder.asrTextArea.setText(fullText);
+                        holder.removeUnreadPoint();
+                        // 转换结果存入数据库 voice_text 字段
+                        saveTranscribedText(item, fullText);
+                    } else {
+                        holder.asrTextArea.setText("未识别到语音内容");
+                    }
+                    refreshHolderLayout(holder);
+                }),
+                // 错误回调
+                errMsg -> SwingUtilities.invokeLater(() -> {
+                    holder.asrStatus = 0;
+                    holder.asrTextArea.setText("识别失败：" + errMsg);
+                    holder.asrPanel.setVisible(true);
+                    refreshHolderLayout(holder);
+                })
+        );
+    }
+
+    /**
+     * 刷新 ViewHolder 布局以适应动态显示/隐藏的组件
+     */
+    private void refreshHolderLayout(MessageVoiceViewHolder holder) {
+        holder.revalidate();
+        holder.repaint();
+        Container parent = holder.getParent();
+        if (parent != null) {
+            parent.revalidate();
+            parent.repaint();
+        }
+    }
+
+    /**
+     * 获取语音消息已存的转写文本
+     */
+    private String getTranscribedText(Message item) {
+        String voiceText = item.getVoiceText();
+        return StringUtils.isBlank(voiceText) ? null : voiceText;
+    }
+
+    /**
+     * 将语音转文字结果存入数据库的 voice_text 字段
+     */
+    private void saveTranscribedText(Message item, String text) {
+        if (StringUtils.isBlank(text) || StringUtils.isBlank(item.getId())) {
+            return;
+        }
+        // 同步更新内存对象，避免本次会话重复转换
+        item.setVoiceText(text);
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            try {
+                Message record = new Message();
+                record.setId(item.getId());
+                record.setVoiceText(text);
+                SpringContextHolder.getBean(MessageMapper.class).updateByPrimaryKeySelective(record);
+            } catch (Exception e) {
+                log.error("语音转文字结果保存失败", e);
+            }
+        });
     }
 
     /**

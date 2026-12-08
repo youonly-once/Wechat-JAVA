@@ -448,8 +448,8 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
         try {
             //是否需要自动回复
             String to = ContactsTools.getContactDisplayNameByUserName(msg.getFromUserName());
-            if ((text.startsWith("test:")||text.startsWith("test：")) && to.equals(Core.getNickName())) {
-                messages = autoReply(text.replaceFirst("test:","").replaceFirst("test：",""), msg);
+            if ((text.startsWith("@机器人:")||text.startsWith("@机器人：")) && to.equals(Core.getNickName())) {
+                messages = autoReply(text.replaceFirst("@机器人:","").replaceFirst("@机器人：",""), msg);
             }
             if (autoChatUserNameList.contains(to)) {
                 if (msg.isGroupMsg()){

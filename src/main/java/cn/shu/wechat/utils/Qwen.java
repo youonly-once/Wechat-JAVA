@@ -69,7 +69,7 @@ public class Qwen {
 
     @Bean
     public ChatMemoryProvider chatMemoryProvider(ChatMemoryStore store) {
-        return (sessionId) -> MessageWindowChatMemory.builder().chatMemoryStore(store).maxMessages(20).id(sessionId).build();
+        return (sessionId) -> MessageWindowChatMemory.builder().chatMemoryStore(store).maxMessages(5).id(sessionId).build();
     }
     @Value("${aliyun.bailian.workspace-id}")
     private String workspaceId;

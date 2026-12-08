@@ -122,6 +122,13 @@ public class Message implements Comparable<Message>{
      * 语音长度 毫秒
      */
     private Long voiceLength;
+
+    /**
+     * 语音转文字结果
+     */
+    @TableField("voice_text")
+    private String voiceText;
+
     private String fileName;
     private Long fileSize;
     /**

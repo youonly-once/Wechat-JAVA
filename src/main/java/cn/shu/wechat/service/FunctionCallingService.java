@@ -13,6 +13,7 @@ import cn.shu.wechat.mapper.StatusMapper;
 import cn.shu.wechat.service.impl.IMsgHandlerFaceImpl;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.utils.ChartUtil;
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.agent.tool.P;
@@ -23,11 +24,7 @@ import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Component;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -52,7 +49,7 @@ public class FunctionCallingService {
     /**
      * 单次工具调用允许读取的最大消息条数，避免内存与上下文膨胀
      */
-    private static final int MAX_MESSAGE_COUNT = 200;
+    private static final int MAX_MESSAGE_COUNT = 20;
 
     /**
      * 群成员属性：自然语言 -> 数据库字段
@@ -341,7 +338,7 @@ public class FunctionCallingService {
      * 获取最近聊天记录，工具结果只能是文本，图片等非文本消息用占位符表示
      */
     @Tool("获取当前会话最近N条聊天记录，图片等非文本消息以占位符表示")
-    public List<Message> getRecentChatMessages(
+    public String getRecentChatMessages(
             @P("要获取的聊天条数，例如 20") int count) {
         return safeRun(() -> {
             String toUserName = contextToUserName.get();
@@ -354,7 +351,27 @@ public class FunctionCallingService {
 
             List<Message> messageList = messageMapper.selectByPage(
                     1, clampMessageCount(count), toUserName, remarkName, nickName, null);
-            return messageList;
+            if (messageList != null && !messageList.isEmpty()) {
+                List<Map<String, Object>> list = messageList.stream().map(e -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("消息类型描述", e.getMsgDesc());
+
+                    map.put("发送时间", e.getCreateTime());
+                    map.put("消息内容", e.getPlaintext());
+                    map.put("发送方群昵称", e.getFromMemberOfGroupNickname());
+                    map.put("发送方备注名", e.getFromRemarkname());
+                    map.put("发送方昵称", e.getFromNickname());
+                    map.put("接收方备注名", e.getToRemarkname());
+                    map.put("接收方昵称", e.getToNickname());
+                    return map;
+
+
+                }).toList();
+                return JSON.toJSONString(list);
+            }
+            else {
+                throw new RuntimeException("未找到聊天记录");
+            }
         });
     }
 

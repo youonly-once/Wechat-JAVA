@@ -30,6 +30,7 @@
     <result column="img_height" jdbcType="INTEGER" property="imgHeight" />
     <result column="img_width" jdbcType="INTEGER" property="imgWidth" />
     <result column="voice_length" jdbcType="BIGINT" property="voiceLength" />
+    <result column="voice_text" jdbcType="LONGVARCHAR" property="voiceText" />
     <result column="deleted" jdbcType="BOOLEAN" property="deleted"/>
     <result column="ori_content" jdbcType="VARCHAR" property="oriContent"/>
     <result column="message_time" jdbcType="VARCHAR" property="messageTime" typeHandler="cn.shu.wechat.typehandler.LocalDateTimeTextHandler"/>
@@ -142,6 +143,7 @@
     img_height,
     img_width,
     voice_length,
+    voice_text,
     file_size,
     file_name,
     ori_content,
@@ -570,6 +572,9 @@
       </if>
       <if test="voiceLength != null">
         voice_length = #{voiceLength,jdbcType=BIGINT},
+      </if>
+      <if test="voiceText != null">
+        voice_text = #{voiceText,jdbcType=LONGVARCHAR},
       </if>
     </set>
     where id = #{id,jdbcType=CHAR}

@@ -32,8 +32,17 @@ public class MessagePopupMenu extends JPopupMenu {
     private WxRespConstant.WXReceiveMsgCodeEnum messageType;
     private final JMenuItem showPathItem = new JMenuItem("文件夹");
     private final JMenuItem revokeItem = new JMenuItem("撤回");
+    private final JMenuItem asrItem = new JMenuItem("转文字");
+    /**
+     * 语音转文字处理回调：参数为消息对象与触发菜单的组件
+     */
+    private java.util.function.BiConsumer<Message, Component> asrHandler;
     private WeakReference<Component> lastInvokerRef = new WeakReference<>(null);
     private WeakReference<Message> msg = new WeakReference<>(null);
+
+    public void setAsrHandler(java.util.function.BiConsumer<Message, Component> asrHandler) {
+        this.asrHandler = asrHandler;
+    }
     public MessagePopupMenu() {
         initMenuItem();
     }
@@ -248,6 +257,17 @@ public class MessagePopupMenu extends JPopupMenu {
             }
         });
 
+        asrItem.setUI(new RCMenuItemUI());
+        asrItem.addActionListener(new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                Message item = msg.get();
+                if (item != null && asrHandler != null) {
+                    asrHandler.accept(item, getInvoker());
+                }
+            }
+        });
+
         this.add(copy);
         this.add(pause);
         this.add(delItem);
@@ -279,6 +299,11 @@ public class MessagePopupMenu extends JPopupMenu {
             remove(revokeItem);
         }else{
             add(revokeItem);
+        }
+        // 仅语音消息显示“转文字”
+        remove(asrItem);
+        if (WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_VOICE == this.messageType) {
+            add(asrItem, Math.min(1, getComponentCount()));
         }
         this.msg = new WeakReference<>(msg);;
         lastInvokerRef = new WeakReference<>(invoker);

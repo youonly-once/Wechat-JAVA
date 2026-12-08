@@ -151,6 +151,9 @@ public final class AvatarUtil {
                             return getFuzzUpAvatar(user);
                         }
                         Pattern pattern = Pattern.compile("webwxgeticon\\?[^#]*?\\bseq=(\\d+)\\b");
+                        if (StringUtils.isEmpty(user.getHeadimgurl())){
+                            return null;
+                        }
                         Matcher matcher = pattern.matcher(user.getHeadimgurl());
                         if (matcher.find()) {
                             String seqValue = matcher.group(1); // 捕获组1是seq值
