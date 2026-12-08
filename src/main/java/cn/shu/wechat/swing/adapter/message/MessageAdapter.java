@@ -749,7 +749,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
         VoiceAsrService asrService = SpringContextHolder.getBean(VoiceAsrService.class);
 
-        asrService.recognizeMp3(voicePath,
+        asrService.recognize(voicePath,
                 // 中间更新（实时增量显示）
                 text -> SwingUtilities.invokeLater(() -> {
                     holder.asrTextArea.setText(text.isEmpty() ? "识别中，请稍候..." : text);

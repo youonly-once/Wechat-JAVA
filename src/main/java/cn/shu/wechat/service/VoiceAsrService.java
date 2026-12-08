@@ -6,6 +6,8 @@ import com.alibaba.dashscope.audio.asr.recognition.RecognitionResult;
 import com.alibaba.dashscope.common.ResultCallback;
 import com.alibaba.dashscope.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
+import org.bytedeco.javacv.FFmpegFrameGrabber;
+import org.bytedeco.javacv.FrameGrabber;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -32,8 +34,20 @@ public class VoiceAsrService {
                           Consumer<String> onUpdate,
                           Consumer<String> onComplete,
                           Consumer<String> onError) {
-        String format = filePath.substring(filePath.lastIndexOf("."));
-        recognize(filePath,format,onUpdate,onComplete,onError);
+
+        String format = "mp3";
+        int sampleRate = 16000;
+        //注释提高效率
+//        try( FFmpegFrameGrabber grabber =
+//                 new FFmpegFrameGrabber(filePath)){
+//        grabber.start();
+//            format = grabber.getFormat();
+//             sampleRate = grabber.getSampleRate();
+//        } catch (FrameGrabber.Exception e) {
+//            log.error(e.getMessage());
+//        }
+        recognize(filePath,format,sampleRate,onUpdate,onComplete,onError);
+
     }
     /**
      * 识别本地音频文件为文本
@@ -44,7 +58,7 @@ public class VoiceAsrService {
      * @param onComplete 完整结果回调（最终文本）
      * @param onError   错误回调
      */
-    public void recognize(String filePath, String format,
+    public void recognize(String filePath, String format,int sampleRate,
                           Consumer<String> onUpdate,
                           Consumer<String> onComplete,
                           Consumer<String> onError) {
@@ -58,7 +72,7 @@ public class VoiceAsrService {
                         .apiKey(apiKey)
                         .model("paraformer-realtime-v2")
                         .format(format)
-                        .sampleRate(16000)
+                        .sampleRate(sampleRate)
                         .parameter("language_hints", new String[]{"zh", "en"})
                         .build();
 
@@ -140,13 +154,4 @@ public class VoiceAsrService {
         }).start();
     }
 
-    /**
-     * 简化版识别（默认 mp3 格式）
-     */
-    public void recognizeMp3(String filePath,
-                             Consumer<String> onUpdate,
-                             Consumer<String> onComplete,
-                             Consumer<String> onError) {
-        recognize(filePath, "mp3", onUpdate, onComplete, onError);
-    }
 }
