@@ -34,8 +34,8 @@ public class DownloadManager {
 
     static {
         cleanerScheduler.scheduleWithFixedDelay(DownloadManager::cleanFinishedTasks, 1, 5, TimeUnit.MINUTES);
-        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo, 1, 1, TimeUnit.MINUTES);
-        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo1, 1, 5, TimeUnit.MINUTES);
+        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo, 1, 3, TimeUnit.MINUTES);
+        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo1, 1, 10, TimeUnit.MINUTES);
     }
 
 

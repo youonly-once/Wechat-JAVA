@@ -130,6 +130,7 @@ public final class LoginFrame extends JFrame {
 
 
         statusLabel = new JLabel();
+        statusLabel.setFont(FontUtil.getDefaultFont(14));
         statusLabel.setForeground(Colors.FONT_GRAY);
         statusLabel.setText("正在加载二维码...");
         statusLabel.setVisible(true);
