@@ -4,10 +4,7 @@ public enum DownloadType {
 
     FN("其它资源", "fn"),
     HEAD_IMAGE_BIG("大头像", "head_big"),
-    RESOURCE_BY_MSGID("根据消息ID下载资源", "resource_msgid"),
-    ByAbsoluteUrl("绝对地址下载资源", "ByAbsoluteUrl"),
-    ByRelativeUrl("相对地址下载头像资源", "ByRelativeUrl"),
-    RESOURCE_BY_USERNAME("消息ID下载资源", "resource_by_username"),
+    HEAD_IMAGE_SMALL("下载头像资源", "HEAD_IMAGE_SMALL"),
     ImgByMsgID("消息ID下载图像", "ImgByMsgID"),
     ImgByteByMsgID("消息ID下载图像Bytes", "ImgByteByMsgID"),
     GetContacts("获取用户", "GetContacts"),

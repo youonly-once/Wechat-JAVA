@@ -185,7 +185,7 @@ public class MsgCenter {
 
         DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(msg, null);
         downloadTask.setType(DownloadType.FN);
-        downloadTask.setTaskId(path);
+        downloadTask.setDestPath(path);
         DownloadManager.submit(downloadTask);
 
 
@@ -237,11 +237,11 @@ public class MsgCenter {
         String pathSlave = DownloadTools.getDownloadThumImgPath(msg, filename, ext);
         msg.setSlavePath(pathSlave);
 
-        DownloadTask<String> downloadTask = new DownloadTask<>(msg.getNewMsgId(), pathSlave, null);
-        downloadTask.setType(DownloadType.RESOURCE_BY_MSGID);
-        downloadTask.setTaskId(pathSlave);
+        DownloadTask<String> downloadTask = new DownloadTask<>(msg, null);
+        downloadTask.setType(DownloadType.FN);
+        downloadTask.setDestPath(pathSlave);
+        downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
         DownloadManager.submit(downloadTask);
-
     }
 
     /**

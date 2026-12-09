@@ -45,29 +45,19 @@ public class DownloadTools {
      */
     private final static WechatConfiguration WECHAT_CONFIGURATION = SpringContextHolder.getBean(WechatConfiguration.class);
 
-
-
-    /**
-     * 处理下载任务
-     *
-     * @param msg 消息对象
-     * @author SXS
-     * @date 2017年4月21日 下午11:00:25
-     */
-    public static void getDownloadFn(AddMsgList msg, BlockingQueue<Long> process) throws IOException, InterruptedException {
+    public static <R> R getDownloadFn(AddMsgList msg, String type,HttpResponse.BodyHandler<R> voidBodyHandler) throws IOException, InterruptedException {
         Map<String, String> headerMap = new HashMap<String, String>();
         Map<String,String> params = new HashMap<>();
         WxRespConstant.WXReceiveMsgCodeEnum msgTypeEnum = WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType());
 
         String url;
-        HttpResponse.BodyHandler<InputStream> voidBodyHandler = HttpResponse.BodyHandlers.ofInputStream();
-        InputStream inputStream = null;
+        R inputStream = null;
         switch (msgTypeEnum) {
             case MSGTYPE_IMAGE:
                 url = String.format(WxURLEnum.WEB_WX_GET_MSG_IMG.getUrl(), (String) Core.getLoginResultData().getUrl());
                 inputStream = downloadEntityByMsgID(
                         url,String.valueOf(msg.getNewMsgId())
-                        ,null,headerMap, voidBodyHandler);
+                        ,type,headerMap, voidBodyHandler);
                 break;
             case MSGTYPE_EMOTICON:
                 url = String.format(WxURLEnum.WEB_WX_GET_MSG_IMG.getUrl(), (String)Core.getLoginResultData().getUrl());
@@ -101,15 +91,12 @@ public class DownloadTools {
             default:
                 break;
         }
-
-        if (inputStream != null) {
-            inputStreamToFile(inputStream, msg.getFilePath(), process);
-        }
-
+        return inputStream;
 
     }
 
-    private static String inputStreamToFile(InputStream inputStream, String destPath, BlockingQueue<Long> process) throws IOException {
+
+    public static String inputStreamToFile(InputStream inputStream, String destPath, BlockingQueue<Long> process) throws IOException {
         Path path = Path.of(destPath);
         Files.createDirectories(path.getParent());
         try (
@@ -164,7 +151,7 @@ public class DownloadTools {
      * @param entity entity
      * @return
      */
-    private static BufferedImage entity2Image(byte[] entity) throws IOException {
+    public static BufferedImage entity2Image(byte[] entity) throws IOException {
         if (entity == null || entity.length == 0) {
             throw new IOException("entity is null or empty");
         }

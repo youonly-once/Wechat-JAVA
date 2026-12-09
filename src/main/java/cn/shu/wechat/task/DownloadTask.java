@@ -3,6 +3,8 @@ package cn.shu.wechat.task;
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.constant.DownloadType;
+import cn.shu.wechat.constant.WxRespConstant;
+import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.service.impl.LoginServiceImpl;
 import cn.shu.wechat.swing.frames.MainFrame;
@@ -15,10 +17,15 @@ import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.http.HttpResponse;
+import java.util.Arrays;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * 下载任务类，支持多种下载类型（头像、资源、图片等）
@@ -54,6 +61,7 @@ public class DownloadTask<R> implements Callable<R> {
      * 文件保存路径
      */
     @Getter
+    @Setter
     private String destPath;
     /**
      * 用户名（用于下载头像等）
@@ -99,6 +107,7 @@ public class DownloadTask<R> implements Callable<R> {
     /**
      * 消息体对象（适用于 FN 类型下载）
      */
+    @Setter
     private AddMsgList msg;
 
     /**
@@ -132,7 +141,6 @@ public class DownloadTask<R> implements Callable<R> {
     @Setter
     private int maxWidth;
     //**********************
-
 
     private final long beginTime;
     private long endTime;
@@ -185,6 +193,11 @@ public class DownloadTask<R> implements Callable<R> {
         return sb.toString();
     }
 
+
+    public static String buildTaskId(String... identities) {
+        return String.join("_", identities);
+    }
+
     /**
      * 任务去重键。是否派生的唯一判据：该类型的 taskId 有没有被调用点按字符串回查
      * （DownloadManager.containsTask/getStatus/awaitDownload/completableFuture/getProcessLinkedBlockingDeque）。
@@ -198,10 +211,30 @@ public class DownloadTask<R> implements Callable<R> {
         if (type == null) {
             return taskId;
         }
-        return switch (type) {
+        taskId = switch (type) {
+            case GetContacts->buildTaskId(type.name());
             case GetBatchContacts -> buildTaskId(type, groupName);
+
+            case FN -> buildTaskId(destPath);
+
+            case HEAD_IMAGE_BIG-> buildTaskId(relativeUrl, userName);
+            case HEAD_IMAGE_SMALL->{
+                if (StringUtils.isNotEmpty(relativeUrl)) {
+                   yield buildTaskId(type,relativeUrl);
+
+                } else if (StringUtils.isNotEmpty(userName)) {
+                    yield buildTaskId(type,userName);
+                }else{
+                    throw new RuntimeException("参数错误");
+                }
+            }
+
+            case ImgByMsgID, ImgByteByMsgID -> buildTaskId(type,msgId, resourceType);
+
+            case GenerateVideoPic-> buildTaskId(videoPicPath);
             default -> taskId;
         };
+        return taskId;
     }
     /**
      * 任务执行入口，提交到线程池后自动调用
@@ -217,28 +250,52 @@ public class DownloadTask<R> implements Callable<R> {
             // 根据下载类型执行对应的工具方法
             switch (type) {
                 case FN:
-                    DownloadTools.getDownloadFn(msg, processBlockingQueue);
+                    //消息图片 视频 语音等资源下载
+                    InputStream inputStream = DownloadTools.getDownloadFn(msg, resourceType, HttpResponse.BodyHandlers.ofInputStream());
+                    DownloadTools.inputStreamToFile(inputStream, destPath, processBlockingQueue);
                     this.result = (R) msg;
                     break;
-                case RESOURCE_BY_MSGID:
-                    DownloadTools.downloadFileByMsgId(msgId, destPath, processBlockingQueue);
-                    this.result = (R) destPath;
-                    break;
-                case HEAD_IMAGE_BIG:
-                    this.result = (R) DownloadTools.downloadBigHeadImg(relativeUrl, userName);
-                    break;
-                case ByRelativeUrl:
-                    this.result = (R) DownloadTools.downloadHeadImgByRelativeUrl(relativeUrl);
-                    break;
-                case RESOURCE_BY_USERNAME:
-                    this.result = (R) DownloadTools.downloadHeadImgByUserName(userName);
-                    break;
                 case ImgByMsgID:
-                    this.result = (R) DownloadTools.downloadImgByMsgID(String.valueOf(msgId), resourceType);
+                    //通过byte数组获取BuuferedImage
+                    DownloadTask<byte[]> downloadTask = new DownloadTask<>();
+                    downloadTask.setMsgId(msgId);
+                    downloadTask.setResourceType(resourceType);
+                    downloadTask.setType(DownloadType.ImgByteByMsgID);
+                    byte[] bytes = DownloadManager.submitAwait(downloadTask);
+                    if (bytes == null || bytes.length == 0) {
+                        throw new IOException("图片下载为空: msgId=" + msgId + ", type=" + resourceType);
+                    }
+                    BufferedImage image = DownloadTools.entity2Image(bytes);
+                    if (image == null) {
+                        throw new IOException("图片格式无法解析: msgId=" + msgId);
+                    }
+                    this.result = (R) image;
                     break;
                 case ImgByteByMsgID:
-                    this.result = (R) DownloadTools.downloadImgEntityByMsgID(String.valueOf(msgId), resourceType, HttpResponse.BodyHandlers.ofByteArray());
+                    //获取byte数组
+                    msg = new AddMsgList();
+                    msg.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_IMAGE.getCode());
+                    msg.setNewMsgId(Long.parseLong(msgId));
+                    this.result = (R) DownloadTools.getDownloadFn(msg, resourceType, HttpResponse.BodyHandlers.ofByteArray());
                     break;
+
+                case HEAD_IMAGE_BIG:
+                    //url比HEAD_IMAGE_SMALL任务多个type是big
+                    this.result = (R) DownloadTools.downloadBigHeadImg(relativeUrl, userName);
+                    break;
+
+                case HEAD_IMAGE_SMALL:
+                    if (StringUtils.isNotEmpty(relativeUrl)) {
+                        //本质都是调用downloadImgByAbsoluteUrl
+                        this.result = (R) DownloadTools.downloadHeadImgByRelativeUrl(relativeUrl);
+
+                    } else if (StringUtils.isNotEmpty(userName)) {
+                        this.result = (R) DownloadTools.downloadHeadImgByUserName(userName);
+                    }else{
+                        throw new RuntimeException("参数错误");
+                    }
+                    break;
+
                 case GetContacts:
                     LoginServiceImpl loginService = SpringContextHolder.getBean(LoginServiceImpl.class);
                      loginService.webWxGetContact();

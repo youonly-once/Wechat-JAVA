@@ -166,12 +166,10 @@ public final class AvatarUtil {
                         DownloadTask<Image> downloadTask = new DownloadTask<>();
                         if (StringUtils.isNotEmpty((user.getHeadimgurl()))) {
                             downloadTask.setRelativeUrl(user.getHeadimgurl());
-                            downloadTask.setTaskId(user.getHeadimgurl());
-                            downloadTask.setType(DownloadType.ByRelativeUrl);
+                            downloadTask.setType(DownloadType.HEAD_IMAGE_SMALL);
                         } else {
                             downloadTask.setUserName(user.getUsername());
-                            downloadTask.setTaskId(user.getUsername());
-                            downloadTask.setType(DownloadType.RESOURCE_BY_USERNAME);
+                            downloadTask.setType(DownloadType.HEAD_IMAGE_SMALL);
                         }
                         Image avatar = DownloadManager.submitAwait(downloadTask);
                         if (avatar == null) {
@@ -188,7 +186,7 @@ public final class AvatarUtil {
                             log.error("头像缓存获取失败：{}", user, ex);
                             avatarCache.remove(userName);
                         }else if (result == null) {
-                            log.error("头像缓存获取失败，result is null");
+                            log.error("头像缓存获取失败，result is null，{}",user);
                             avatarCache.remove(userName);
                         }
                     });

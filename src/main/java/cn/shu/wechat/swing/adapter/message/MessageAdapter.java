@@ -289,6 +289,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         }
 
         viewHolder.imageLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+        String taskIdSlave = DownloadTask.buildTaskId(DownloadType.ImgByteByMsgID, item.getMsgId(), WXMsgUrl.SLAVE_TYPE);
+        String taskIdBig = DownloadTask.buildTaskId(DownloadType.ImgByteByMsgID, item.getMsgId(), WXMsgUrl.BIG_TYPE);
         if (StringUtils.isNotEmpty(item.getThumbUrl())) {
             ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
                 try {
@@ -298,11 +300,11 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                     throw new RuntimeException(e);
                 }
             });
-        } else if (DownloadManager.containsTask(item.getMsgId() + WXMsgUrl.SLAVE_TYPE)) {
+        } else if (DownloadManager.containsTask(taskIdSlave)) {
 
-            DownloadManager.<byte[]>completableFuture(item.getMsgId() + WXMsgUrl.SLAVE_TYPE).thenCompose(res -> {
-                if (res == null && DownloadManager.containsTask(item.getMsgId() + WXMsgUrl.BIG_TYPE)) {
-                    return DownloadManager.completableFuture(item.getMsgId() + WXMsgUrl.BIG_TYPE);
+            DownloadManager.<byte[]>completableFuture(taskIdSlave).thenCompose(res -> {
+                if (res == null && DownloadManager.containsTask(taskIdBig)) {
+                    return DownloadManager.completableFuture(taskIdBig);
                 } else {
                     return CompletableFuture.completedFuture(res);
                 }
@@ -310,10 +312,10 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 SwingUtilities.invokeLater(()->process(item, viewHolder, bytes));
             });
 
-        } else if (DownloadManager.containsTask(item.getMsgId() + WXMsgUrl.BIG_TYPE)) {
-            DownloadManager.<byte[]>completableFuture(item.getMsgId() + WXMsgUrl.BIG_TYPE).thenCompose(res -> {
-                if (res == null && DownloadManager.containsTask(item.getMsgId() + WXMsgUrl.SLAVE_TYPE)) {
-                    return DownloadManager.completableFuture(item.getMsgId() + WXMsgUrl.SLAVE_TYPE);
+        } else if (DownloadManager.containsTask(taskIdBig)) {
+            DownloadManager.<byte[]>completableFuture(taskIdBig).thenCompose(res -> {
+                if (res == null && DownloadManager.containsTask(taskIdSlave)) {
+                    return DownloadManager.completableFuture(taskIdSlave);
                 } else {
                     return CompletableFuture.completedFuture(res);
                 }
@@ -1272,7 +1274,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                     downloadTask.setMsgId(item.getMsgId());
                     downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
                     downloadTask.setTaskId(item.getMsgId()+WXMsgUrl.SLAVE_TYPE);
-                    downloadTask.setType(DownloadType.ImgByteByMsgID);
+                    downloadTask.setType(DownloadType.ImgByMsgID);
                     BufferedImage image = DownloadManager.submitAwait(downloadTask);
                     if (image != null) {
                         SwingUtilities.invokeLater(() -> {
