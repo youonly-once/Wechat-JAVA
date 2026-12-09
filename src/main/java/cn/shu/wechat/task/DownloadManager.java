@@ -328,9 +328,8 @@ public class DownloadManager {
         long l = System.currentTimeMillis();
 
         DownloadTask<Void> task2 = new DownloadTask<>();
-        task2.setTaskId("WebWxBatchGetContact");
         task2.setType(DownloadType.GetBatchContacts);
-        submitNewAwait(task2);
+        Void unused = submitNewAwait(task2);
         //ContactsPanel.getContext().notifyDataSetChanged();
         log.info("获取群联系人，耗时：{}（秒）", (System.currentTimeMillis() - l) / 1000);
         //否则 SearchPanel中保存的以前的联系人信息 且不能释放

@@ -407,7 +407,6 @@ public class MsgCenter {
             if (ContactsTools.isRoomContact(contacts)) {
                 log.info("联系人修改后重新群成员详细信息:{}",ContactsTools.getContactDisplayNameByUserName(contacts));
                 DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-                objectDownloadTask.setTaskId("WebWxBatchGetContact:" + contacts.getUsername());
                 objectDownloadTask.setGroupName(contacts.getUsername());
                 objectDownloadTask.setType(DownloadType.GetBatchContacts);
                 DownloadManager.submitAwait(objectDownloadTask);

@@ -23,6 +23,7 @@ import com.alibaba.fastjson.JSONObject;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.compress.utils.Sets;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 
@@ -33,6 +34,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.Map.Entry;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 
@@ -53,9 +55,11 @@ public class LoginServiceImpl implements LoginService {
     @Resource
     private MsgCenter msgCenter;
 
-    private volatile boolean WebWxBatchGetContactExcept;
+    /** 1205限流冷却时长（毫秒）：30分钟 */
+    private static final long BATCH_GET_CONTACT_COOLDOWN_MS = 1000L * 60 * 30;
 
-    private Timer timer;
+    /** 1205限流冷却截止时间戳（毫秒），0表示未处于冷却期 */
+    private final AtomicLong batchGetContactBlockedUntil = new AtomicLong(0L);
 
     public static <T> List<List<T>> splitIntoGroups(List<T> input, int groupSize) {
         List<List<T>> result = new ArrayList<>();
@@ -570,30 +574,11 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     public void WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException {
-        if (WebWxBatchGetContactExcept) {
-            if (timer != null) {
-                log.error("微信接口1205频繁异常信息，暂时停止访问");
-                return;
-
-            }
-        }
-        synchronized (this) {
-            if (WebWxBatchGetContactExcept) {
-                if (timer != null) {
-                    return;
-                }
-                timer = new Timer("Timer-WebWxBatchGetContactExcept");
-                timer.schedule(new TimerTask() {
-                    @Override
-                    public void run() {
-                        WebWxBatchGetContactExcept = false;
-                        timer.cancel();
-                        timer = null;
-                    }
-                }, 1000 * 60 * 30);
-                log.error("微信接口1205频繁异常信息，暂时停止访问");
-                return;
-            }
+        // 1205冷却期内直接拒绝，冷却起点为首次触发限流的时刻，到期自动恢复
+        if (isBatchGetContactBlocked()) {
+            log.error("微信接口1205频繁异常信息，剩余冷却{}秒，暂时停止访问",
+                    (batchGetContactBlockedUntil.get() - System.currentTimeMillis()) / 1000);
+            return;
         }
 
         String url = String.format(WxURLEnum.WEB_WX_BATCH_GET_CONTACT.getUrl(),
@@ -615,54 +600,96 @@ public class LoginServiceImpl implements LoginService {
         paramMap.put("BaseRequest",Core.getLoginResultData().getBaseRequest());
 
         JSONObject obj = HttpUtil.doPost(url, JSON.toJSONString(paramMap), HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
-        if (obj.getJSONObject("BaseResponse").getInteger("Ret") == 1205) {
+        if (obj.getJSONObject("BaseResponse").getInteger("Ret") !=0) {
+            if (obj.getJSONObject("BaseResponse").getInteger("Ret") == 1205) {
+                markBatchGetContactBlocked();
+            }
             //太频繁
             log.error("获取群信息失败：{}", obj.getJSONObject("BaseResponse"));
-            WebWxBatchGetContactExcept = true;
             return;
         }
+
         //群列表
         obj.getJSONArray("ContactList").forEach(groupObject -> {
 
-                // 群好友
+            try {  // 群好友
                 Contacts group = JSON.parseObject(JSON.toJSONString(groupObject), Contacts.class);
                 String userName = group.getUsername();
+
                 if (ContactsTools.isRoomContact(userName)) {
-                    try {
-                        Map<String, Contacts> oldMemberList = new HashMap<>();
-                        for (Contacts c : group.getMemberlist()) {
-                            oldMemberList.put(c.getUsername(), c); // 后值覆盖前值
-                        }
-                        //详情接口不返回DisplayName
-                        JSONArray memberArray = WebWxBatchGetContactGroupMemberDetail(group);
-                        List<Contacts> memberList = JSON.parseArray(JSON.toJSONString(memberArray), Contacts.class);
-                        for (Contacts contacts : memberList) {
-                            contacts.setGroupName(userName);
-                            Contacts old = oldMemberList.get(contacts.getUsername());
-                            if (old != null) {
-                                contacts.setDisplayname(old.getDisplayname());
+
+                        Map<String, Contacts> newMemberMap = new HashMap<>();
+                        if (group.getMemberlist()!=null) {
+                            for (Contacts c : group.getMemberlist()) {
+                                newMemberMap.put(c.getUsername(), c); // 后值覆盖前值
                             }
                         }
-                        if (!memberList.isEmpty()) {
+
+                        Map<String, Contacts> oldMemberMap = new HashMap<>();
+                        Contacts cached = Core.getMemberMap().get(userName);
+                        if (cached!=null && cached.getMemberlist()!=null) {
+                            for (Contacts c : cached.getMemberlist()) {
+                                oldMemberMap.put(c.getUsername(), c); // 后值覆盖前值
+                            }
+                        }
+
+                        JSONArray memberArray = WebWxBatchGetContactGroupMemberDetail(group);
+                        List<Contacts> memberList = JSON.parseArray(JSON.toJSONString(memberArray), Contacts.class);
+
+                        if (memberList!=null  && !memberList.isEmpty()) {
+                            for (Contacts contacts : memberList) {
+                                contacts.setGroupName(userName);
+                                //详情接口不返回DisplayName,手动设置每个群成员的DisplayName
+                                if (StringUtils.isEmpty(contacts.getDisplayname())) {
+                                    Contacts newC = newMemberMap.get(contacts.getUsername());
+                                    Contacts oldC = oldMemberMap.get(contacts.getUsername());
+                                    if (newC != null && StringUtils.isNotEmpty(newC.getDisplayname())) {
+                                        contacts.setDisplayname(newC.getDisplayname());
+                                    }else if (oldC != null && StringUtils.isNotEmpty(oldC.getDisplayname())) {
+                                        contacts.setDisplayname(oldC.getDisplayname());
+                                    }
+                                }
+
+                            }
                             group.setMemberlist(memberList);
                         }
-                    } catch (Exception e) {
-                        log.error("获取群成员信息失败：{}", groupObject,e);
-                    }
 
-                    //以上接口返回的成员属性不全，以下的接口获取群成员详细属性
-                    if (group.getMemberlist() == null || group.getMemberlist().isEmpty()) {
-                        Contacts cached = Core.getMemberMap().get(userName);
-                        if (cached != null && cached.getMemberlist() != null) {
-                            group.setMemberlist(cached.getMemberlist());
+                        if (group.getMemberlist() == null || group.getMemberlist().isEmpty()) {
+
+                            if (cached != null && cached.getMemberlist() != null) {
+                                group.setMemberlist(cached.getMemberlist());
+                            }
                         }
-                    }
-                    ContactsTools.addContacts(group);
+                        ContactsTools.addContacts(group);
+
+
                 }
+            }
+            catch (Exception e) {
+                 log.error("获取群成员信息失败：{}", groupObject,e);
+            }
 
         });
 
 
+    }
+
+    /**
+     * 是否处于1205限流冷却期
+     */
+    private boolean isBatchGetContactBlocked() {
+        return System.currentTimeMillis() < batchGetContactBlockedUntil.get();
+    }
+
+    /**
+     * 标记1205限流，从当前时刻起冷却30分钟。
+     * 线程安全：并行详情线程同时触发时取较大截止时间，避免冷却期被反复重置。
+     */
+    private void markBatchGetContactBlocked() {
+        long until = System.currentTimeMillis() + BATCH_GET_CONTACT_COOLDOWN_MS;
+        long effective = batchGetContactBlockedUntil.accumulateAndGet(until, Math::max);
+        log.error("微信接口1205频繁异常，{}秒后恢复批量获取群信息",
+                (effective - System.currentTimeMillis()) / 1000);
     }
 
     @Override
@@ -699,12 +726,20 @@ public class LoginServiceImpl implements LoginService {
 
         return splitIntoGroups(list, 50).parallelStream().map(subList -> {
             try {
+                if (isBatchGetContactBlocked()) {
+                    log.error("微信接口1205频繁异常信息，剩余冷却{}秒，暂时停止访问",
+                            (batchGetContactBlockedUntil.get() - System.currentTimeMillis()) / 1000);
+                    throw new RuntimeException("微信接口1205频繁异常信息，剩余冷却"+(batchGetContactBlockedUntil.get() - System.currentTimeMillis()) / 1000+"秒，暂时停止访问");
+                }
                 Map<String, Object> paramMap = new HashMap<>();
                 paramMap.put("BaseRequest", Core.getLoginResultData().getBaseRequest());
                 paramMap.put("Count", subList.size());
                 paramMap.put("List", subList);
                 JSONObject obj = HttpUtil.doPost(url, JSON.toJSONString(paramMap), HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
                 if (obj.getJSONObject("BaseResponse").getInteger("Ret") != 0) {
+                    if (obj.getJSONObject("BaseResponse").getInteger("Ret") == 1205) {
+                        markBatchGetContactBlocked();
+                    }
                     log.error("获取群信息失败：{}，{}", group.getNickname(), obj.getJSONObject("BaseResponse"));
                     throw new RuntimeException("获取群信息失败：" + group.getNickname() + ":" + obj.getJSONObject("BaseResponse"));
                 }

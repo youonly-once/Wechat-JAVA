@@ -1132,7 +1132,37 @@
     order by message_time desc
     limit #{start},#{end}
   </select>
-
+  <select id="selectByPageAi" resultMap="BaseResultMap">
+    select
+    msg_desc,
+    create_time,
+    plaintext,
+    from_remarkname,
+    from_nickname,
+    from_member_of_group_nickname,
+    from_member_of_group_displayname,
+    to_remarkname,
+    to_nickname,
+    voice_text
+    from message
+    where (
+    from_username = #{userName,jdbcType=VARCHAR}
+    or to_username = #{userName,jdbcType=VARCHAR}
+    <if test="remarkName!=null and  remarkName!=''">
+      or to_remarkname = #{remarkName,jdbcType=VARCHAR}
+      or from_remarkname = #{remarkName,jdbcType=VARCHAR}
+    </if>
+    <if test="nickName!=null and  nickName!=''">
+      or to_nickname = #{nickName,jdbcType=VARCHAR}
+      or from_nickname = #{nickName,jdbcType=VARCHAR}
+    </if>
+    )
+    <if test="type!=null">
+      and msg_type = #{type}
+    </if>
+    order by message_time desc
+    limit #{start},#{end}
+  </select>
   <select id="searchFileByName"  resultMap="BaseResultMap">
     select
     <include refid="Base_Column_List"/>

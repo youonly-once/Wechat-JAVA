@@ -22,6 +22,7 @@ import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -349,20 +350,19 @@ public class FunctionCallingService {
             String remarkName = ContactsTools.getContactRemarkNameByUserName(contacts);
             String nickName = ContactsTools.getContactNickNameByUserName(contacts);
 
-            List<Message> messageList = messageMapper.selectByPage(
+            List<Message> messageList = messageMapper.selectByPageAi(
                     1, clampMessageCount(count), toUserName, remarkName, nickName, null);
             if (messageList != null && !messageList.isEmpty()) {
                 List<Map<String, Object>> list = messageList.stream().map(e -> {
                     Map<String, Object> map = new HashMap<>();
                     map.put("消息类型描述", e.getMsgDesc());
-
                     map.put("发送时间", e.getCreateTime());
-                    map.put("消息内容", e.getPlaintext());
-                    map.put("发送方群昵称", e.getFromMemberOfGroupNickname());
-                    map.put("发送方备注名", e.getFromRemarkname());
-                    map.put("发送方昵称", e.getFromNickname());
-                    map.put("接收方备注名", e.getToRemarkname());
-                    map.put("接收方昵称", e.getToNickname());
+                    map.put("消息内容", StringUtils.isNotEmpty(e.getVoiceText())?e.getVoiceText():e.getPlaintext());
+
+                    map.put("发送方名称", StringUtils.isNotEmpty(e.getFromMemberOfGroupDisplayname())?e.getFromMemberOfGroupDisplayname()
+                            :(StringUtils.isNotEmpty(e.getFromMemberOfGroupNickname())?e.getFromMemberOfGroupNickname():
+                              (StringUtils.isNotEmpty(e.getFromRemarkname())?e.getFromRemarkname():e.getFromNickname())));
+                    map.put("接收方名称", StringUtils.isNotEmpty(e.getToRemarkname())?e.getToRemarkname():e.getToNickname());
                     return map;
 
 

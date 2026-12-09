@@ -40,6 +40,12 @@ public interface MessageMapper extends BaseMapper<Message> {
             , @Param("remarkName") String remarkName
             , @Param("nickName") String nickName, @Param("type") Integer type);
 
+    List<Message> selectByPageAi(@Param("start") int start
+            , @Param("end") int end
+            , @Param("userName") String userName
+            , @Param("remarkName") String remarkName
+            , @Param("nickName") String nickName, @Param("type") Integer type);
+
     /**
      * 搜索文件
      * @param key 关键词

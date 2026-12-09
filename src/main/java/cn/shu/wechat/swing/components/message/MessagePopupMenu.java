@@ -12,6 +12,7 @@ import cn.shu.wechat.swing.frames.ForwardMsgDialog;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.*;
 import com.alibaba.fastjson.JSON;
+import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.ThreadUtils;
@@ -36,13 +37,11 @@ public class MessagePopupMenu extends JPopupMenu {
     /**
      * 语音转文字处理回调：参数为消息对象与触发菜单的组件
      */
+    @Setter
     private java.util.function.BiConsumer<Message, Component> asrHandler;
     private WeakReference<Component> lastInvokerRef = new WeakReference<>(null);
     private WeakReference<Message> msg = new WeakReference<>(null);
 
-    public void setAsrHandler(java.util.function.BiConsumer<Message, Component> asrHandler) {
-        this.asrHandler = asrHandler;
-    }
     public MessagePopupMenu() {
         initMenuItem();
     }

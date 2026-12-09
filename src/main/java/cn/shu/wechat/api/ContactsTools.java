@@ -946,7 +946,6 @@ public class ContactsTools {
 
             if (ContactsTools.isRoomContact(userName)) {
                 DownloadTask<Void> task2 = new DownloadTask<>();
-                task2.setTaskId("WebWxBatchGetContact:" + userName);
                 task2.setGroupName(userName);
                 task2.setType(DownloadType.GetBatchContacts);
                 DownloadManager.submitAwait(task2);
@@ -979,7 +978,6 @@ public class ContactsTools {
 
                 log.error("群用户或者群成员信息不完整！{}，{}", contacts.getMemberlist().size(), userName);
                 DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-                objectDownloadTask.setTaskId("WebWxBatchGetContact:" + userName);
                 objectDownloadTask.setGroupName(userName);
                 objectDownloadTask.setType(DownloadType.GetBatchContacts);
                 DownloadManager.submitAwait(objectDownloadTask);

@@ -3,6 +3,7 @@ package cn.shu.wechat.service.impl;
 import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.configuration.WechatConfiguration;
+import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.TulLingResultType;
 import cn.shu.wechat.constant.WxReqParamsConstant;
 import cn.shu.wechat.constant.WxRespConstant;
@@ -20,6 +21,7 @@ import cn.shu.wechat.service.IMsgHandlerFace;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.task.DownloadManager;
+import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.*;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -857,12 +859,12 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 String nickName = EmojiUtil.emojiFormatter(matcher.group(1));
                 Optional<Contacts> groupMemberByNickName = ContactsTools.findGroupMemberByNickName(Core.getMemberMap().get(msg.getFromUserName()).getMemberlist(), nickName);
                 if (groupMemberByNickName.isEmpty() || groupMemberByNickName.get().getSex() == null) {
-                    try {
-                        ThreadUtils.sleepQuietly(Duration.ofSeconds(10));
-                        loginService.WebWxBatchGetContact(msg.getFromUserName());
-                    } catch (IOException | InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
+                    ThreadUtils.sleepQuietly(Duration.ofSeconds(10));
+                    DownloadTask<Void> task = new DownloadTask<>();
+                    task.setTaskId("WebWxBatchGetContact");
+                    task.setGroupName(msg.getFromUserName());
+                    task.setType(DownloadType.GetBatchContacts);
+                    DownloadManager.submitNewAwait(task);
                 }
                 groupMemberByNickName = ContactsTools.findGroupMemberByNickName(Core.getMemberMap().get(msg.getFromUserName()).getMemberlist(), nickName);
                 if (groupMemberByNickName.isPresent()) {

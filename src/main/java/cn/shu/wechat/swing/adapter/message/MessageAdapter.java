@@ -642,11 +642,14 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 // 设置语音时长（单位为秒，四舍五入）
         long voiceDurationSec = Math.max(1, Math.round(item.getVoiceLength() / 1000.0)); // 最少显示1秒
         holder.durationText.setText(voiceDurationSec + "");
-
+        if (StringUtils.isNotEmpty(item.getVoiceText())){
+            holder.asrPanel.setVisible(true);
+            holder.asrTextArea.setText(item.getVoiceText());
+        }
 // 根据语音长度设置 padding（撑出视觉宽度）
         int minPadding = 5;   // px
         int maxPadding = 80;   // px
-        int padding = (int) Math.min(maxPadding, Math.max(minPadding, voiceDurationSec * 5));
+        int padding = (int) Math.clamp(voiceDurationSec * 5, minPadding, maxPadding);
         holder.gapText.setText(""); // 清空文字内容
         holder.gapText.setPreferredSize(new Dimension(padding, 1));
 
@@ -712,16 +715,6 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         MessageVoiceViewHolder holder =
                 (MessageVoiceViewHolder) SwingUtilities.getAncestorOfClass(MessageVoiceViewHolder.class, invoker);
         if (holder == null) {
-            return;
-        }
-
-        // 已转写过：直接展示数据库中的文本，无需再次转换
-        String cachedText = getTranscribedText(item);
-        if (cachedText != null) {
-            holder.asrStatus = 2;
-            holder.asrPanel.setVisible(true);
-            holder.asrTextArea.setText(cachedText);
-            refreshHolderLayout(holder);
             return;
         }
 

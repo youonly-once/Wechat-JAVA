@@ -43,7 +43,6 @@ public class DownloadTask<R> implements Callable<R> {
     /**
      * 任务唯一标识
      */
-    @Getter
     @Setter
     private String taskId;
     /**
@@ -172,7 +171,38 @@ public class DownloadTask<R> implements Callable<R> {
         this.userName = userName;
         this.callback = callback;
     }
+    /**
+     * 拼接派生 taskId：类型名_标识1_标识2...（自动跳过空字段）。
+     * getTaskId() 与按字符串回查 taskMap 的调用点（如 MessageAdapter 的图片懒加载）必须共用本方法，保证格式一致
+     */
+    public static String buildTaskId(DownloadType type, String... identities) {
+        StringBuilder sb = new StringBuilder(type.name());
+        for (String part : identities) {
+            if (StringUtils.isNotEmpty(part)) {
+                sb.append('_').append(part);
+            }
+        }
+        return sb.toString();
+    }
 
+    /**
+     * 任务去重键。是否派生的唯一判据：该类型的 taskId 有没有被调用点按字符串回查
+     * （DownloadManager.containsTask/getStatus/awaitDownload/completableFuture/getProcessLinkedBlockingDeque）。
+     * 可派生（无人回查；统一各调用点拼写差异，类型前缀消除不同类型间的 key 碰撞）：
+     *   GetBatchContacts / GetContacts / RESOURCE_BY_USERNAME / ByRelativeUrl / HEAD_IMAGE_BIG / ImgByMsgID / ImgByteByMsgID
+     * 不可派生（taskId 身份即目标文件路径，FileUtil/MessageTools/IMsgHandlerFaceImpl/MessageAdapter 按路径做跨类型回查）：
+     *   FN / RESOURCE_BY_MSGID / GenerateVideoPic / ByAbsoluteUrl
+     * 标识字段缺失时回落到 taskId 字段，保证未按约定设置的调用点行为不变
+     */
+    public String getTaskId() {
+        if (type == null) {
+            return taskId;
+        }
+        return switch (type) {
+            case GetBatchContacts -> buildTaskId(type, groupName);
+            default -> taskId;
+        };
+    }
     /**
      * 任务执行入口，提交到线程池后自动调用
      * 根据不同类型进行下载，更新状态和进度
