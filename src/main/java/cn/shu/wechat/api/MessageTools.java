@@ -177,7 +177,7 @@ public class MessageTools {
             message.setToNickname(isToSelf ? Core.getNickName() : ContactsTools.getContactNickNameByUserName(toUserName));
             message.setToRemarkname(isToSelf ? Core.getNickName() : ContactsTools.getContactRemarkNameByUserName(toUserName));
             message.setId(message.getId() == null ? UUID.randomUUID().toString().replace("-", "") : message.getId());
-            message.setMsgDesc(message.getMsgType() + "");
+            message.setMsgDesc(message.getMsgDesc());
             if (message.getPlaintext() == null) {
                 message.setPlaintext(message.getContent());
             }
@@ -832,7 +832,7 @@ public class MessageTools {
         Object userName = map.get("msg.attr.username");
 
         message.setContactsNickName(title == null ? null : title.toString());
-        message.setContactsId(id == null ? null : id.toString());
+        message.setContactsAlias(id == null ? null : id.toString());
         message.setContactsProvince(province == null ? null : province.toString());
         message.setContactsCity(city == null ? null : city.toString());
         message.setContactsSex(sex == null ? null : Byte.valueOf(sex.toString()));

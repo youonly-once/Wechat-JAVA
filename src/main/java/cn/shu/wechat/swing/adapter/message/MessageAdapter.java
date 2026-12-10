@@ -935,18 +935,6 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     private void processVideo(Message item, JLabel timeLabel, JLabel playImgLabel, JLabel slaveImgLabel, JComponent videoComponent) throws IOException {
         //#############判断缩略图是否下载完成#########################
 
-
-        if (item.getVideoPic()!=null){
-            //存在视频缩略图
-            slaveImgLabel.setIcon(new ImageIcon(item.getVideoPic()));
-            //缩放后的图像宽高
-            Dimension scaleDimension = IconUtil.getScaleDimension(item.getImgWidth()
-                    , item.getImgHeight(), MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
-            //播放按钮不能高于图像宽高
-            ImageIcon icon = IconUtil.getIcon(this, "/image/play48.png");
-            IconUtil.preferredImageSize(icon,scaleDimension.width-10,scaleDimension.height-10);
-            playImgLabel.setIcon(icon);
-        }else {
             slaveImgLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
             if (!DownloadManager.containsTask(item.getSlavePath())){
                 File file = new File(item.getSlavePath());
@@ -991,7 +979,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
                 }
             });
-        }
+
 
         // 当点击视频时，使用默认程序打开图片
         videoComponent.addMouseListener(new MessageMouseListener() {
@@ -1179,7 +1167,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     }
 
     private void processContactsCardMessage(MessageContactsCardOfAppViewHolder cardOfAppViewHolder, Message item) {
-        cardOfAppViewHolder.desc.setText("WechatId：\t"+item.getContactsId()
+        cardOfAppViewHolder.desc.setText("WechatId：\t"+item.getContactsAlias()
                 +"\n\n地区：\t"+item.getContactsProvince()
         +" "+item.getContactsCity());
         cardOfAppViewHolder.title.setText(item.getContactsNickName());

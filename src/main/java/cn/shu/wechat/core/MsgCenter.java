@@ -236,8 +236,12 @@ public class MsgCenter {
     private void downloadThumImg(AddMsgList msg, String filename, String ext) {
         String pathSlave = DownloadTools.getDownloadThumImgPath(msg, filename, ext);
         msg.setSlavePath(pathSlave);
-
-        DownloadTask<String> downloadTask = new DownloadTask<>(msg, null);
+        AddMsgList addMsgList = new AddMsgList();
+        addMsgList.setMsgId(msg.getMsgId());
+        addMsgList.setNewMsgId(msg.getNewMsgId());
+        addMsgList.setSlavePath(pathSlave);
+        addMsgList.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_IMAGE.getCode());
+        DownloadTask<String> downloadTask = new DownloadTask<>(addMsgList, null);
         downloadTask.setType(DownloadType.FN);
         downloadTask.setDestPath(pathSlave);
         downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
@@ -519,7 +523,6 @@ public class MsgCenter {
                 ext = ".mp3";
                 msg.setPlainText("[语音]");
                 downloadFile(msg, fileName, ext);
-                downloadThumImg(msg, fileName, ext);
                 message = newMsgToDBMessage(msg);
                 break;
             case MSGTYPE_VIDEO:
@@ -690,7 +693,7 @@ public class MsgCenter {
                 Object id = map.get("msg.attr.alias");
                 RecommendInfo recommendInfo = msg.getRecommendInfo();
                 message.setContactsNickName(recommendInfo.getNickName());
-                message.setContactsId(id == null ? null : id.toString());
+                message.setContactsAlias(id == null ? null : id.toString());
                 message.setContactsProvince(recommendInfo.getProvince());
                 message.setContactsCity(recommendInfo.getCity());
                 message.setContactsSex(recommendInfo.getSex());
