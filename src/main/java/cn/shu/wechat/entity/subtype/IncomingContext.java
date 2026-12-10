@@ -32,13 +32,14 @@ public class IncomingContext {
      * @param filename 文件名（不含扩展名）
      * @param ext      扩展名（如 ".gif"、".mp3"、".mp4"）
      */
-    public void downloadFile(AddMsgList msg, String filename, String ext) {
+    public String downloadFile(AddMsgList msg, String filename, String ext) {
         String path = DownloadTools.getDownloadFilePath(msg, filename, ext);
         msg.setFilePath(path);
         DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(msg, null);
         downloadTask.setType(DownloadType.FN);
         downloadTask.setDestPath(path);
         DownloadManager.submit(downloadTask);
+        return path;
     }
 
     /**

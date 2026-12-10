@@ -4,7 +4,6 @@ import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.WxRespConstant;
-import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.service.impl.LoginServiceImpl;
 import cn.shu.wechat.swing.frames.MainFrame;
@@ -22,10 +21,11 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.http.HttpResponse;
-import java.util.Arrays;
-import java.util.concurrent.*;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 /**
  * 下载任务类，支持多种下载类型（头像、资源、图片等）
@@ -103,6 +103,9 @@ public class DownloadTask<R> implements Callable<R> {
      */
     @Getter
     private volatile R result;
+
+    @Setter
+    private HttpResponse.BodyHandler bodyHandler;
 
     /**
      * 消息体对象（适用于 FN 类型下载）
@@ -251,9 +254,13 @@ public class DownloadTask<R> implements Callable<R> {
             switch (type) {
                 case FN:
                     //消息图片 视频 语音等资源下载
-                    InputStream inputStream = DownloadTools.getDownloadFn(msg, resourceType, HttpResponse.BodyHandlers.ofInputStream());
-                    DownloadTools.inputStreamToFile(inputStream, destPath, processBlockingQueue);
-                    this.result = (R) msg;
+                    if (bodyHandler != null) {
+                        this.result = (R) DownloadTools.getDownloadFn(msg, resourceType, bodyHandler);
+                    } else {
+                        InputStream inputStream = DownloadTools.getDownloadFn(msg, resourceType, HttpResponse.BodyHandlers.ofInputStream());
+                        DownloadTools.inputStreamToFile(inputStream, destPath, processBlockingQueue);
+                        this.result = (R) msg;
+                    }
                     break;
                 case ImgByMsgID:
                     //通过byte数组获取BuuferedImage

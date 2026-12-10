@@ -7,6 +7,7 @@ package cn.shu.wechat.constant;
 public enum WxURLEnum {
 
 
+    WX2_BASE_URL("https://wx2.qq.com", ""),
     cAPI_qrcode("https://wx2.qq.com/l/", "API_qrcode"),
     BASE_URL("https://login.weixin.qq.com/", "基本的URL"),
     UUID_URL("https://login.weixin.qq.com" + "/jslogin", "获取UUID"),

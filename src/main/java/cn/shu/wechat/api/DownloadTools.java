@@ -84,9 +84,7 @@ public class DownloadTools {
                 inputStream = HttpUtil.doGet(url, params, headerMap, true, voidBodyHandler);
                 break;
             case MSGTYPE_MAP:
-                url = msg.getContent().substring(msg.getContent().indexOf(":<br/>") + ":<br/>".length());
-                url = WxURLEnum.BASE_URL.getUrl() + url;
-                inputStream = HttpUtil.doGet(url, null, null, false, voidBodyHandler);
+                inputStream = HttpUtil.doGet(msg.getContent(), null, null, false, voidBodyHandler);
                 break;
             default:
                 break;

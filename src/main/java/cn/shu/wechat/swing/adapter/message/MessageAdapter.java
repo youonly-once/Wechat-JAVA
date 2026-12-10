@@ -6,10 +6,12 @@ import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
+import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.mapper.MessageMapper;
+import cn.shu.wechat.service.VoiceAsrService;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.adapter.message.app.MessageAppViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageAttachmentViewHolder;
@@ -48,7 +50,6 @@ import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.media.Mp3Player;
 import cn.shu.wechat.swing.media.VoicePlaybackListenerImpl;
 import cn.shu.wechat.swing.panels.chat.ChatMessagePanel;
-import cn.shu.wechat.service.VoiceAsrService;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.*;
@@ -246,32 +247,53 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
             case MessageRightTextViewHolder messageRightTextViewHolder when item instanceof TextMessage textMessage ->
                     processRightTextMessage(messageRightTextViewHolder, textMessage);
+
             case MessageLeftTextViewHolder messageLeftTextViewHolder when item instanceof TextMessage textMessage ->
                     processLeftTextMessage(messageLeftTextViewHolder, textMessage);
+
             case MessageRightImageViewHolder messageRightImageViewHolder when item instanceof ImageMessage imageMessage ->
                     processRightImageMessage(messageRightImageViewHolder, imageMessage);
+
             case MessageLeftVideoViewHolder messageLeftVideoViewHolder when item instanceof VideoMessage videoMessage ->
                     processLeftVideoMessage(messageLeftVideoViewHolder, videoMessage);
+
             case MessageRightVideoViewHolder messageRightVideoViewHolder when item instanceof VideoMessage videoMessage ->
                     processRightVideoMessage(messageRightVideoViewHolder, videoMessage);
+
             case MessageLeftVoiceViewHolder messageLeftVoiceViewHolder when item instanceof VoiceMessage voiceMessage ->
                     processLeftVoiceMessage(messageLeftVoiceViewHolder, voiceMessage);
+
             case MessageRightVoiceViewHolder messageRightVoiceViewHolder when item instanceof VoiceMessage voiceMessage ->
                     processRightVoiceMessage(messageRightVoiceViewHolder, voiceMessage);
+
             case MessageLeftImageViewHolder messageLeftImageViewHolder when item instanceof ImageMessage imageMessage ->
                     processLeftImageMessage(messageLeftImageViewHolder, imageMessage);
+
             case MessageRightAttachmentViewHolder messageRightAttachmentViewHolder when item instanceof FileMessage fileMessage ->
                     processRightAttachmentMessage(messageRightAttachmentViewHolder, fileMessage);
+
             case MessageLeftAttachmentViewHolder messageLeftAttachmentViewHolder when item instanceof FileMessage fileMessage ->
                     processLeftAttachmentMessage(messageLeftAttachmentViewHolder, fileMessage);
+
             case MessageRightLinkOfAppViewHolder messageRightLinkOfAppViewHolder when item instanceof LinkMessage linkMessage ->
                     processRightLinkMessage(messageRightLinkOfAppViewHolder, linkMessage);
+
             case MessageLeftLinkOfAppViewHolder messageLeftLinkOfAppViewHolder when item instanceof LinkMessage linkMessage ->
                     processLeftLinkMessage(messageLeftLinkOfAppViewHolder, linkMessage);
+
+            case MessageRightProgramOfAppViewHolder messageRightProgramOfAppViewHolder when item instanceof MapMessage programMessage ->
+                    processRightMapMessage(messageRightProgramOfAppViewHolder, programMessage);
+
+            case MessageLeftProgramOfAppViewHolder messageLeftProgramOfAppViewHolder when item instanceof MapMessage programMessage ->
+                    processLeftMapMessage(messageLeftProgramOfAppViewHolder, programMessage);
+
+
             case MessageRightProgramOfAppViewHolder messageRightProgramOfAppViewHolder when item instanceof AppMessage programMessage ->
                     processRightProgramOfAppMessage(messageRightProgramOfAppViewHolder, programMessage);
+
             case MessageLeftProgramOfAppViewHolder messageLeftProgramOfAppViewHolder when item instanceof AppMessage programMessage ->
                     processLeftProgramOfAppMessage(messageLeftProgramOfAppViewHolder, programMessage);
+
             case MessageRightContactsCardOfAppViewHolder messageRightContactsCardOfAppViewHolder when item instanceof ContactsCardMessage contactsCardMessage ->
                     processRightContactsCardOfAppMessage(messageRightContactsCardOfAppViewHolder, contactsCardMessage);
             case MessageLeftContactsCardOfAppViewHolder messageLeftContactsCardOfAppViewHolder when item instanceof ContactsCardMessage contactsCardMessage ->
@@ -282,6 +304,85 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         //System.out.println((System.currentTimeMillis() - l)+"  "+item.getMsgType());
     }
 
+    private void processLeftMapMessage(MessageLeftProgramOfAppViewHolder viewHolder, AppMessage item) {
+        viewHolder.sender.setText(item.getPlainName());
+        processMapMessage(viewHolder, item);
+    }
+
+    private void processRightMapMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
+
+        processMapMessage(viewHolder, item);
+    }
+
+    private void processMapMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
+        viewHolder.title.setText(item.getTitle());
+        viewHolder.imageLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+
+        if (StringUtils.isNotEmpty(item.getFilePath())) {
+            DownloadManager.completableFuture(item.getFilePath())
+                    .thenAccept((result) -> {
+                        ImageIcon imageIcon = new ImageIcon(item.getFilePath());
+                        IconUtil.preferredImageSize(imageIcon,
+                                MessageProgramOfAppViewHolder.maxWidth,
+                                MessageProgramOfAppViewHolder.maxHeight);
+                        SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(imageIcon));
+                    }).exceptionally((ex) -> {
+                        if (StringUtils.isNotEmpty(item.getThumbUrl())) {
+                            AddMsgList addMsgList = new AddMsgList();
+                            addMsgList.setContent(item.getThumbUrl());
+                            addMsgList.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP.getCode());
+
+                            DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(addMsgList, null);
+                            downloadTask.setType(DownloadType.FN);
+                            downloadTask.setDestPath(item.getFilePath());
+                            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+                                DownloadManager.submitAwait(downloadTask);
+                                File file = new File(item.getFilePath());
+                                if (file.exists()) {
+                                    ImageIcon imageIcon = new ImageIcon(file.getAbsolutePath());
+                                    IconUtil.preferredImageSize(imageIcon,
+                                            MessageProgramOfAppViewHolder.maxWidth,
+                                            MessageProgramOfAppViewHolder.maxHeight);
+                                    SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(imageIcon));
+                                }
+                            });
+
+                        }
+                        return null;
+                    });
+
+
+            //TODO FALLBACK
+
+
+        }
+
+        if (StringUtils.isNotEmpty(item.getUrl())) {
+            //点击打开链接
+            MessageMouseListener messageMouseListener = new MessageMouseListener() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (e.getButton() == MouseEvent.BUTTON1) {
+                        if (StringUtils.isNotEmpty(item.getUrl())) {
+                            try {
+                                Desktop.getDesktop().browse(new URI(item.getUrl()));
+                            } catch (IOException | URISyntaxException ioException) {
+                                log.error(e);
+                            }
+                        }
+                    }
+                }
+            };
+            viewHolder.messageBubble.addMouseListener(messageMouseListener);
+            viewHolder.title.addMouseListener(messageMouseListener);
+            viewHolder.sourceName.addMouseListener(messageMouseListener);
+            viewHolder.contentPanel.addMouseListener(messageMouseListener);
+            viewHolder.sourceIcon.addMouseListener(messageMouseListener);
+        }
+        // 绑定右键菜单
+        attachPopupMenu(viewHolder, item);
+
+    }
     private void processLeftProgramOfAppMessage(MessageLeftProgramOfAppViewHolder viewHolder, AppMessage item) {
         viewHolder.sender.setText(item.getPlainName());
         processProgramOfAppMessage(viewHolder,item);
