@@ -8,6 +8,8 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.Status;
+import cn.shu.wechat.entity.subtype.FileMessage;
+import cn.shu.wechat.entity.subtype.VoiceMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.mapper.StatusMapper;
 import cn.shu.wechat.service.impl.IMsgHandlerFaceImpl;
@@ -268,7 +270,7 @@ public class FunctionCallingService {
     public String sendDontAskVoice() {
         return safeRun(() -> {
             String toUserName = contextToUserName.get();
-            MessageTools.sendMsgByUserId(Message.builder()
+            MessageTools.sendMsgByUserId(FileMessage.builder()
                     .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VOICE.getCode())
                     .filePath("D:/weixin/MSGTYPE_VOICE/dont_ask.mp3")
                     .toUsername(toUserName)
@@ -357,7 +359,8 @@ public class FunctionCallingService {
                     Map<String, Object> map = new HashMap<>();
                     map.put("消息类型描述", e.getMsgDesc());
                     map.put("发送时间", e.getCreateTime());
-                    map.put("消息内容", StringUtils.isNotEmpty(e.getVoiceText())?e.getVoiceText():e.getPlaintext());
+                    map.put("消息内容", e instanceof VoiceMessage && StringUtils.isNotEmpty(((VoiceMessage)e).getVoiceText())
+                            ?((VoiceMessage)e).getVoiceText():e.getPlaintext());
 
                     map.put("发送方名称", StringUtils.isNotEmpty(e.getFromMemberOfGroupDisplayname())?e.getFromMemberOfGroupDisplayname()
                             :(StringUtils.isNotEmpty(e.getFromMemberOfGroupNickname())?e.getFromMemberOfGroupNickname():

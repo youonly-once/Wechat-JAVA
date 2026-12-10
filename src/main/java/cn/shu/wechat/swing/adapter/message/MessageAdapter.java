@@ -8,6 +8,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.adapter.message.app.MessageAppViewHolder;
@@ -105,8 +106,12 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
     @Override
     public int getItemSubViewType(int position) {
-        Integer appMsgType = messageItems.get(position).getAppMsgType();
-        return appMsgType == null?0:appMsgType;
+        Message message = messageItems.get(position);
+        if (message instanceof AppMessage appMessage) {
+            return appMessage.getAppMsgType();
+        }else {
+            return 0;
+        }
     }
 
     @Override
@@ -121,6 +126,15 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         boolean isGroup = ContactsTools.isRoomContact(messageItem.getFromUsername());
         messageItem.setGroup(isGroup);
         switch (WxRespConstant.WXReceiveMsgCodeEnum.getByCode(viewType)) {
+            case MSGTYPE_MAP:{
+                if (isSelf){
+
+                    return messageViewHolderCacheHelper.tryGetRightProgramOfAppViewHolder((AppMessage) messageItem);
+                }else {
+
+                    return messageViewHolderCacheHelper.tryGetLeftProgramOfAppViewHolder((AppMessage) messageItem);
+                }
+            }
             case MSGTYPE_VERIFYMSG:
             case MSGTYPE_SHARECARD:{
                 if (isSelf) {
@@ -148,19 +162,19 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             case MSGTYPE_IMAGE:
             case MSGTYPE_EMOTICON: {
                 if (isSelf) {
-                    return messageViewHolderCacheHelper.tryGetRightImageViewHolder(messageItem);
+                    return messageViewHolderCacheHelper.tryGetRightImageViewHolder((ImageMessage) messageItem);
                 } else {
 
-                    return messageViewHolderCacheHelper.tryGetLeftImageViewHolder(messageItem);
+                    return messageViewHolderCacheHelper.tryGetLeftImageViewHolder((ImageMessage)messageItem);
                 }
             }
             case MSGTYPE_VIDEO:{
                 if (isSelf) {
 
-                    return messageViewHolderCacheHelper.tryGetRightVideoViewHolder(messageItem);
+                    return messageViewHolderCacheHelper.tryGetRightVideoViewHolder((VideoMessage) messageItem);
                 } else {
 
-                    return messageViewHolderCacheHelper.tryGetLeftVideoViewHolder(messageItem);
+                    return messageViewHolderCacheHelper.tryGetLeftVideoViewHolder((VideoMessage)messageItem);
                 }
             }
             case MSGTYPE_APP:{
@@ -189,10 +203,10 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                    case PROGRAM:{
                       if (isSelf){
 
-                          return messageViewHolderCacheHelper.tryGetRightProgramOfAppViewHolder(messageItem);
+                          return messageViewHolderCacheHelper.tryGetRightProgramOfAppViewHolder((AppMessage) messageItem);
                        }else {
 
-                          return messageViewHolderCacheHelper.tryGetLeftProgramOfAppViewHolder(messageItem);
+                          return messageViewHolderCacheHelper.tryGetLeftProgramOfAppViewHolder((AppMessage) messageItem);
                        }
                    }
 
@@ -222,58 +236,63 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         if (item.isRevoke()){
             viewHolder.revoke.setVisible(true);
         }
+
         switch (viewHolder) {
-            case MessageSystemMessageViewHolder messageSystemMessageViewHolder ->
-                    processSystemMessage(messageSystemMessageViewHolder, item);
-            case MessageRightTextViewHolder messageRightTextViewHolder ->
-                    processRightTextMessage(messageRightTextViewHolder, item);
-            case MessageLeftTextViewHolder messageLeftTextViewHolder ->
-                    processLeftTextMessage(messageLeftTextViewHolder, item);
-            case MessageRightImageViewHolder messageRightImageViewHolder ->
-                    processRightImageMessage(messageRightImageViewHolder, item);
-            case MessageLeftVideoViewHolder messageLeftVideoViewHolder ->
-                    processLeftVideoMessage(messageLeftVideoViewHolder, item);
-            case MessageRightVideoViewHolder messageRightVideoViewHolder ->
-                    processRightVideoMessage(messageRightVideoViewHolder, item);
-            case MessageLeftVoiceViewHolder messageLeftVoiceViewHolder ->
-                    processLeftVoiceMessage(messageLeftVoiceViewHolder, item);
-            case MessageRightVoiceViewHolder messageRightVoiceViewHolder ->
-                    processRightVoiceMessage(messageRightVoiceViewHolder, item);
-            case MessageLeftImageViewHolder messageLeftImageViewHolder ->
-                    processLeftImageMessage(messageLeftImageViewHolder, item);
-            case MessageRightAttachmentViewHolder messageRightAttachmentViewHolder ->
-                    processRightAttachmentMessage(messageRightAttachmentViewHolder, item);
-            case MessageLeftAttachmentViewHolder messageLeftAttachmentViewHolder ->
-                    processLeftAttachmentMessage(messageLeftAttachmentViewHolder, item);
-            case MessageRightLinkOfAppViewHolder messageRightLinkOfAppViewHolder ->
-                    processRightLinkMessage(messageRightLinkOfAppViewHolder, item);
-            case MessageLeftLinkOfAppViewHolder messageLeftLinkOfAppViewHolder ->
-                    processLeftLinkMessage(messageLeftLinkOfAppViewHolder, item);
-            case MessageRightProgramOfAppViewHolder messageRightProgramOfAppViewHolder ->
-                    processRightProgramOfAppMessage(messageRightProgramOfAppViewHolder, item);
-            case MessageLeftProgramOfAppViewHolder messageLeftProgramOfAppViewHolder ->
-                    processLeftProgramOfAppMessage(messageLeftProgramOfAppViewHolder, item);
-            case MessageRightContactsCardOfAppViewHolder messageRightContactsCardOfAppViewHolder ->
-                    processRightContactsCardOfAppMessage(messageRightContactsCardOfAppViewHolder, item);
-            case MessageLeftContactsCardOfAppViewHolder messageLeftContactsCardOfAppViewHolder ->
-                    processLeftContactsCardOfAppMessage(messageLeftContactsCardOfAppViewHolder, item);
+            case MessageSystemMessageViewHolder messageSystemMessageViewHolder when item instanceof SystemMessage systemMessage ->
+                    processSystemMessage(messageSystemMessageViewHolder, systemMessage);
+
+            case MessageSystemMessageViewHolder messageSystemMessageViewHolder when item instanceof RecalledMessage recalledMessage ->
+                    processSystemMessage(messageSystemMessageViewHolder, recalledMessage);
+
+            case MessageRightTextViewHolder messageRightTextViewHolder when item instanceof TextMessage textMessage ->
+                    processRightTextMessage(messageRightTextViewHolder, textMessage);
+            case MessageLeftTextViewHolder messageLeftTextViewHolder when item instanceof TextMessage textMessage ->
+                    processLeftTextMessage(messageLeftTextViewHolder, textMessage);
+            case MessageRightImageViewHolder messageRightImageViewHolder when item instanceof ImageMessage imageMessage ->
+                    processRightImageMessage(messageRightImageViewHolder, imageMessage);
+            case MessageLeftVideoViewHolder messageLeftVideoViewHolder when item instanceof VideoMessage videoMessage ->
+                    processLeftVideoMessage(messageLeftVideoViewHolder, videoMessage);
+            case MessageRightVideoViewHolder messageRightVideoViewHolder when item instanceof VideoMessage videoMessage ->
+                    processRightVideoMessage(messageRightVideoViewHolder, videoMessage);
+            case MessageLeftVoiceViewHolder messageLeftVoiceViewHolder when item instanceof VoiceMessage voiceMessage ->
+                    processLeftVoiceMessage(messageLeftVoiceViewHolder, voiceMessage);
+            case MessageRightVoiceViewHolder messageRightVoiceViewHolder when item instanceof VoiceMessage voiceMessage ->
+                    processRightVoiceMessage(messageRightVoiceViewHolder, voiceMessage);
+            case MessageLeftImageViewHolder messageLeftImageViewHolder when item instanceof ImageMessage imageMessage ->
+                    processLeftImageMessage(messageLeftImageViewHolder, imageMessage);
+            case MessageRightAttachmentViewHolder messageRightAttachmentViewHolder when item instanceof FileMessage fileMessage ->
+                    processRightAttachmentMessage(messageRightAttachmentViewHolder, fileMessage);
+            case MessageLeftAttachmentViewHolder messageLeftAttachmentViewHolder when item instanceof FileMessage fileMessage ->
+                    processLeftAttachmentMessage(messageLeftAttachmentViewHolder, fileMessage);
+            case MessageRightLinkOfAppViewHolder messageRightLinkOfAppViewHolder when item instanceof LinkMessage linkMessage ->
+                    processRightLinkMessage(messageRightLinkOfAppViewHolder, linkMessage);
+            case MessageLeftLinkOfAppViewHolder messageLeftLinkOfAppViewHolder when item instanceof LinkMessage linkMessage ->
+                    processLeftLinkMessage(messageLeftLinkOfAppViewHolder, linkMessage);
+            case MessageRightProgramOfAppViewHolder messageRightProgramOfAppViewHolder when item instanceof AppMessage programMessage ->
+                    processRightProgramOfAppMessage(messageRightProgramOfAppViewHolder, programMessage);
+            case MessageLeftProgramOfAppViewHolder messageLeftProgramOfAppViewHolder when item instanceof AppMessage programMessage ->
+                    processLeftProgramOfAppMessage(messageLeftProgramOfAppViewHolder, programMessage);
+            case MessageRightContactsCardOfAppViewHolder messageRightContactsCardOfAppViewHolder when item instanceof ContactsCardMessage contactsCardMessage ->
+                    processRightContactsCardOfAppMessage(messageRightContactsCardOfAppViewHolder, contactsCardMessage);
+            case MessageLeftContactsCardOfAppViewHolder messageLeftContactsCardOfAppViewHolder when item instanceof ContactsCardMessage contactsCardMessage ->
+                    processLeftContactsCardOfAppMessage(messageLeftContactsCardOfAppViewHolder, contactsCardMessage);
             default -> {
             }
         }
         //System.out.println((System.currentTimeMillis() - l)+"  "+item.getMsgType());
     }
 
-    private void processLeftProgramOfAppMessage(MessageLeftProgramOfAppViewHolder viewHolder, Message item) {
+    private void processLeftProgramOfAppMessage(MessageLeftProgramOfAppViewHolder viewHolder, AppMessage item) {
         viewHolder.sender.setText(item.getPlainName());
         processProgramOfAppMessage(viewHolder,item);
     }
 
-    private void processRightProgramOfAppMessage(MessageProgramOfAppViewHolder viewHolder, Message item) {
+    private void processRightProgramOfAppMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
 
         processProgramOfAppMessage(viewHolder,item);
     }
 
-    private void processProgramOfAppMessage(MessageProgramOfAppViewHolder viewHolder, Message item) {
+    private void processProgramOfAppMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
         viewHolder.title.setText(item.getTitle());
         viewHolder.sourceName.setText(item.getSourceName());
         if (StringUtils.isNotEmpty(item.getSourceIconUrl())){
@@ -384,7 +403,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
     }
 
-    private void process(Message item, MessageProgramOfAppViewHolder appViewHolder, byte[] secondBytes) {
+    private void process(AppMessage item, MessageProgramOfAppViewHolder appViewHolder, byte[] secondBytes) {
         if (secondBytes == null) return;
         ImageIcon imageIcon = null;
         if (IconUtil.isGIF(secondBytes)) {
@@ -405,7 +424,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processSystemMessage(MessageSystemMessageViewHolder holder, Message item) {
+    private void processSystemMessage(MessageSystemMessageViewHolder holder, SystemMessage item) {
         holder.text.setText(item.getPlaintext());
     }
 
@@ -415,7 +434,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processLeftAttachmentMessage(MessageLeftAttachmentViewHolder holder, Message item) {
+    private void processLeftAttachmentMessage(MessageLeftAttachmentViewHolder holder, FileMessage item) {
 
 
         updateFileDownloadProgress(holder, item);
@@ -434,7 +453,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processRightAttachmentMessage(MessageRightAttachmentViewHolder holder, Message item) {
+    private void processRightAttachmentMessage(MessageRightAttachmentViewHolder holder, FileMessage item) {
 
         if (item.getProgress() == 0 || item.getProgress() == 100) {
             holder.progressBar.setVisible(false);
@@ -489,7 +508,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void updateFileDownloadProgress(MessageAttachmentViewHolder holder, Message item) {
+    private void updateFileDownloadProgress(MessageAttachmentViewHolder holder, FileMessage item) {
         holder.sizeLabel.setText("0/" + FileUtil.fileSizeString(item.getFileSize()));
         String filePath = item.getFilePath();
 
@@ -571,7 +590,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param viewHolder
      * @param item
      */
-    private void setAttachmentClickListener(MessageAttachmentViewHolder viewHolder, Message item) {
+    private void setAttachmentClickListener(MessageAttachmentViewHolder viewHolder, FileMessage item) {
         MessageMouseListener listener = new MessageMouseListener() {
             @Override
             public void mouseReleased(MouseEvent e) {
@@ -593,7 +612,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processLeftImageMessage(MessageLeftImageViewHolder holder, Message item) {
+    private void processLeftImageMessage(MessageLeftImageViewHolder holder, ImageMessage item) {
 
 
         processImage(item, holder.image);
@@ -610,7 +629,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processLeftVoiceMessage(MessageLeftVoiceViewHolder holder, Message item) {
+    private void processLeftVoiceMessage(MessageLeftVoiceViewHolder holder, VoiceMessage item) {
 
         processVoice(item, holder);
         if (StringUtils.isNotEmpty(item.getVoiceText())){
@@ -626,7 +645,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processRightVoiceMessage(MessageRightVoiceViewHolder holder, Message item) {
+    private void processRightVoiceMessage(MessageRightVoiceViewHolder holder, VoiceMessage item) {
         processVoice(item, holder);
         attachPopupMenu(holder, item);
 
@@ -638,7 +657,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item
      * @param holder
      */
-    private void processVoice(Message item, MessageVoiceViewHolder holder) {
+    private void processVoice(VoiceMessage item, MessageVoiceViewHolder holder) {
 
         holder.messageBubble.tag = item;
 // 设置语音时长（单位为秒，四舍五入）
@@ -713,7 +732,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item    语音消息
      * @param invoker 触发菜单的组件
      */
-    private void handleAsrMenuAction(Message item, Component invoker) {
+    private void handleAsrMenuAction(VoiceMessage item, Component invoker) {
         MessageVoiceViewHolder holder =
                 (MessageVoiceViewHolder) SwingUtilities.getAncestorOfClass(MessageVoiceViewHolder.class, invoker);
         if (holder == null) {
@@ -789,7 +808,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     /**
      * 获取语音消息已存的转写文本
      */
-    private String getTranscribedText(Message item) {
+    private String getTranscribedText(VoiceMessage item) {
         String voiceText = item.getVoiceText();
         return StringUtils.isBlank(voiceText) ? null : voiceText;
     }
@@ -797,7 +816,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     /**
      * 将语音转文字结果存入数据库的 voice_text 字段
      */
-    private void saveTranscribedText(Message item, String text) {
+    private void saveTranscribedText(VoiceMessage item, String text) {
         if (StringUtils.isBlank(text) || StringUtils.isBlank(item.getId())) {
             return;
         }
@@ -805,7 +824,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         item.setVoiceText(text);
         ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
             try {
-                Message record = new Message();
+                VoiceMessage record = new VoiceMessage();
                 record.setId(item.getId());
                 record.setVoiceText(text);
                 SpringContextHolder.getBean(MessageMapper.class).updateByPrimaryKeySelective(record);
@@ -821,7 +840,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processLeftVideoMessage(MessageLeftVideoViewHolder holder, Message item) {
+    private void processLeftVideoMessage(MessageLeftVideoViewHolder holder, VideoMessage item) {
 
 
         try {
@@ -846,7 +865,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processRightVideoMessage(MessageRightVideoViewHolder holder, Message item) {
+    private void processRightVideoMessage(MessageRightVideoViewHolder holder, VideoMessage item) {
         try {
             processVideo(item
                     , holder.timeLabel
@@ -883,7 +902,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processRightImageMessage(MessageRightImageViewHolder holder, Message item) {
+    private void processRightImageMessage(MessageRightImageViewHolder holder, ImageMessage item) {
 
         processImage(item, holder.image);
         holder.sendingProgress.setVisible(item.getProgress() != 100);
@@ -932,7 +951,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item 消息项
      * @throws IOException 视频缩略图读取异常
      */
-    private void processVideo(Message item, JLabel timeLabel, JLabel playImgLabel, JLabel slaveImgLabel, JComponent videoComponent) throws IOException {
+    private void processVideo(VideoMessage item, JLabel timeLabel, JLabel playImgLabel, JLabel slaveImgLabel, JComponent videoComponent) throws IOException {
         //#############判断缩略图是否下载完成#########################
 
             slaveImgLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
@@ -1006,7 +1025,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item
      * @param imageLabel
      */
-    private void processImage(Message item, MessageImageLabel imageLabel) {
+    private void processImage(ImageMessage item, MessageImageLabel imageLabel) {
         //显示加载中
         ImageIcon imageIcon = IconUtil.getIcon(this, "/image/image_loading.gif");
         imageLabel.setIcon(imageIcon);
@@ -1090,7 +1109,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processRightTextMessage(MessageRightTextViewHolder holder, final Message item) {
+    private void processRightTextMessage(MessageRightTextViewHolder holder, final TextMessage item) {
 
         holder.text.setText(item.getPlaintext());
 
@@ -1136,7 +1155,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processLeftTextMessage(MessageLeftTextViewHolder holder, final Message item) {
+    private void processLeftTextMessage(MessageLeftTextViewHolder holder, final TextMessage item) {
 
 
         holder.text.setText(item.getPlaintext() == null ? "[空消息]" : item.getPlaintext());
@@ -1145,28 +1164,28 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         attachPopupMenu(holder, item);
     }
 
-    private void processLeftLinkMessage(MessageLeftLinkOfAppViewHolder viewHolder, Message item) {
+    private void processLeftLinkMessage(MessageLeftLinkOfAppViewHolder viewHolder, LinkMessage item) {
         processLinkMessage(viewHolder, item);
         attachPopupMenu(viewHolder, item);
     }
 
-    private void processRightLinkMessage(MessageLinkOfAppViewHolder viewHolder, Message item) {
+    private void processRightLinkMessage(MessageLinkOfAppViewHolder viewHolder, LinkMessage item) {
         processLinkMessage(viewHolder, item);
         attachPopupMenu(viewHolder, item);
     }
 
-    private void processLeftContactsCardOfAppMessage(MessageLeftContactsCardOfAppViewHolder viewHolder, Message item) {
+    private void processLeftContactsCardOfAppMessage(MessageLeftContactsCardOfAppViewHolder viewHolder, ContactsCardMessage item) {
         processContactsCardMessage(viewHolder, item);
 
         attachPopupMenu(viewHolder, item);
     }
 
-    private void processRightContactsCardOfAppMessage(MessageRightContactsCardOfAppViewHolder viewHolder, Message item) {
+    private void processRightContactsCardOfAppMessage(MessageRightContactsCardOfAppViewHolder viewHolder, ContactsCardMessage item) {
         processContactsCardMessage(viewHolder, item);
         attachPopupMenu(viewHolder, item);
     }
 
-    private void processContactsCardMessage(MessageContactsCardOfAppViewHolder cardOfAppViewHolder, Message item) {
+    private void processContactsCardMessage(MessageContactsCardOfAppViewHolder cardOfAppViewHolder, ContactsCardMessage item) {
         cardOfAppViewHolder.desc.setText("WechatId：\t"+item.getContactsAlias()
                 +"\n\n地区：\t"+item.getContactsProvince()
         +" "+item.getContactsCity());
@@ -1232,7 +1251,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
     }
 
-    private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, Message item) {
+    private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, LinkMessage item) {
         linkViewHolder.desc.setText(StringEscapeUtils.unescapeHtml4(item.getDesc()));
         linkViewHolder.title.setText(item.getTitle());
         linkViewHolder.icon.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
@@ -1465,7 +1484,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 break;
             }
             case MSGTYPE_APP:{
-                switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(item.getAppMsgType())){
+                switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(((AppMessage)item).getAppMsgType())){
 
                     case FILE:{
                         if (isSelf){

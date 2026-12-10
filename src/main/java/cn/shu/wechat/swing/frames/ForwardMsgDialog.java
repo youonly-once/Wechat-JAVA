@@ -154,7 +154,7 @@ public class ForwardMsgDialog extends JDialog {
             WebWXSendMsgResponse wxCreateRoomResp;
             List<SelectUserData> successList = new ArrayList<>();
             for (SelectUserData selectUserData : selectUserPanel.getSelectedUser()) {
-                Message newMsg = new Message();
+                Message newMsg = BeanUtils.instantiateClass(message.getClass());
                 BeanUtils.copyProperties(message, newMsg);
                 newMsg.setFromUsername(Core.getUserName());
                 newMsg.setToUsername(selectUserData.getUserName());

@@ -4,6 +4,7 @@ import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.TextMessage;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.SleepUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -61,7 +62,7 @@ public class BombFrame extends JFrame {
                         @Override
                         public void run() {
                             BombFrame.this.setVisible(false);
-                            Message message = Message.builder().isSend(false)
+                            Message message = TextMessage.builder().isSend(false)
                                     .content(content.getText())
                                     .plaintext(content.getText())
                                     .createTime(LocalDateTime.now())

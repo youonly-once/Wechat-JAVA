@@ -4,6 +4,7 @@ import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.RCMenuItemUI;
@@ -38,7 +39,7 @@ public class MessagePopupMenu extends JPopupMenu {
      * 语音转文字处理回调：参数为消息对象与触发菜单的组件
      */
     @Setter
-    private java.util.function.BiConsumer<Message, Component> asrHandler;
+    private java.util.function.BiConsumer<VoiceMessage, Component> asrHandler;
     private WeakReference<Component> lastInvokerRef = new WeakReference<>(null);
     private WeakReference<Message> msg = new WeakReference<>(null);
 
@@ -56,6 +57,7 @@ public class MessagePopupMenu extends JPopupMenu {
         copy.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
+
                 switch (messageType) {
                     case MSGTYPE_TEXT: {
                         SizeAutoAdjustTextArea textArea = (SizeAutoAdjustTextArea) getInvoker();
@@ -66,15 +68,26 @@ public class MessagePopupMenu extends JPopupMenu {
                         break;
                     }
                     case MSGTYPE_VIDEO, MSGTYPE_IMAGE, MSGTYPE_EMOTICON, MSGTYPE_VOICE, MSGTYPE_APP: {
-                        Message obj = msg.get();
-                        if (obj != null) {
-                            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-                                String filePath = obj.getFilePath();
-                                ClipboardUtil.copyFile(filePath);
-                            });
-
-
+                        String filePath;
+                        if (msg.get() != null) {
+                            filePath = switch (msg.get()) {
+                                case VideoMessage v -> v.getFilePath();
+                                case EmoticonMessage v -> v.getFilePath();
+                                case ImageMessage v -> v.getFilePath();
+                                case VoiceMessage v -> v.getFilePath();
+                                case AppMessage v -> v.getFilePath();
+                                // 必须覆盖所有可能的情况，或提供 default
+                                default -> null;
+                            };
+                            if (filePath != null) {
+                                ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+                                    ClipboardUtil.copyFile(filePath);
+                                });
+                            }
+                        } else {
+                            filePath = null;
                         }
+
                         break;
                     }
                     default:
@@ -98,20 +111,30 @@ public class MessagePopupMenu extends JPopupMenu {
                 }
                 Message item = msg.get();
                 if (item != null) {
-                    if (MessageTools.getMapPasue().containsKey(item.getFilePath())){
-                        if (MessageTools.getMapPasue().get(item.getFilePath())){
-                            MessageTools.getMapPasue().put(item.getFilePath(), false);
+                  String filePath = switch (msg.get()) {
+                        case VideoMessage v -> v.getFilePath();
+                      case EmoticonMessage v -> v.getFilePath();
+                      case ImageMessage v -> v.getFilePath();
+                      case VoiceMessage v -> v.getFilePath();
+                        case AppMessage v -> v.getFilePath();
+                        // 必须覆盖所有可能的情况，或提供 default
+                        default -> null;
+                    };
+
+                    if (MessageTools.getMapPasue().containsKey(filePath)){
+                        if (MessageTools.getMapPasue().get(filePath)){
+                            MessageTools.getMapPasue().put(filePath, false);
                             Thread threadById = ThreadUtils.findThreadById(item.getThreadId());
                             if (threadById != null) {
                                 LockSupport.unpark(threadById);
                             }
                             //pause.setText("暂停");
                         }else{
-                            MessageTools.getMapPasue().put(item.getFilePath(), true);
+                            MessageTools.getMapPasue().put(filePath, true);
                             //pause.setText("启动");
                         }
                     }else{
-                        MessageTools.getMapPasue().put(item.getFilePath(), true);
+                        MessageTools.getMapPasue().put(filePath, true);
                         // pause.setText("启动");
                     }
                 }
@@ -228,28 +251,23 @@ public class MessagePopupMenu extends JPopupMenu {
         showPathItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-
-                switch (messageType) {
-                    case MSGTYPE_EMOTICON:
-                    case MSGTYPE_IMAGE: {
-
-                        break;
-                    }
-                    case MSGTYPE_VIDEO:{
-
-                        break;
-                    }
-                    case MSGTYPE_VOICE:
-                    case MSGTYPE_APP: {
-
-                        break;
-                    }
-                    default:
-                        break;
+                String filePath = null;
+                if (msg.get() != null) {
+                    filePath = switch (msg.get()) {
+                        case VideoMessage v -> v.getFilePath();
+                        case EmoticonMessage v -> v.getFilePath();
+                        case ImageMessage v -> v.getFilePath();
+                        case VoiceMessage v -> v.getFilePath();
+                        case AppMessage v -> v.getFilePath();
+                        // 必须覆盖所有可能的情况，或提供 default
+                        default -> null;
+                    };
+                } else {
+                    filePath = null;
                 }
-
-                if (StringUtils.isNotEmpty(msg.get().getFilePath())) {
-                    ExecutorServiceUtil.getGlobalExecutorService().submit(() -> FileUtil.showAtExplorer(msg.get().getFilePath()));
+                if (StringUtils.isNotEmpty(filePath)) {
+                    String finalFilePath = filePath;
+                    ExecutorServiceUtil.getGlobalExecutorService().submit(() -> FileUtil.showAtExplorer(finalFilePath));
                 }
 
 
@@ -260,7 +278,7 @@ public class MessagePopupMenu extends JPopupMenu {
         asrItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                Message item = msg.get();
+                VoiceMessage item = (VoiceMessage)msg.get();
                 if (item != null && asrHandler != null) {
                     asrHandler.accept(item, getInvoker());
                 }

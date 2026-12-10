@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.shu.wechat.mapper.MessageMapper">
+  <!-- ==================== BaseResultMap：仅 27 通用字段 + discriminator ==================== -->
   <resultMap id="BaseResultMap" type="cn.shu.wechat.entity.Message">
-    <!--@mbg.generated-->
-    <!--@Table message-->
     <id column="id" jdbcType="CHAR" property="id" />
     <result column="msg_id" jdbcType="VARCHAR" property="msgId" />
     <result column="msg_type" jdbcType="INTEGER" property="msgType" />
-    <result column="app_msg_type" jdbcType="INTEGER" property="appMsgType" />
     <result column="msg_desc" jdbcType="VARCHAR" property="msgDesc" />
     <result column="create_time" jdbcType="VARCHAR" property="createTime" typeHandler="cn.shu.wechat.typehandler.LocalDateTimeTextHandler"/>
-    <result column="plaintext" jdbcType="LONGVARCHAR" property="plaintext" />
     <result column="content" jdbcType="LONGVARCHAR" property="content" />
-    <result column="file_path" jdbcType="VARCHAR" property="filePath" />
-    <result column="msg_json" jdbcType="LONGVARCHAR" property="msgJson" />
+    <result column="ori_content" jdbcType="VARCHAR" property="oriContent"/>
+    <result column="content_map" jdbcType="VARCHAR" property="contentMap" typeHandler="cn.shu.wechat.typehandler.MapToJsonTypeHandler"/>
+    <result column="response" jdbcType="VARCHAR" property="response" />
+    <result column="is_revoke" jdbcType="BOOLEAN" property="isRevoke"/>
+    <result column="progress" jdbcType="INTEGER" property="progress"/>
+    <result column="is_need_to_resend" jdbcType="BOOLEAN" property="isNeedToResend"/>
     <result column="from_username" jdbcType="VARCHAR" property="fromUsername" />
     <result column="from_remarkname" jdbcType="VARCHAR" property="fromRemarkname" />
     <result column="from_nickname" jdbcType="VARCHAR" property="fromNickname" />
@@ -24,27 +25,81 @@
     <result column="to_remarkname" jdbcType="VARCHAR" property="toRemarkname" />
     <result column="to_nickname" jdbcType="VARCHAR" property="toNickname" />
     <result column="is_send" jdbcType="BOOLEAN" property="isSend" />
-    <result column="slave_path" jdbcType="VARCHAR" property="slavePath" />
-    <result column="response" jdbcType="VARCHAR" property="response" />
+    <result column="message_time" jdbcType="VARCHAR" property="messageTime" typeHandler="cn.shu.wechat.typehandler.LocalDateTimeTextHandler"/>
+    <result column="deleted" jdbcType="BOOLEAN" property="deleted"/>
+
+    <!-- 一级分发：按 msg_type 分流；msg_type=49 进入 AppResultMap 后再按 app_msg_type 二次分发 -->
+    <discriminator column="msg_type" javaType="int">
+      <case value="1"     resultMap="TextResultMap"/>
+      <case value="3"     resultMap="ImageResultMap"/>
+      <case value="34"    resultMap="VoiceResultMap"/>
+      <case value="42"    resultMap="ContactsCardResultMap"/>
+      <case value="43"    resultMap="VideoResultMap"/>
+      <case value="47"    resultMap="EmoticonResultMap"/>
+      <case value="49"    resultMap="AppResultMap"/>
+      <case value="62"    resultMap="VideoResultMap"/>
+      <case value="8888"  resultMap="MapResultMap"/>
+      <case value="10000" resultMap="SystemResultMap"/>
+      <case value="10002" resultMap="RecalledResultMap"/>
+    </discriminator>
+  </resultMap>
+
+
+  <resultMap id="ImageResultMap"        type="cn.shu.wechat.entity.subtype.ImageMessage"        extends="BaseResultMap"/>
+  <resultMap id="VideoResultMap"        type="cn.shu.wechat.entity.subtype.VideoMessage"        extends="BaseResultMap">
     <result column="play_length" jdbcType="BIGINT" property="playLength" />
-    <result column="img_height" jdbcType="INTEGER" property="imgHeight" />
-    <result column="img_width" jdbcType="INTEGER" property="imgWidth" />
+  </resultMap>
+  <resultMap id="VoiceResultMap"        type="cn.shu.wechat.entity.subtype.VoiceMessage"        extends="BaseResultMap">
     <result column="voice_length" jdbcType="BIGINT" property="voiceLength" />
     <result column="voice_text" jdbcType="LONGVARCHAR" property="voiceText" />
-    <result column="deleted" jdbcType="BOOLEAN" property="deleted"/>
-    <result column="ori_content" jdbcType="VARCHAR" property="oriContent"/>
-    <result column="message_time" jdbcType="VARCHAR" property="messageTime" typeHandler="cn.shu.wechat.typehandler.LocalDateTimeTextHandler"/>
+  </resultMap>
+  <resultMap id="EmoticonResultMap"     type="cn.shu.wechat.entity.subtype.EmoticonMessage"     extends="BaseResultMap"/>
+
+  <!-- ==================== 继承链二：AppMessage 分支（+ appMsgType, msgJson） ==================== -->
+  <!-- msg_type=49 的二级分发：与 MessageFactory#instantiateByType 的 MSGTYPE_APP 分支保持一一对应 -->
+  <resultMap id="AppResultMap" type="cn.shu.wechat.entity.subtype.AppMessage" extends="BaseResultMap">
+    <result column="app_msg_type" jdbcType="INTEGER" property="appMsgType" />
+    <result column="msg_json" jdbcType="LONGVARCHAR" property="msgJson" />
+    <discriminator column="app_msg_type" javaType="int">
+      <case value="0"    resultMap="TextResultMap"/>    <!-- OTHER    → TextMessage -->
+      <case value="3"    resultMap="ImageResultMap"/>   <!-- MUSIC    → ImageMessage -->
+      <case value="5"    resultMap="LinkResultMap"/>    <!-- LINK     → LinkMessage -->
+      <case value="6"    resultMap="FileResultMap"/>    <!-- FILE     → FileMessage -->
+      <case value="8"    resultMap="ImageResultMap"/>   <!-- PICTURE  → ImageMessage -->
+      <case value="2000" resultMap="LinkResultMap"/>    <!-- TRANSFER → LinkMessage -->
+      <!-- PROGRAM(33) 及未枚举的值保持为 AppMessage 本身，无需 case -->
+    </discriminator>
+  </resultMap>
+
+  <resultMap id="FileResultMap"    type="cn.shu.wechat.entity.subtype.FileMessage"    extends="AppResultMap">
+    <result column="file_path" jdbcType="VARCHAR" property="filePath"/>
+    <result column="file_name" jdbcType="VARCHAR" property="fileName"/>
+    <result column="file_size" jdbcType="BIGINT" property="fileSize"/>
+    <result column="plain_name" jdbcType="VARCHAR" property="plainName"/>
+  </resultMap>
+  <resultMap id="LinkResultMap"    type="cn.shu.wechat.entity.subtype.LinkMessage"    extends="AppResultMap">
     <result column="desc" jdbcType="VARCHAR" property="desc"/>
     <result column="url" jdbcType="VARCHAR" property="url"/>
     <result column="title" jdbcType="VARCHAR" property="title"/>
-    <result column="thumb_url" jdbcType="VARCHAR" property="thumbUrl"/>
     <result column="source_icon_url" jdbcType="VARCHAR" property="sourceIconUrl"/>
     <result column="source_name" jdbcType="VARCHAR" property="sourceName"/>
-    <result column="content_map" jdbcType="VARCHAR" property="contentMap" typeHandler="cn.shu.wechat.typehandler.MapToJsonTypeHandler"/>
-    <result column="is_revoke" jdbcType="BOOLEAN" property="isRevoke"/>
-    <result column="plain_name" jdbcType="VARCHAR" property="plainName"/>
-    <result column="progress" jdbcType="INTEGER" property="progress"/>
-    <result column="is_need_to_resend" jdbcType="BOOLEAN" property="isNeedToResend"/>
+    <result column="thumb_url" jdbcType="VARCHAR" property="thumbUrl"/>
+  </resultMap>
+  <resultMap id="MapResultMap"     type="cn.shu.wechat.entity.subtype.MapMessage"     extends="AppResultMap">
+    <result column="url" jdbcType="VARCHAR" property="url"/>
+    <result column="title" jdbcType="VARCHAR" property="title"/>
+    <result column="thumb_url" jdbcType="VARCHAR" property="thumbUrl"/>
+    <result column="file_path" jdbcType="VARCHAR" property="filePath"/>
+    <result column="file_name" jdbcType="VARCHAR" property="fileName"/>
+    <result column="file_size" jdbcType="BIGINT" property="fileSize"/>
+  </resultMap>
+
+
+  <!-- ==================== 继承链三：直extends BaseResultMap的独立子类 ==================== -->
+  <resultMap id="TextResultMap"         type="cn.shu.wechat.entity.subtype.TextMessage"         extends="BaseResultMap">
+    <result column="plaintext" jdbcType="LONGVARCHAR" property="plaintext" />
+  </resultMap>
+  <resultMap id="ContactsCardResultMap"  type="cn.shu.wechat.entity.subtype.ContactsCardMessage"  extends="BaseResultMap">
     <result column="contacts_user_name" jdbcType="VARCHAR" property="contactsUserName"/>
     <result column="contacts_nick_name" jdbcType="VARCHAR" property="contactsNickName"/>
     <result column="contacts_id" jdbcType="VARCHAR" property="contactsId"/>
@@ -53,8 +108,11 @@
     <result column="contacts_city" jdbcType="VARCHAR" property="contactsCity"/>
     <result column="contacts_head_img_url" jdbcType="VARCHAR" property="contactsHeadImgUrl"/>
     <result column="contacts_ticket" jdbcType="VARCHAR" property="contactsTicket"/>
-
+    <result column="thumb_url" jdbcType="VARCHAR" property="thumbUrl"/>
   </resultMap>
+  <resultMap id="SystemResultMap"        type="cn.shu.wechat.entity.subtype.SystemMessage"        extends="BaseResultMap"/>
+  <resultMap id="RecalledResultMap"      type="cn.shu.wechat.entity.subtype.RecalledMessage"      extends="BaseResultMap"/>
+
   <sql id="Example_Where_Clause">
     <!--@mbg.generated-->
     <where>
@@ -213,164 +271,118 @@
     <!--@mbg.generated-->
     insert into message
     <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="id != null">
-        id,
-      </if>
-      <if test="msgId != null">
-        msg_id,
-      </if>
-      <if test="msgType != null">
-        msg_type,
-      </if>
-      <if test="appMsgType != null">
-        app_msg_type,
-      </if>
-      <if test="msgDesc != null">
-        msg_desc,
-      </if>
-      <if test="createTime != null">
-        create_time,
-      </if>
-      <if test="plaintext != null">
-        plaintext,
-      </if>
-      <if test="content != null">
-        content,
-      </if>
-      <if test="filePath != null">
-        file_path,
-      </if>
-      <if test="msgJson != null">
-        msg_json,
-      </if>
-      <if test="fromUsername != null">
-        from_username,
-      </if>
-      <if test="fromRemarkname != null">
-        from_remarkname,
-      </if>
-      <if test="fromNickname != null">
-        from_nickname,
-      </if>
-      <if test="fromMemberOfGroupUsername != null">
-        from_member_of_group_username,
-      </if>
-      <if test="fromMemberOfGroupNickname != null">
-        from_member_of_group_nickname,
-      </if>
-      <if test="fromMemberOfGroupDisplayname != null">
-        from_member_of_group_displayname,
-      </if>
-      <if test="toUsername != null">
-        to_username,
-      </if>
-      <if test="toRemarkname != null">
-        to_remarkname,
-      </if>
-      <if test="toNickname != null">
-        to_nickname,
-      </if>
-      <if test="isSend != null">
-        is_send,
-      </if>
-      <if test="slavePath != null">
-        slave_path,
-      </if>
-      <if test="response != null">
-        response,
-      </if>
-      <if test="playLength != null">
-        play_length,
-      </if>
-      <if test="imgHeight != null">
-        img_height,
-      </if>
-      <if test="imgWidth != null">
-        img_width,
-      </if>
-      <if test="voiceLength != null">
-        voice_length,
-      </if>
+      <!-- ===== 公共列：Message 父类属性，所有子类实例均有 getter，可安全求值 ===== -->
+      <if test="id != null">id,</if>
+      <if test="msgId != null">msg_id,</if>
+      <if test="msgType != null">msg_type,</if>
+      <if test="msgDesc != null">msg_desc,</if>
+      <if test="createTime != null">create_time,</if>
+      <if test="plaintext != null">plaintext,</if>
+      <if test="content != null">content,</if>
+      <if test="oriContent != null">ori_content,</if>
+      <if test="contentMap != null">content_map,</if>
+      <if test="response != null">response,</if>
+      <if test="isRevoke != null">is_revoke,</if>
+      <if test="progress != null">progress,</if>
+      <if test="isNeedToResend != null">is_need_to_resend,</if>
+      <if test="deleted != null">deleted,</if>
+      <if test="fromUsername != null">from_username,</if>
+      <if test="fromRemarkname != null">from_remarkname,</if>
+      <if test="fromNickname != null">from_nickname,</if>
+      <if test="fromMemberOfGroupUsername != null">from_member_of_group_username,</if>
+      <if test="fromMemberOfGroupNickname != null">from_member_of_group_nickname,</if>
+      <if test="fromMemberOfGroupDisplayname != null">from_member_of_group_displayname,</if>
+      <if test="toUsername != null">to_username,</if>
+      <if test="toRemarkname != null">to_remarkname,</if>
+      <if test="toNickname != null">to_nickname,</if>
+      <if test="isSend != null">is_send,</if>
+      <if test="messageTime != null">message_time,</if>
+      <if test="plainName != null">plain_name,</if>
+      <if test="msgJson != null">msg_json,</if>
+      <!-- ===== 子类专属列：instanceof 守卫 + and 短路，实例无该属性时不会触发 getter 缺失异常 ===== -->
+      <!-- AppMessage 及其子类（File/Link/Program/Transfer） -->
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and appMsgType != null">app_msg_type,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage) and desc != null">desc,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and url != null">url,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and title != null">title,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceIconUrl != null">source_icon_url,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceName != null">source_name,</if>
+      <!-- 多媒体共享列（FileMessage 经 AppMessage 覆盖 filePath） -->
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.EmoticonMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ResourceMessage) and filePath != null">file_path,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and slavePath != null">slave_path,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and imgHeight != null">img_height,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and imgWidth != null">img_width,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage) and thumbUrl != null">thumb_url,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage and playLength != null">play_length,</if>
+      <!-- 文件 / 语音 -->
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and fileName != null">file_name,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and fileSize != null">file_size,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceLength != null">voice_length,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceText != null">voice_text,</if>
+      <!-- 联系人名片 -->
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsUserName != null">contacts_user_name,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsNickName != null">contacts_nick_name,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsId != null">contacts_id,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsSex != null">contacts_sex,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsProvince != null">contacts_province,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsCity != null">contacts_city,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsHeadImgUrl != null">contacts_head_img_url,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsTicket != null">contacts_ticket,</if>
     </trim>
     <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="id != null">
-        #{id,jdbcType=CHAR},
-      </if>
-      <if test="msgId != null">
-        #{msgId,jdbcType=VARCHAR},
-      </if>
-      <if test="msgType != null">
-        #{msgType,jdbcType=INTEGER},
-      </if>
-      <if test="appMsgType != null">
-        #{appMsgType,jdbcType=INTEGER},
-      </if>
-      <if test="msgDesc != null">
-        #{msgDesc,jdbcType=VARCHAR},
-      </if>
-      <if test="createTime != null">
-        #{createTime,jdbcType=VARCHAR},
-      </if>
-      <if test="plaintext != null">
-        #{plaintext,jdbcType=LONGVARCHAR},
-      </if>
-      <if test="content != null">
-        #{content,jdbcType=LONGVARCHAR},
-      </if>
-      <if test="filePath != null">
-        #{filePath,jdbcType=VARCHAR},
-      </if>
-      <if test="msgJson != null">
-        #{msgJson,jdbcType=LONGVARCHAR},
-      </if>
-      <if test="fromUsername != null">
-        #{fromUsername,jdbcType=VARCHAR},
-      </if>
-      <if test="fromRemarkname != null">
-        #{fromRemarkname,jdbcType=VARCHAR},
-      </if>
-      <if test="fromNickname != null">
-        #{fromNickname,jdbcType=VARCHAR},
-      </if>
-      <if test="fromMemberOfGroupUsername != null">
-        #{fromMemberOfGroupUsername,jdbcType=VARCHAR},
-      </if>
-      <if test="fromMemberOfGroupNickname != null">
-        #{fromMemberOfGroupNickname,jdbcType=VARCHAR},
-      </if>
-      <if test="fromMemberOfGroupDisplayname != null">
-        #{fromMemberOfGroupDisplayname,jdbcType=VARCHAR},
-      </if>
-      <if test="toUsername != null">
-        #{toUsername,jdbcType=VARCHAR},
-      </if>
-      <if test="toRemarkname != null">
-        #{toRemarkname,jdbcType=VARCHAR},
-      </if>
-      <if test="toNickname != null">
-        #{toNickname,jdbcType=VARCHAR},
-      </if>
-      <if test="isSend != null">
-        #{isSend,jdbcType=BOOLEAN},
-      </if>
-      <if test="slavePath != null">
-        #{slavePath,jdbcType=VARCHAR},
-      </if>
-      <if test="response != null">
-        #{response,jdbcType=VARCHAR},
-      </if>
-      <if test="playLength != null">
-        #{playLength,jdbcType=BIGINT},
-      </if>
-      <if test="imgHeight != null">
-        #{imgHeight,jdbcType=INTEGER},
-      </if>
-      <if test="imgWidth != null">
-        #{imgWidth,jdbcType=INTEGER},
-      </if>
-      <if test="voiceLength != null">
-        #{voiceLength,jdbcType=BIGINT},
-      </if>
+      <!-- ===== 公共值：与公共列一一对应 ===== -->
+      <if test="id != null">#{id,jdbcType=CHAR},</if>
+      <if test="msgId != null">#{msgId,jdbcType=VARCHAR},</if>
+      <if test="msgType != null">#{msgType,jdbcType=INTEGER},</if>
+      <if test="msgDesc != null">#{msgDesc,jdbcType=VARCHAR},</if>
+      <if test="createTime != null">#{createTime,jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler},</if>
+      <if test="plaintext != null">#{plaintext,jdbcType=LONGVARCHAR},</if>
+      <if test="content != null">#{content,jdbcType=LONGVARCHAR},</if>
+      <if test="oriContent != null">#{oriContent,jdbcType=VARCHAR},</if>
+      <if test="contentMap != null">#{contentMap,jdbcType=LONGVARCHAR,typeHandler=cn.shu.wechat.typehandler.MapToJsonTypeHandler},</if>
+      <if test="response != null">#{response,jdbcType=VARCHAR},</if>
+      <if test="isRevoke != null">#{isRevoke,jdbcType=BOOLEAN},</if>
+      <if test="progress != null">#{progress,jdbcType=INTEGER},</if>
+      <if test="isNeedToResend != null">#{isNeedToResend,jdbcType=BOOLEAN},</if>
+      <if test="deleted != null">#{deleted,jdbcType=BOOLEAN},</if>
+      <if test="fromUsername != null">#{fromUsername,jdbcType=VARCHAR},</if>
+      <if test="fromRemarkname != null">#{fromRemarkname,jdbcType=VARCHAR},</if>
+      <if test="fromNickname != null">#{fromNickname,jdbcType=VARCHAR},</if>
+      <if test="fromMemberOfGroupUsername != null">#{fromMemberOfGroupUsername,jdbcType=VARCHAR},</if>
+      <if test="fromMemberOfGroupNickname != null">#{fromMemberOfGroupNickname,jdbcType=VARCHAR},</if>
+      <if test="fromMemberOfGroupDisplayname != null">#{fromMemberOfGroupDisplayname,jdbcType=VARCHAR},</if>
+      <if test="toUsername != null">#{toUsername,jdbcType=VARCHAR},</if>
+      <if test="toRemarkname != null">#{toRemarkname,jdbcType=VARCHAR},</if>
+      <if test="toNickname != null">#{toNickname,jdbcType=VARCHAR},</if>
+      <if test="isSend != null">#{isSend,jdbcType=BOOLEAN},</if>
+      <if test="messageTime != null">#{messageTime,jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler},</if>
+      <if test="plainName != null">#{plainName,jdbcType=VARCHAR},</if>
+      <if test="msgJson != null">#{msgJson,jdbcType=LONGVARCHAR},</if>
+      <!-- ===== 子类专属值：条件与列段完全一致，保证列值数量匹配 ===== -->
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and appMsgType != null">#{appMsgType,jdbcType=INTEGER},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage) and desc != null">#{desc,jdbcType=LONGVARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and url != null">#{url,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and title != null">#{title,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceIconUrl != null">#{sourceIconUrl,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceName != null">#{sourceName,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.EmoticonMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ResourceMessage) and filePath != null">#{filePath,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and slavePath != null">#{slavePath,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and imgHeight != null">#{imgHeight,jdbcType=INTEGER},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and imgWidth != null">#{imgWidth,jdbcType=INTEGER},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage) and thumbUrl != null">#{thumbUrl,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage and playLength != null">#{playLength,jdbcType=BIGINT},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and fileName != null">#{fileName,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and fileSize != null">#{fileSize,jdbcType=BIGINT},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceLength != null">#{voiceLength,jdbcType=BIGINT},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceText != null">#{voiceText,jdbcType=LONGVARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsUserName != null">#{contactsUserName,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsNickName != null">#{contactsNickName,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsId != null">#{contactsId,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsSex != null">#{contactsSex,jdbcType=TINYINT},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsProvince != null">#{contactsProvince,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsCity != null">#{contactsCity,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsHeadImgUrl != null">#{contactsHeadImgUrl,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsTicket != null">#{contactsTicket,jdbcType=VARCHAR},</if>
     </trim>
   </insert>
 

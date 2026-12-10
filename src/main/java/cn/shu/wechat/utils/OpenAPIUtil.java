@@ -2,6 +2,7 @@ package cn.shu.wechat.utils;
 
 import cn.shu.wechat.configuration.OpenAIConfiguration;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.TextMessage;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -68,7 +69,7 @@ public class OpenAPIUtil {
         CompletionResult completion = service.createCompletion(completionRequest);
         Stream<Message> messageStream = completion.getChoices().stream()
                 .map(e -> {
-                    return Message.builder().content(e.getText().substring(e.getText().indexOf("\n\n") + 2)).build();
+                    return TextMessage.builder().content(e.getText().substring(e.getText().indexOf("\n\n") + 2)).build();
                 });
         return messageStream.collect(Collectors.toList());
     }

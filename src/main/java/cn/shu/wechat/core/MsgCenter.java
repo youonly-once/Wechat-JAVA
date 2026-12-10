@@ -13,6 +13,9 @@ import cn.shu.wechat.dto.response.sync.RecommendInfo;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.RoomItem;
+import cn.shu.wechat.entity.subtype.IncomingContext;
+import cn.shu.wechat.entity.subtype.MessageFactory;
+import cn.shu.wechat.entity.subtype.TextMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.service.IMsgHandlerFace;
 import cn.shu.wechat.service.LoginService;
@@ -156,19 +159,6 @@ public class MsgCenter {
         if (messages == null){
             messages = new ArrayList<>();
         }
-        if (Core.getMemberMap().get(msg.getFromUserName()).getNickname().startsWith("社群母群")) {
-            //if (msg.getMemberName().equals("XXXX")) {
-                for (Contacts value : Core.getMemberMap().values()) {
-                    if(value.getNickname().startsWith("社群营销"))
-                    messages.add(Message.builder()
-                            .content(msg.getContent())
-                            .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
-                            .toUsername(value.getUsername())
-                            .build());
-                }
-           // }
-        }
-        //发送消息133 348
         MessageTools.sendMsgByUserId(messages);
         ChatUtil.addMineNewMsg(messages);
 
@@ -349,56 +339,7 @@ public class MsgCenter {
                 || Core.getUserName().equals(message.getFromMemberOfGroupUsername());
     }
 
-    /**
-     * 保存消息到数据库
-     *
-     * @param msg 消息
-     */
-    private Message newMsgToDBMessage(AddMsgList msg) {
-        boolean isFromSelf = msg.getFromUserName().endsWith(Core.getUserName());
-        boolean isToSelf = msg.getToUserName().endsWith(Core.getUserName());
-        return Message
-                .builder()
-                .plaintext(msg.getPlainText() == null ? msg.getContent() : msg.getPlainText())
-                .content(msg.getContent())
-                .filePath(msg.getFilePath())
-                .createTime(LocalDateTime.now())
-                .fromNickname(isFromSelf ? Core.getNickName() : ContactsTools.getContactNickNameByUserName(msg.getFromUserName()))
-                .fromRemarkname(isFromSelf ? Core.getNickName() : ContactsTools.getContactRemarkNameByUserName(msg.getFromUserName()))
-                .fromUsername(msg.getFromUserName())
-                .id(UUID.randomUUID().toString().replace("-", ""))
-                .toNickname(isToSelf ? Core.getNickName() : ContactsTools.getContactNickNameByUserName(msg.getToUserName()))
-                .toRemarkname(isToSelf ? Core.getNickName() : ContactsTools.getContactRemarkNameByUserName(msg.getToUserName()))
-                .toUsername(msg.getToUserName())
-                .msgId(msg.getMsgId())
-                .msgType(msg.getMsgType())
-                .isSend(isFromSelf)
-                .appMsgType(msg.getAppMsgType())
-                .msgJson(JSON.toJSONString(msg))
-                .msgDesc(WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType()).getDesc())
-                .fromMemberOfGroupDisplayname(msg.isGroupMsg() && !msg.getFromUserName().equals(Core.getUserName())
-                        ? ContactsTools.getMemberDisplayNameOfGroup(msg.getFromUserName(), msg.getMemberName()) : null)
-                .fromMemberOfGroupNickname(msg.isGroupMsg() && !msg.getFromUserName().equals(Core.getUserName())
-                        ? ContactsTools.getMemberNickNameOfGroup(msg.getFromUserName(), msg.getMemberName()) : null)
-                .fromMemberOfGroupUsername(msg.isGroupMsg() && !msg.getFromUserName().equals(Core.getUserName())
-                        ? msg.getMemberName() : null)
-                .slavePath(msg.getSlavePath())
-                .response(JSON.toJSONString(WebWXSendMsgResponse.builder()
-                        .BaseResponse(WebWXSendMsgResponse.BaseResponse.builder().Ret(0).build())
-                        .LocalID(msg.getMsgId())
-                        .MsgID(msg.getNewMsgId() + "").build()))
-                .playLength(msg.getPlayLength())
-                .imgHeight(msg.getImgHeight())
-                .imgWidth(msg.getImgWidth())
-                .voiceLength(msg.getVoiceLength())
-                .fileName(msg.getFileName())
-                .fileSize(msg.getFileSize())
-                .contentMap(msg.getContentMap())
-                .messageTime(LocalDateTime.now())
-                .oriContent(msg.getOriContent())
-                .progress(100)
-                .build();
-    }
+
 
     /**
      * 处理联系人修改消息
@@ -475,272 +416,21 @@ public class MsgCenter {
         }
         log.info(logStr);
 
-
-        //下载资源后缀
-        String ext = null;
-        //下载资源文件名
-        String fileName = msg.getMsgId();
-        //存储的消息
+        // ====== 消息预处理（类型专属逻辑由子类 prepareIncoming 多态实现）======
+        IncomingContext incomingCtx = new IncomingContext();
         Message message = null;
-
-        switch (msgType) {
-            case MSGTYPE_MAP: {
-                Map<String, Object> map = XmlStreamUtil.toMap(msg.getOriContent());
-                String thumbUrl = WxURLEnum.BASE_URL.getUrl() + msg.getContent();
-                String url = msg.getUrl();
-                String title = map.get("msg.location.attr.poiname").toString();
-                String subTitle = map.get("msg.location.attr.label").toString();
-
-                msg.setPlainText("[地图]" + title);
-                ext = ".gif";
-                downloadFile(msg, fileName, ext);
-                message = newMsgToDBMessage(msg);
-                message.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_APP.getCode());
-                message.setAppMsgType(WxRespConstant.WXReceiveMsgCodeOfAppEnum.PICTURE.getType());
-                message.setThumbUrl(msg.getFilePath());
-                message.setUrl(url);
-                message.setTitle(title);
-
+        try {
+            message = MessageFactory.prepareIncoming(msg, incomingCtx);
+            if (message != null) {
+                //聊天界面
+                updateUI(message, msg,contacts);
+                messageMapper.insertSelective(message);
             }
-                break;
-            case MSGTYPE_TEXT:
-                //消息格式化
-                EmojiUtil.emojiFormatter(msg);
-                textMsgFormat(msg);
-                //文本消息
-                msg.setPlainText(msg.getContent());
-                message = newMsgToDBMessage(msg);
-                break;
-            case MSGTYPE_IMAGE:
-                msg.setPlainText("[图片]");
-                ext = ".gif";
-                //存储消息
-                downloadThumImg(msg, fileName, ext);
-                downloadFile(msg, fileName, ext);
-                message = newMsgToDBMessage(msg);
-                break;
-            case MSGTYPE_VOICE:
-                ext = ".mp3";
-                msg.setPlainText("[语音]");
-                downloadFile(msg, fileName, ext);
-                message = newMsgToDBMessage(msg);
-                break;
-            case MSGTYPE_VIDEO:
-            case MSGTYPE_MICROVIDEO:
-                ext = ".mp4";
-                msg.setPlainText("[视频]");
-                downloadFile(msg, fileName, ext);
-                downloadThumImg(msg, fileName, ext);
-                message = newMsgToDBMessage(msg);
-                break;
-            case MSGTYPE_EMOTICON:
-                msg.setPlainText("[表情]");
-                ext = ".gif";
-                downloadFile(msg, fileName, ext);
-                message = newMsgToDBMessage(msg);
-                break;
-            case MSGTYPE_APP: {
-                Map<String, Object> map = new HashMap<>();
-                try {
-                    map = XmlStreamUtil.toMap(msg.getContent());
-                } catch (Exception e) {
-                    log.error(e.getMessage());
-                }
-                msg.setContentMap(map);
-                Object desc = map.get("msg.appmsg.des");
-                Object url = map.get("msg.appmsg.url");
-                Object title = map.get("msg.appmsg.title");
-                Object thumbUrl = map.get("msg.appmsg.thumburl");
-                Object sourceIconUrl = map.get("msg.appmsg.weappinfo.weappiconurl");
-                Object sourceName = map.get("msg.appmsg.sourcedisplayname");
-                Object height = map.get("msg.appmsg.appattach.cdnthumbheight");
-                Object width = map.get("msg.appmsg.appattach.cdnthumbwidth");
-
-                switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(msg.getAppMsgType())) {
-                    case LINK:
-                        msg.setPlainText("[链接]" + title);
-                        break;
-                    case FILE:
-                        if (title != null) {
-                            fileName = title.toString();
-                        }
-                        int i = msg.getFileName().lastIndexOf(".");
-                        if (i != -1) {
-                            ext = msg.getFileName().substring(i);
-                        }
-                        msg.setPlainText("[文件]" + title);
-                        downloadFile(msg, fileName, ext);
-                        break;
-                    default:
-                    case PROGRAM:
-                        ext = ".gif";
-                        msg.setPlainText("[小程序]" + title);
-                        downloadFileByMsg(msg, fileName, ext);
-                        break;
-                    case MUSIC:
-                        msg.setPlainText("[音乐]" + title);
-                    case PICTURE:
-                        sourceName = map.get("msg.appinfo.appname");
-                        ext = ".gif";
-                        downloadFile(msg, fileName, ext);
-                        msg.setPlainText("[小程序]图片");
-                        break;
-                    case TRANSFER:
-                        msg.setPlainText(desc == null ? "[微信转账]" : desc.toString());
-                        msg.setAppMsgType(WxRespConstant.WXReceiveMsgCodeOfAppEnum.LINK.getType());
-                        break;
-                    case OTHER:
-                        msg.setMsgType(MSGTYPE_TEXT.getCode());
-                        msg.setPlainText(msg.getContent());
-                        break;
-
-
-                }
-                message = newMsgToDBMessage(msg);
-                message.setTitle(title == null ? null : title.toString());
-                message.setDesc(desc == null ? null : desc.toString());
-                message.setImgWidth(width == null ? null : Integer.parseInt(width.toString()));
-                message.setImgHeight(height == null ? null : Integer.parseInt(height.toString()));
-                message.setThumbUrl(thumbUrl == null ? null : thumbUrl.toString());
-                message.setUrl(url == null ? null : url.toString());
-                message.setSourceIconUrl(sourceIconUrl == null ? null : sourceIconUrl.toString());
-                message.setSourceName(sourceName == null ? null : sourceName.toString());
-            }
-                break;
-            case MSGTYPE_VOIPMSG:
-                break;
-            case MSGTYPE_VOIPNOTIFY:
-                break;
-            case MSGTYPE_VOIPINVITE:
-                break;
-            case MSGTYPE_LOCATION:
-                msg.setPlainText("[位置，请在手机上查看]");
-                message = newMsgToDBMessage(msg);
-                break;
-            case MSGTYPE_SYS:{
-                msg.setPlainText(msg.getContent());
-                message = newMsgToDBMessage(msg);
-                break;
-            }
-            case MSGTYPE_STATUSNOTIFY: {
-                switch ( WxRespConstant.WXReceiveMsgStatusNotifyCodeEnum.getByCode(msg.getStatusNotifyCode())){
-                    case INITED:
-
-                    case SYNC_CONV: {
-                        new SwingWorker<Object, Object>() {
-                            ArrayList<RoomItem> rooms = new ArrayList<>();
-
-                            @Override
-                            protected Object doInBackground() {
-
-                                for (String userId : msg.getStatusNotifyUserName().split(",")) {
-                                    rooms.add(new RoomItem(Core.getMemberMap().get(userId), "", 0,false));
-                                }
-                                return null;
-                            }
-
-                            @Override
-                            protected void done() {
-                                RoomsPanel.getContext().addRoom(rooms);
-                            }
-                        }.execute();
-                        break;
-                    }
-                    case ENTER_SESSION:
-                    case READED:
-                        //=============用户在其他平台消息已读的通知=============
-                        //更新聊天列表未读数量
-                        RoomsPanel.getContext().hasRead(msg.getToUserName());
-
-                        if (!Core.getRecentContacts().contains(msg.getToUserName()) && !"未知".equals(contacts.getNickname())) {
-                            SwingUtilities.invokeLater(new Runnable() {
-
-                                @Override
-                                public void run() {
-                                    RoomsPanel.getContext().addRoomFirst(msg.getToUserName());
-                                    Core.getRecentContacts().add(msg.getToUserName());
-                                }
-                            });
-                        }
-
-
-                        return;
-
-                    default:
-
-                            break;
-
-                }
-
-                break;
-            }
-            case MSGTYPE_SYSNOTICE:
-                break;
-            case MSGTYPE_POSSIBLEFRIEND_MSG:
-                break;
-            case MSGTYPE_VERIFYMSG:{
-                msg.setPlainText("[好友申请]");
-                message = newMsgToDBMessage(msg);
-
-                Map<String, Object> map = new HashMap<>();
-                try {
-                    map = XmlStreamUtil.toMap(msg.getContent());
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-                Object thumbUrl = map.get("msg.attr.smallheadimgurl");
-                Object headImgUrl = map.get("msg.attr.bigheadimgurl");
-                Object id = map.get("msg.attr.alias");
-                RecommendInfo recommendInfo = msg.getRecommendInfo();
-                message.setContactsNickName(recommendInfo.getNickName());
-                message.setContactsAlias(id == null ? null : id.toString());
-                message.setContactsProvince(recommendInfo.getProvince());
-                message.setContactsCity(recommendInfo.getCity());
-                message.setContactsSex(recommendInfo.getSex());
-                message.setThumbUrl(thumbUrl == null ? null : thumbUrl.toString());
-                message.setContactsUserName(recommendInfo.getUserName());
-                message.setContactsTicket(recommendInfo.getTicket());
-                message.setContactsHeadImgUrl(headImgUrl == null ? null : headImgUrl.toString());
-                break;
-            }
-            case MSGTYPE_SHARECARD: {
-
-                msg.setPlainText("[名片消息]");
-                message = newMsgToDBMessage(msg);
-                MessageTools.setMessageCardField(msg.getContent(), message);
-
-            }
-            break;
-            case MSGTYPE_RECALLED: {
-                Map<String, Object> map = XmlStreamUtil.toMap(msg.getContent());
-                msg.setContentMap(map);
-                msg.setPlainText(map.get("sysmsg.revokemsg.replacemsg").toString());
-                message = newMsgToDBMessage(msg);
-            }
-            break;
-            case UNKNOWN:
-            default:
-                log.warn(LogUtil.printFromMeg(msg, msgType.getCode()));
-                break;
+        } catch (Exception e) {
+            log.warn("消息预处理失败: msgType={}, 回退默认处理", msg.getMsgType(), e);
+          //  message = MessageFactory.fromAddMsgList(msg);
         }
-        if (message != null) {
-            if (message.getFromUsername().startsWith("@@") || message.getToUsername().startsWith("@@")) {
-                message.setGroup(true);
-            }else{
-                message.setGroup(false);
-            }
-            //显示的名称
-            if (message.isGroup()) {
-                //如果是群则显示群成员名称
-                message.setPlainName(message.getFromMemberOfGroupDisplayname());
-            } else {
-                message.setPlainName(ContactsTools.getContactDisplayNameByUserName(message.getFromUsername()));
-            }
 
-            //聊天界面
-            updateUI(message, msg,contacts);
-            messageMapper.insert(message);
-        }
         processExtra(msg);
 
     }

@@ -9,6 +9,7 @@ import cn.shu.wechat.dto.request.msg.send.*;
 import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.dto.response.msg.send.WebWXUploadMediaResponse;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.exception.WebWXException;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.tasks.UploadTaskCallback;
@@ -23,6 +24,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
+import javax.swing.text.TabExpander;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
@@ -82,30 +84,18 @@ public class MessageTools {
 
                 String content = XmlStreamUtil.formatXml(message.getContent());
                 WxRespConstant.WXReceiveMsgCodeEnum byCode = WxRespConstant.WXReceiveMsgCodeEnum.getByCode(message.getMsgType());
-                switch (byCode) {
-                    case MSGTYPE_IMAGE:
-                        sendMsgResponse = sendPicMsgByUserId(toUserName, message.getFilePath(), content, callback);
-                        break;
-                    case MSGTYPE_TEXT:
-                        sendMsgResponse = sendTextMsgByUserId(content, toUserName);
-                        break;
-                    case MSGTYPE_VIDEO:
-                        sendMsgResponse = sendVideoMsgByUserId(toUserName, message.getFilePath(), content, callback);
-                        break;
-                    case MSGTYPE_MAP:
-                        sendMsgResponse = sendMapMsgByUserId(toUserName, content);
-                        break;
-                    case MSGTYPE_EMOTICON:
-                        sendMsgResponse = sendEmotionMsgByUserId(toUserName, message.getFilePath(), content);
-                        break;
-                    case MSGTYPE_SHARECARD:
-                        sendMsgResponse = sendCardMsgByUserId(toUserName, content);
-                        break;
-                    default:
-                        //其他消息发送文件
-                        sendMsgResponse = sendAppMsgByUserId(toUserName, message.getFilePath(), content, callback);
-                }
-                log.info(LogUtil.printToMeg(byCode.getDesc(), toUserName, StringUtils.isEmpty(message.getFilePath()) ? content : message.getFilePath()));
+                sendMsgResponse = switch (message) {
+                    case EmoticonMessage m-> sendEmotionMsgByUserId(toUserName, m.getFilePath(), content);
+                    case ImageMessage m ->sendPicMsgByUserId(toUserName, m.getFilePath(), content, callback);
+                    case TextMessage m-> sendTextMsgByUserId(content, toUserName);
+                    case VideoMessage m-> sendVideoMsgByUserId(toUserName, m.getFilePath(), content, callback);
+
+                    case ContactsCardMessage m->  sendCardMsgByUserId(toUserName, content);
+                    case FileMessage m-> sendAppMsgByUserId(toUserName, m.getFilePath(), content, callback);
+                    default -> throw new IllegalStateException("Unexpected value: " + message);
+                };
+                //log.info(LogUtil.printToMeg(byCode.getDesc(), toUserName, StringUtils.isEmpty(message.getFilePath()) ? content : message.getFilePath()));
+
                 if (sendMsgResponse == null) {
                     log.error("发送消息失败：{}", message);
                     return WebWXSendMsgResponse.error("null");
@@ -166,9 +156,6 @@ public class MessageTools {
             message.setProgress(100);
             message.setMsgJson(JSON.toJSONString(message));
             message.setResponse(JSON.toJSONString(sendMsgResponse));
-            if (message.getMsgType() == null) {
-                message.setAppMsgType(0);
-            }
             message.setMsgId(sendMsgResponse.getMsgID());
             message.setCreateTime(LocalDateTime.now());
             message.setFromNickname(Core.getNickName());
@@ -184,7 +171,9 @@ public class MessageTools {
             message.setMessageTime(LocalDateTime.now());
         }
         try {
-            int insert = messageMapper.batchInsert(results);
+            for (Message result : results) {
+                int insert = messageMapper.insertSelective(result);
+            }
             return results;
         } catch (Exception e) {
             e.printStackTrace();
@@ -790,7 +779,7 @@ public class MessageTools {
 
         if (filePath != null) {
             Dimension imageSize = IconUtil.getImageSize(filePath);
-            return Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.PIC.getCode())
+            return ImageMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.PIC.getCode())
                     .filePath(filePath)
                     .imgWidth(imageSize.width)
                     .imgHeight(imageSize.height)
@@ -815,7 +804,7 @@ public class MessageTools {
      * @param content xml
      * @param message 消息
      */
-    public static Map<String, Object> setMessageCardField(String content, Message message) {
+    public static Map<String, Object> setMessageCardField(String content, ContactsCardMessage message) {
         Map<String, Object> map = new HashMap<>();
         try {
             map = XmlStreamUtil.toMap(content);
@@ -832,7 +821,7 @@ public class MessageTools {
         Object userName = map.get("msg.attr.username");
 
         message.setContactsNickName(title == null ? null : title.toString());
-        message.setContactsAlias(id == null ? null : id.toString());
+        message.setContactsId(id == null ? null : id.toString());
         message.setContactsProvince(province == null ? null : province.toString());
         message.setContactsCity(city == null ? null : city.toString());
         message.setContactsSex(sex == null ? null : Byte.valueOf(sex.toString()));

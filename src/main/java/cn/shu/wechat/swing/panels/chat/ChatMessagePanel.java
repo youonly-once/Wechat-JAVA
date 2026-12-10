@@ -10,6 +10,7 @@ import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.SelectUserData;
+import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.adapter.message.MessageAdapter;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageRightAttachmentViewHolder;
@@ -456,7 +457,7 @@ public class ChatMessagePanel extends ParentAvailablePanel {
         //更新房间列表
         RoomsPanel.getContext().updateRoomItem(roomId, 0, content+"[发送中...]",LocalDateTime.now(),ContactsTools.isMute(roomId),false);
         String msgId = MessageTools.randomMessageId();
-        Message message = Message.builder().isSend(false)
+        Message message = TextMessage.builder().isSend(false)
                 .id(msgId)
                 .content(content)
                 .plaintext(content)
@@ -520,7 +521,7 @@ public class ChatMessagePanel extends ParentAvailablePanel {
         String path = pathAndCode.substring(pathAndCode.indexOf("&file:/")+"&file:/".length());
 
         //绘制消息项
-        Message messageView = Message.builder().isSend(false)
+        Message messageView = ImageMessage.builder().isSend(false)
                 .id(msgId)
                 .content(code)
                 .plaintext(code)
@@ -547,7 +548,7 @@ public class ChatMessagePanel extends ParentAvailablePanel {
             @Override
             protected WebWXSendMsgResponse doInBackground() throws Exception {
                 //后台发送消息
-                wxSendMsgResponse = MessageTools.sendMsgByUserId(Message.builder().isSend(false)
+                wxSendMsgResponse = MessageTools.sendMsgByUserId(TextMessage.builder().isSend(false)
                         .id(msgId)
                         .content(code)
                         .plaintext(code)
@@ -640,15 +641,15 @@ public class ChatMessagePanel extends ParentAvailablePanel {
         switch (msgType) {
             case MSGTYPE_IMAGE:
                 imageSize = IconUtil.getImageSize(uploadFilename);
-                message = Message.builder()
+                message = ImageMessage.builder()
                         .desc(fileName)
                         .id(msgId)
                         .filePath(uploadFilename)
                         .slavePath(uploadFilename)
-                        .title(fileName)
+                       // .title(fileName)
                         .imgWidth(imageSize.width)
                         .msgType(msgType.getCode())
-                        .appMsgType(fileOfAppType.getType())
+                      //  .appMsgType(fileOfAppType.getType())
                         .imgHeight(imageSize.height).build();
                 break;
             case MSGTYPE_VIDEO:
@@ -656,7 +657,8 @@ public class ChatMessagePanel extends ParentAvailablePanel {
                 int maxHeight = MessageRightVideoViewHolder.maxHeight;
                 int maxWidth = MessageRightVideoViewHolder.maxWidth;
                 Dimension scaleDimen = IconUtil.getScaleDimension(videoBaseInfo.width(), videoBaseInfo.height(), maxWidth,maxHeight);
-                message = Message.builder()
+                String picPath = WechatConfiguration.getInstance().getBasePath() + "/slave_path/" + msgId + ".pic.png";
+                message = VideoMessage.builder()
                         .slavePath(uploadFilename)
                         .filePath(uploadFilename)
                         .fileSize(file.length())
@@ -666,12 +668,11 @@ public class ChatMessagePanel extends ParentAvailablePanel {
                         .playLength(videoBaseInfo.durationSeconds())
                         //.videoPic(videoPic)
                         .msgType(msgType.getCode())
-                        .appMsgType(fileOfAppType.getType())
-                        .desc(fileName)
-                        .fileName(fileName).build();
-
-                String picPath = WechatConfiguration.getInstance().getBasePath() + "/slave_path/" + message.getId() + ".pic.png";
-                message.setSlavePath(picPath);
+                       // .appMsgType(fileOfAppType.getType())
+                       // .desc(fileName)
+                       // .fileName(fileName)
+                        .slavePath(picPath)
+                .build();
 
                 //异步下载
                 DownloadTask<MediaUtil.VideoInfo> downloadTask = new DownloadTask<>();
@@ -680,14 +681,14 @@ public class ChatMessagePanel extends ParentAvailablePanel {
                 downloadTask.setVideoPath(file.getAbsolutePath());
                 downloadTask.setMaxHeight(maxHeight);
                 downloadTask.setMaxWidth(maxWidth);
-                downloadTask.setVideoPicPath(message.getSlavePath());
+                downloadTask.setVideoPicPath(picPath);
                 DownloadManager.submit(downloadTask);
 
 
                 break;
             case MSGTYPE_APP:
-                message = Message.builder()
-                        .slavePath(uploadFilename)
+                message = FileMessage.builder()
+                        //.slavePath(uploadFilename)
                         .filePath(uploadFilename)
                         .fileSize(file.length())
                         .id(msgId)
@@ -806,7 +807,10 @@ public class ChatMessagePanel extends ParentAvailablePanel {
                     finalMessage.setNeedToResend(false);
                 }
                 updateMessage(viewHolder, finalMessage);
-                MessageTools.getMapPasue().remove(finalMessage.getFilePath());
+                if (finalMessage instanceof AppMessage appMessage) {
+                    MessageTools.getMapPasue().remove(appMessage.getFilePath());
+                }
+
             }
         }.execute();
 

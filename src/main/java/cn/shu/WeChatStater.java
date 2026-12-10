@@ -88,7 +88,7 @@ public class WeChatStater {
         LoginFrame loginFrame = new LoginFrame();
         loginFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         loginFrame.setVisible(true);
-        loginFrame.login(true);
+        loginFrame.login(false);
     }
 
     /**

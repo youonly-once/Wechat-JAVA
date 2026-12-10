@@ -10,6 +10,8 @@ import cn.shu.wechat.entity.AttrHistory;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.Status;
+import cn.shu.wechat.entity.subtype.ImageMessage;
+import cn.shu.wechat.entity.subtype.TextMessage;
 import cn.shu.wechat.mapper.AttrHistoryMapper;
 import cn.shu.wechat.mapper.StatusMapper;
 import cn.shu.wechat.task.DownloadManager;
@@ -550,7 +552,7 @@ public class ContactsTools {
             for (String addedId : addedIds) {
                 String name = ContactsTools.getMemberDisplayNameOfGroup(newMap.get(addedId), addedId);
                 ArrayList<Message> messages = new ArrayList<>();
-                messages.add(Message.builder().content("【" + groupName + "】（" + name + "）:加入群聊!")
+                messages.add(TextMessage.builder().content("【" + groupName + "】（" + name + "）:加入群聊!")
                         .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .toUsername("filehelper")
                         .build());
@@ -566,7 +568,7 @@ public class ContactsTools {
             for (String removeId : removedIds) {
                 String name = ContactsTools.getMemberDisplayNameOfGroup(oldMap.get(removeId), removeId);
                 ArrayList<Message> messages = new ArrayList<>();
-                messages.add(Message.builder().content("【" + groupName + "】（" + name + "）:退出群聊!")
+                messages.add(TextMessage.builder().content("【" + groupName + "】（" + name + "）:退出群聊!")
                         .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .toUsername("filehelper")
                         .build());
@@ -617,7 +619,7 @@ public class ContactsTools {
         String groupName = ContactsTools.getContactDisplayNameByUserName(oldGroup);
         String notifyTo = "filehelper";
 
-        Message message = Message.builder().content("群成员信息更改" + "：【" + groupName + "】" + "（" + memberDisplayNameOfGroup + "）属性更新：" + differenceStr)
+        Message message = TextMessage.builder().content("群成员信息更改" + "：【" + groupName + "】" + "（" + memberDisplayNameOfGroup + "）属性更新：" + differenceStr)
                 .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                 .toUsername(notifyTo)
                 .build();
@@ -659,7 +661,7 @@ public class ContactsTools {
             }
 
             ArrayList<Message> messages = new ArrayList<>();
-             messages.add(Message.builder().content("普通联系人" + "（" + name + "）属性更新：" + s)
+             messages.add(TextMessage.builder().content("普通联系人" + "（" + name + "）属性更新：" + s)
                     .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                     .toUsername(toUserName)
                     .build());
@@ -745,7 +747,7 @@ public class ContactsTools {
                     Dimension imageSize = IconUtil.getImageSize(oldHeadPath);
                     if (imageSize != null) {
                         // 问题14：toUsername 使用传入值，不再硬编码 filehelper
-                        messages.add(Message.builder()
+                        messages.add(ImageMessage.builder()
                                 .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.PIC.getCode())
                                 .toUsername(toUserName)
                                 .imgHeight(imageSize.height)
@@ -776,7 +778,7 @@ public class ContactsTools {
                     // 问题13：newHeadPath 下载成功仍需保护 IconUtil
                     Dimension imageSize = IconUtil.getImageSize(newHeadPath);
                     if (imageSize != null) {
-                        messages.add(Message.builder()
+                        messages.add(ImageMessage.builder()
                                 .toUsername(toUserName)
                                 .imgHeight(imageSize.height)
                                 .imgWidth(imageSize.width)

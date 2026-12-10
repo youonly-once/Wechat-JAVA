@@ -1,6 +1,9 @@
 package cn.shu.wechat.swing.helper;
 
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.AppMessage;
+import cn.shu.wechat.entity.subtype.ImageMessage;
+import cn.shu.wechat.entity.subtype.VideoMessage;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageLeftAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageRightAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.program.MessageLeftProgramOfAppViewHolder;
@@ -33,7 +36,7 @@ public class MessageViewHolderCacheHelper {
 
     }
 
-    public MessageRightImageViewHolder tryGetRightImageViewHolder(Message messageItem) {
+    public MessageRightImageViewHolder tryGetRightImageViewHolder(ImageMessage messageItem) {
         if (messageItem.getImgWidth() == null||messageItem.getImgHeight() == null) {
             return new MessageRightImageViewHolder(null);
         }
@@ -54,7 +57,7 @@ public class MessageViewHolderCacheHelper {
 
     }
 
-    public MessageLeftImageViewHolder tryGetLeftImageViewHolder(Message messageItem) {
+    public MessageLeftImageViewHolder tryGetLeftImageViewHolder(ImageMessage messageItem) {
         if (messageItem.getImgWidth() == null||messageItem.getImgHeight() == null) {
             return new MessageLeftImageViewHolder(messageItem.isGroup(),null);
         }
@@ -63,7 +66,7 @@ public class MessageViewHolderCacheHelper {
 
     }
 
-    public MessageLeftVideoViewHolder tryGetLeftVideoViewHolder(Message messageItem) {
+    public MessageLeftVideoViewHolder tryGetLeftVideoViewHolder(VideoMessage messageItem) {
 
         return new MessageLeftVideoViewHolder(messageItem.isGroup(),
                 IconUtil.getScaleDimension(messageItem.getImgWidth()
@@ -71,7 +74,7 @@ public class MessageViewHolderCacheHelper {
 
     }
 
-    public MessageRightVideoViewHolder tryGetRightVideoViewHolder(Message messageItem) {
+    public MessageRightVideoViewHolder tryGetRightVideoViewHolder(VideoMessage messageItem) {
 
         return new MessageRightVideoViewHolder(
                 IconUtil.getScaleDimension(messageItem.getImgWidth()
@@ -91,14 +94,14 @@ public class MessageViewHolderCacheHelper {
 
     }
 
-    public MessageLeftProgramOfAppViewHolder tryGetLeftProgramOfAppViewHolder(Message messageItem) {
+    public MessageLeftProgramOfAppViewHolder tryGetLeftProgramOfAppViewHolder(AppMessage messageItem) {
 
         return new MessageLeftProgramOfAppViewHolder(messageItem.isGroup(),IconUtil.getScaleDimension(messageItem.getImgWidth(),messageItem.getImgHeight()
                 , MessageProgramOfAppViewHolder.maxWidth, MessageProgramOfAppViewHolder.maxHeight),messageItem.getTitle());
 
     }
 
-    public MessageRightProgramOfAppViewHolder tryGetRightProgramOfAppViewHolder(Message messageItem) {
+    public MessageRightProgramOfAppViewHolder tryGetRightProgramOfAppViewHolder(AppMessage messageItem) {
         return new MessageRightProgramOfAppViewHolder(IconUtil.getScaleDimension(messageItem.getImgWidth(),messageItem.getImgHeight()
                 ,MessageProgramOfAppViewHolder.maxWidth,MessageProgramOfAppViewHolder.maxHeight),messageItem.getTitle() );
 

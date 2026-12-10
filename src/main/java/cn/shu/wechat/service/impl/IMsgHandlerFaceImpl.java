@@ -15,6 +15,7 @@ import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.Status;
 import cn.shu.wechat.entity.StatusExample;
+import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.mapper.StatusMapper;
 import cn.shu.wechat.service.IMsgHandlerFace;
@@ -158,7 +159,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
             String userName = Core.getUserSelf().getUsername();
             if (!msg.getFromUserName().equals(userName)) {
                 for (int i = 0; i < 1; i++) {
-                    messages.add(Message.builder()
+                    messages.add(TextMessage.builder()
                             .content("[Bomb]")
                             .toUsername(msg.getFromUserName())
                             .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
@@ -183,7 +184,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
             case "/h":
                 if (msg.isGroupMsg()) {
                     //群消息
-                    messages.add(Message.builder()
+                    messages.add(TextMessage.builder()
                             .content("【oauto/cauto】\n\t开启/关闭群消息自动回复(@我提问)\n"
                                     + "【opundo/cpundo】\n\t开启/关闭群消息防撤回\n"
                                     + "【ggr】\n\t群成员性别比例图\n"
@@ -203,7 +204,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
 
                 } else {
                     //个人消息
-                    messages.add(Message.builder()
+                    messages.add(TextMessage.builder()
                             .content("【oauto/cauto】\n\t开启/关闭当前联系人自动回复\n"
                                     + "【opundo/cpundo】\n\t开启/关闭当前联系人消息防撤回\n"
                                     + "【op/cp】\n\t开启/关闭全局个人用户消息自动回复\n"
@@ -222,14 +223,14 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 break;
             case "op":
                 autoChatWithPersonal = true;
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已开启全局个人用户自动回复功能")
                         .toUsername(toUserName).build());
                 log.info("已开启全局个人用户自动回复功能");
                 break;
             case "cp":
                 autoChatWithPersonal = false;
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已关闭全局个人用户自动回复功能")
                         .toUsername(toUserName).build());
                 log.info("已关闭全局个人用户自动回复功能");
@@ -244,7 +245,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                     ChatPanelContainer.get(toUserName).getChatMessagePanel().getChatMessageEditorPanel().setUndoAndAutoLabel();
                 }
 
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已开启【" + remarkNameByGroupUserName + "】自动回复功能")
                         .toUsername(toUserName).build());
                 log.info("已开启【" + remarkNameByGroupUserName + "】自动回复功能");
@@ -258,7 +259,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 if(ChatPanelContainer.getContext().isCurrentRoom(toUserName)) {
                     ChatPanelContainer.get(toUserName).getChatMessagePanel().getChatMessageEditorPanel().setUndoAndAutoLabel();
                 }
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已关闭【" + remarkNameByGroupUserName + "】自动回复功能")
                         .toUsername(toUserName).build());
                 log.info("已关闭【" + remarkNameByGroupUserName + "】自动回复功能");
@@ -270,7 +271,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                          .value("true").build();
                 statusMapper.insertOrUpdateSelectiveForSqlite(build);
 
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已开启【" + remarkNameByGroupUserName + "】新成员欢迎功能")
                         .toUsername(toUserName).build());
                 log.info("已开启【" + remarkNameByGroupUserName + "】新成员欢迎功能");
@@ -282,7 +283,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                         .value("false").build();
                 statusMapper.insertOrUpdateSelectiveForSqlite(build);
 
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已关闭【" + remarkNameByGroupUserName + "】新成员欢迎功能")
                         .toUsername(toUserName).build());
                 log.info("已关闭【" + remarkNameByGroupUserName + "】新成员欢迎功能");
@@ -301,7 +302,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                     ChatPanelContainer.get(toUserName).getChatMessagePanel().getChatMessageEditorPanel().setUndoAndAutoLabel();
                 }
 
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已开启【" + remarkNameByGroupUserName + "】防撤回功能")
                         .toUsername(toUserName).build());
                 log.info("已开启【" + remarkNameByGroupUserName + "】防撤回功能");
@@ -321,7 +322,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
 
                 }
 
-                messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                messages.add(TextMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .content("已关闭【" + remarkNameByGroupUserName + "】防撤回功能")
                         .toUsername(toUserName).build());
                 log.info("已关闭【" + remarkNameByGroupUserName + "】防撤回功能");
@@ -392,7 +393,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
             case "不要问了":
             case "不要问我":
                 if (msg.getFromUserName().equals(Core.getUserName())) {
-                    messages.add(Message.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VOICE.getCode())
+                    messages.add(FileMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VOICE.getCode())
                             .filePath("D:/weixin/MSGTYPE_VOICE/dont_ask.mp3")
                             .toUsername(toUserName).build());
                 }
@@ -505,7 +506,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 String result = qwen.chat(msg.getMemberName() == null ? msg.getFromUserName() : msg.getMemberName(),
                         msg.getFromUserName().equals(Core.getUserName())?msg.getToUserName():msg.getFromUserName()
                         , text,model);
-                List<Message> messageList = Collections.singletonList(Message.builder()
+                List<Message> messageList = Collections.singletonList(TextMessage.builder()
                         .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .toUsername(msg.getFromUserName().equals(Core.getUserName())?msg.getToUserName():msg.getFromUserName())
                         .content(result).build());
@@ -628,12 +629,11 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
         }
 
         String realMsgContent = oldMessage.getContent();
-        String filePath = oldMessage.getFilePath();
 
         String createTime = oldMessage.getCreateTime().format(DateTimeFormatter.ofPattern(DateUtils.YYYY_MM_DD_HH_MM_SS)).substring(10);
         switch (WxRespConstant.WXReceiveMsgCodeEnum.getByCode(oldMessage.getMsgType())) {
             case MSGTYPE_TEXT: {
-                message = Message.builder()
+                message = TextMessage.builder()
                         .content("【" + fromNickName + " " + createTime + " " + "】撤回的消息：" + realMsgContent)
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                         .toUsername(msg.getFromUserName())
@@ -642,7 +642,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 break;
             }
             case MSGTYPE_IMAGE: {
-                message = Message.builder()
+                message = ImageMessage.builder()
                         .content("【" + fromNickName + " " + createTime + " " + "】撤回的图片：")
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                         .toUsername(msg.getFromUserName())
@@ -655,7 +655,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 break;
             }
             case MSGTYPE_EMOTICON:
-                message = Message.builder()
+                message = EmoticonMessage.builder()
                         .content("【" + fromNickName + " " + createTime + " " + "】撤回的表情：")
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                         .toUsername(msg.getFromUserName())
@@ -667,7 +667,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 results.add(oldMessage);
                 break;
             case MSGTYPE_VOICE:
-                message = Message.builder()
+                message = VideoMessage.builder()
                         .content("【" + fromNickName + " " + createTime + " " + "】撤回的语音：")
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                         .toUsername(msg.getFromUserName())
@@ -680,7 +680,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 results.add(oldMessage);
                 break;
             case MSGTYPE_VIDEO:
-                message = Message.builder()
+                message = VideoMessage.builder()
                         .content("【" + fromNickName + " " + createTime + " " + "】撤回的视频：")
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                         .toUsername(msg.getFromUserName())
@@ -693,19 +693,19 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 break;
             case MSGTYPE_MAP: {
                 //TODO 地图消息可直接发送
-                String msgJson = oldMessage.getMsgJson();
+                String msgJson = ((MapMessage)oldMessage).getMsgJson();
                 AddMsgList addMsgList = JSON.parseObject(msgJson, AddMsgList.class);
                 String oriContent = addMsgList.getOriContent();
                 Map<String, Object> stringObjectMap = XmlStreamUtil.toMap(oriContent);
                 Object label = stringObjectMap.get("msg.location.attr.label");
                 Object poiname = stringObjectMap.get("msg.location.attr.poiname");
-                message = Message.builder()
+                message = TextMessage.builder()
                         .content("【" + fromNickName + " " + createTime + " " + "】撤回的定位：" + label + "(" + poiname + ")")
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                         .toUsername(msg.getFromUserName())
                         .build();
                 results.add(message);
-                message = Message.builder()
+                message = AppMessage.builder()
                         .content(oldMessage.getOriContent())
                         .toUsername(msg.getFromUserName())
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP.getCode())
@@ -714,19 +714,19 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 break;
             }
             case MSGTYPE_SHARECARD: {
-                message = Message.builder()
+                message = TextMessage.builder()
                         .content("【" + fromNickName + " " + createTime + " " + "】撤回的联系人名片：")
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                         .toUsername(msg.getFromUserName())
                         .build();
                 results.add(message);
-                message = Message.builder()
+                message = ContactsCardMessage.builder()
                         .content(oldMessage.getContent())
                         .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_SHARECARD.getCode())
                         .toUsername(msg.getFromUserName())
                         .build();
 
-                MessageTools.setMessageCardField(oldMessage.getContent(), message);
+                MessageTools.setMessageCardField(oldMessage.getContent(), (ContactsCardMessage)message);
                 results.add(message);
                 break;
             }
@@ -746,66 +746,65 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 Object sourceName = oldMsgContentMap.get("msg.appmsg.sourcedisplayname");
                 Object height = oldMsgContentMap.get("msg.appmsg.appattach.cdnthumbheight");
                 Object width = oldMsgContentMap.get("msg.appmsg.appattach.cdnthumbwidth");
-                switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(oldMessage.getAppMsgType())) {
+                AppMessage appMessage = null;
+                switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(((AppMessage)oldMessage).getAppMsgType())) {
                     case OTHER:
                         break;
                     case LINK:
-                        message = Message.builder()
+                        appMessage = LinkMessage.builder()
                                 .content("【" + fromNickName + " " + createTime + " " + "】撤回的收藏消息："
                                         + title + "," + url)
                                 .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                                 .toUsername(msg.getFromUserName())
                                 .build();
-                        results.add(message);
+                        results.add(appMessage);
                         break;
 
                     case PROGRAM:
-                        message = Message.builder()
+                        appMessage = AppMessage.builder()
                                 .content("【" + fromNickName + " " + createTime + " " + "】撤回的小程序：" + realMsgContent)
                                 .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                                 .toUsername(msg.getFromUserName())
                                 .build();
-                        results.add(message);
+                        results.add(appMessage);
                         break;
                     case MUSIC:
-                        message = Message.builder()
+                        appMessage = AppMessage.builder()
                                 .content("【" + fromNickName + " " + createTime + " " + "】撤回的音乐：")
                                 .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                                 .toUsername(msg.getFromUserName())
                                 .build();
-                        results.add(message);
-                        message = oldMessage;
-                        message.setId(UUID.randomUUID().toString().replace("-", ""));
-                        message.setFromUsername(Core.getUserName());
-                        message.setToUsername(msg.getFromUserName());
-                        results.add(message);
+                        results.add(appMessage);
+                        oldMessage.setId(UUID.randomUUID().toString().replace("-", ""));
+                        oldMessage.setFromUsername(Core.getUserName());
+                        oldMessage.setToUsername(msg.getFromUserName());
+                        results.add(oldMessage);
                         break;
                     case FILE:
                     default: {
                         //目前是文件消息
-                        message = Message.builder()
+                        appMessage = FileMessage.builder()
                                 .content("【" + fromNickName + " " + createTime + " " + "】撤回的APP消息：")
                                 .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                                 .toUsername(msg.getFromUserName())
                                 .build();
-                        results.add(message);
-                        message = oldMessage;
-                        message.setId(UUID.randomUUID().toString().replace("-", ""));
-                        message.setFromUsername(Core.getUserName());
-                        message.setToUsername(msg.getFromUserName());
-                        results.add(message);
+                        results.add(appMessage);
+                        oldMessage.setId(UUID.randomUUID().toString().replace("-", ""));
+                        oldMessage.setFromUsername(Core.getUserName());
+                        oldMessage.setToUsername(msg.getFromUserName());
+                        results.add(oldMessage);
                         break;
                     }
                 }
-                if (message != null) {
-                    message.setTitle(title == null ? null : title.toString());
-                    message.setDesc(desc == null ? null : desc.toString());
-                    message.setImgWidth(width == null ? null : Integer.parseInt(width.toString()));
-                    message.setImgHeight(height == null ? null : Integer.parseInt(height.toString()));
-                    message.setThumbUrl(thumbUrl == null ? null : thumbUrl.toString());
-                    message.setUrl(url == null ? null : url.toString());
-                    message.setSourceIconUrl(sourceIconUrl == null ? null : sourceIconUrl.toString());
-                    message.setSourceName(sourceName == null ? null : sourceName.toString());
+                if (appMessage != null) {
+                    appMessage.setTitle(title == null ? null : title.toString());
+                    appMessage.setDesc(desc == null ? null : desc.toString());
+                    appMessage.setImgWidth(width == null ? null : Integer.parseInt(width.toString()));
+                    appMessage.setImgHeight(height == null ? null : Integer.parseInt(height.toString()));
+                    appMessage.setThumbUrl(thumbUrl == null ? null : thumbUrl.toString());
+                    appMessage.setUrl(url == null ? null : url.toString());
+                    appMessage.setSourceIconUrl(sourceIconUrl == null ? null : sourceIconUrl.toString());
+                    appMessage.setSourceName(sourceName == null ? null : sourceName.toString());
                 }
                 break;
             }
@@ -881,13 +880,13 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                     if (contacts.getSignature() != null) {
                         content.append("\n签名：").append(EmojiUtil.emojiFormatter(contacts.getSignature()));
                     }
-                    results.add(Message.builder()
+                    results.add(TextMessage.builder()
                             .content(content.toString())
                             .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                             .toUsername(msg.getFromUserName())
                             .build());
                 }else{
-                    results.add(Message.builder()
+                    results.add(TextMessage.builder()
                             .content("欢迎【"+nickName+"】加入群聊")
                             .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                             .toUsername(msg.getFromUserName())
@@ -960,45 +959,5 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
         return null;
     }
 
-    /**
-     * 处理图灵消息
-     *
-     * @param tl
-     * @return
-     */
-    private List<Message> handleTuLingMsg(TuLingResponseBean tl, AddMsgList msg) {
-        ArrayList<Message> msgMessages = new ArrayList<>();
-        List<Results> results = tl.getResults();
-        for (Results result : results) {
-            String msgStr = result.getValues().getText();
-            if (msg.isGroupMsg() && msg.getMentionMeUserNickName() != null) {
-                msgStr = "@" + msg.getMentionMeUserNickName() + " " + msgStr;
-            }
-            Message.MessageBuilder msgBuilder = Message.builder()
-                    .toUsername(msg.getFromUserName())
-                    .content(msgStr);
-            switch (TulLingResultType.getByCode(result.getResultType())) {
-                case URL:
-                case NEWS:
-                case TEXT:
-                    msgBuilder.msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode());
-                    msgBuilder.content(WechatConfiguration.getInstance().getAutoChatPrefix()
-                            +msgStr + WechatConfiguration.getInstance().getAutoChatSuffix());
-                    break;
-                case IMAGE:
-                    msgBuilder.msgType(WxReqParamsConstant.WXSendMsgCodeEnum.PIC.getCode());
-                    break;
-                case VIDEO:
-                    msgBuilder.msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VIDEO.getCode());
-                    break;
-                case VOICE:
-                    msgBuilder.msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VOICE.getCode());
-                    break;
-                case DEFAULT:
-            }
-            msgMessages.add(msgBuilder.build());
-        }
-        return msgMessages;
-    }
 
 }
