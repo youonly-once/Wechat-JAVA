@@ -74,7 +74,8 @@ public class MessageFactory {
                  case LINK -> new LinkOfAppMessage();
                  case PROGRAM -> new ProgramOfAppMessage();
                  case MUSIC -> new MusicOfAppMessage();
-                 case PICTURE -> new PictureOfAppMessage();
+                 case REDBOOK -> new LinkOfAppMessage();
+                case PICTURE -> new PictureOfAppMessage();
                  case TRANSFER -> new TransferOfAppMessage();
                  case FILE ->  new FileOfAppMessage();
             };
@@ -93,7 +94,7 @@ public class MessageFactory {
         m.setId(UUID.randomUUID().toString().replace("-", ""));
         m.setMsgId(msg.getMsgId());
         m.setMsgType(msg.getMsgType());
-        m.setMsgDesc(cn.shu.wechat.constant.WxRespConstant.WXReceiveMsgCodeEnum
+        m.setMsgDesc(WxRespConstant.WXReceiveMsgCodeEnum
                 .getByCode(msg.getMsgType()).getDesc());
         m.setContent(msg.getContent());
         m.setOriContent(msg.getOriContent());

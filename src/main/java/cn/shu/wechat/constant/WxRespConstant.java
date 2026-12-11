@@ -200,6 +200,7 @@ public interface WxRespConstant {
         LINK(5, "链接消息"),
         PROGRAM(33, "小程序消息"),
         MUSIC(3, "分享的音乐"),
+        REDBOOK(4, "分享的音乐"),
         PICTURE(8, "搜狗输入法"),
         TRANSFER(2000, "转账"),
         FILE(6, "文件消息");

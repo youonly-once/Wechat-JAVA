@@ -1176,6 +1176,7 @@
   <select id="selectByPageAi" resultMap="BaseResultMap">
     select
     msg_type,
+    app_msg_type,
     msg_desc,
     create_time,
     plaintext,

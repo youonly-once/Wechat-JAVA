@@ -31,6 +31,7 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
+import static cn.shu.wechat.constant.WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_APP;
 import static cn.shu.wechat.constant.WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT;
 
 /**
@@ -308,6 +309,7 @@ public class MsgCenter {
             log.error("newMsgId！=msgId");
         }
 
+
         //消息类型封装
         WxRespConstant.WXReceiveMsgCodeEnum msgType = WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType());
         //=============地图消息，特殊处理=============
@@ -315,6 +317,10 @@ public class MsgCenter {
             //地图消息 地图消息的发送
             msg.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP.getCode());
             msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP;
+        }
+        if (msgType == MSGTYPE_APP && WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(msg.getAppMsgType())== WxRespConstant.WXReceiveMsgCodeOfAppEnum.REDBOOK) {
+            msg.setAppMsgType(WxRespConstant.WXReceiveMsgCodeOfAppEnum.LINK.getType());
+
         }
         //=============群消息处理=============
         //groupMsgFormat(msg);
