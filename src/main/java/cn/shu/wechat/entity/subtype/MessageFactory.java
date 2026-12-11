@@ -70,7 +70,7 @@ public class MessageFactory {
             case MSGTYPE_MICROVIDEO,MSGTYPE_VIDEO  -> new VideoMessage();
             case MSGTYPE_EMOTICON    -> new EmoticonMessage();
             case MSGTYPE_APP    -> switch (msgAppType) {
-                 case OTHER -> new OtherOfAppMessage();
+                 case OTHER -> new LinkOfAppMessage();
                  case LINK -> new LinkOfAppMessage();
                  case PROGRAM -> new ProgramOfAppMessage();
                  case MUSIC -> new MusicOfAppMessage();
