@@ -19,7 +19,7 @@ import java.util.Map;
 public class RecalledMessage extends SystemMessage {
 
     @Override
-    public void prepareIncoming(AddMsgList msg, IncomingContext ctx) {
+    public void prepareIncoming(AddMsgList msg) {
         try {
             Map<String, Object> map = XmlStreamUtil.toMap(msg.getContent());
             msg.setContentMap(map);

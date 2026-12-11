@@ -5,6 +5,7 @@ import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.RCMenuItemUI;

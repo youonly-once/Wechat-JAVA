@@ -10,6 +10,7 @@ import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.dto.response.msg.send.WebWXUploadMediaResponse;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
 import cn.shu.wechat.exception.WebWXException;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.tasks.UploadTaskCallback;
@@ -24,7 +25,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
-import javax.swing.text.TabExpander;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
@@ -91,7 +91,7 @@ public class MessageTools {
                     case VideoMessage m-> sendVideoMsgByUserId(toUserName, m.getFilePath(), content, callback);
 
                     case ContactsCardMessage m->  sendCardMsgByUserId(toUserName, content);
-                    case FileMessage m-> sendAppMsgByUserId(toUserName, m.getFilePath(), content, callback);
+                    case FileOfAppMessage m-> sendAppMsgByUserId(toUserName, m.getFilePath(), content, callback);
                     default -> throw new IllegalStateException("Unexpected value: " + message);
                 };
                 //log.info(LogUtil.printToMeg(byCode.getDesc(), toUserName, StringUtils.isEmpty(message.getFilePath()) ? content : message.getFilePath()));

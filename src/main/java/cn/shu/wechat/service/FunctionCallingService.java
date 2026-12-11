@@ -8,7 +8,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.Status;
-import cn.shu.wechat.entity.subtype.FileMessage;
+import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
 import cn.shu.wechat.entity.subtype.VoiceMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.mapper.StatusMapper;
@@ -21,7 +21,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.ReturnBehavior;
 import dev.langchain4j.agent.tool.Tool;
-import dev.langchain4j.agent.tool.ToolMemoryId;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
@@ -270,7 +269,7 @@ public class FunctionCallingService {
     public String sendDontAskVoice() {
         return safeRun(() -> {
             String toUserName = contextToUserName.get();
-            MessageTools.sendMsgByUserId(FileMessage.builder()
+            MessageTools.sendMsgByUserId(FileOfAppMessage.builder()
                     .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VOICE.getCode())
                     .filePath("D:/weixin/MSGTYPE_VOICE/dont_ask.mp3")
                     .toUsername(toUserName)

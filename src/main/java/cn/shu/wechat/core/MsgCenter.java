@@ -5,39 +5,29 @@ import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.WxRespConstant;
-import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
-import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
-import cn.shu.wechat.dto.response.sync.RecommendInfo;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
-import cn.shu.wechat.entity.RoomItem;
-import cn.shu.wechat.entity.subtype.IncomingContext;
 import cn.shu.wechat.entity.subtype.MessageFactory;
-import cn.shu.wechat.entity.subtype.TextMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.service.IMsgHandlerFace;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
-import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.*;
-import com.alibaba.fastjson.JSON;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import javax.swing.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
@@ -164,79 +154,6 @@ public class MsgCenter {
 
     }
 
-    /**
-     * 下载文件
-     */
-    private void downloadFile(AddMsgList msg, String filename, String ext) {
-
-        //下载资源文件
-        String path = DownloadTools.getDownloadFilePath(msg, filename, ext);
-        msg.setFilePath(path);
-
-        DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(msg, null);
-        downloadTask.setType(DownloadType.FN);
-        downloadTask.setDestPath(path);
-        DownloadManager.submit(downloadTask);
-
-
-    }
-
-    /**
-     * 下载文件
-     */
-    private void downloadFileByMsg(AddMsgList msg, String filename, String ext) {
-
-        //下载资源文件
-        String path = DownloadTools.getDownloadFilePath(msg, filename, ext);
-        msg.setFilePath(path);
-        Path pathP = Paths.get(path);
-        DownloadTask<byte[]> downloadTask = new DownloadTask<>();
-        downloadTask.setMsgId(msg.getMsgId());
-        downloadTask.setTaskId(msg.getMsgId() + WXMsgUrl.SLAVE_TYPE);
-        downloadTask.setType(DownloadType.ImgByteByMsgID);
-        downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
-
-        DownloadManager.submit(downloadTask).thenCompose(bytes->{
-            if (bytes == null || bytes.length == 0) {
-                downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
-                downloadTask.setTaskId(msg.getMsgId() + WXMsgUrl.SLAVE_TYPE);
-                return DownloadManager.submit(downloadTask);
-            }else{
-                return CompletableFuture.completedFuture(bytes);
-            }
-        }).thenAccept(bytes->{
-            if (bytes != null && bytes.length > 0) {
-                try {
-                    Files.createDirectories(pathP.getParent());
-                    Files.write(Paths.get(path), bytes);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        });
-
-
-
-
-    }
-
-    /**
-     * 下载消息缩略图
-     */
-    private void downloadThumImg(AddMsgList msg, String filename, String ext) {
-        String pathSlave = DownloadTools.getDownloadThumImgPath(msg, filename, ext);
-        msg.setSlavePath(pathSlave);
-        AddMsgList addMsgList = new AddMsgList();
-        addMsgList.setMsgId(msg.getMsgId());
-        addMsgList.setNewMsgId(msg.getNewMsgId());
-        addMsgList.setSlavePath(pathSlave);
-        addMsgList.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_IMAGE.getCode());
-        DownloadTask<String> downloadTask = new DownloadTask<>(addMsgList, null);
-        downloadTask.setType(DownloadType.FN);
-        downloadTask.setDestPath(pathSlave);
-        downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
-        DownloadManager.submit(downloadTask);
-    }
 
     /**
      * 更新UI
@@ -387,6 +304,10 @@ public class MsgCenter {
      * @date 2017年4月23日 下午2:30:48
      */
     public void handleNewMsg(AddMsgList msg, Contacts contacts) {
+        if (msg.getNewMsgId() != Long.parseLong(msg.getMsgId())) {
+            log.error("newMsgId！=msgId");
+        }
+
         //消息类型封装
         WxRespConstant.WXReceiveMsgCodeEnum msgType = WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType());
         //=============地图消息，特殊处理=============
@@ -417,10 +338,9 @@ public class MsgCenter {
         log.info(logStr);
 
         // ====== 消息预处理（类型专属逻辑由子类 prepareIncoming 多态实现）======
-        IncomingContext incomingCtx = new IncomingContext();
-        Message message = null;
+
         try {
-            message = MessageFactory.prepareIncoming(msg, incomingCtx);
+            Message  message = MessageFactory.prepareIncoming(msg);
             if (message != null) {
                 //聊天界面
                 updateUI(message, msg,contacts);

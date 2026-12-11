@@ -12,7 +12,7 @@ import lombok.experimental.SuperBuilder;
 public class SystemMessage extends cn.shu.wechat.entity.Message {
 
     @Override
-    public void prepareIncoming(AddMsgList msg, IncomingContext ctx) {
+    public void prepareIncoming(AddMsgList msg) {
         msg.setPlainText(msg.getContent());
         this.setPlaintext(msg.getContent());
     }

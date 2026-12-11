@@ -64,7 +64,7 @@ public class MediaUtil {
                     durationSeconds,null,null
             );
 
-        } catch (FrameGrabber.Exception e) {
+        } catch (Exception e) {
             log.error(e.getMessage(),e);
         }
         return new VideoInfo(
@@ -106,6 +106,9 @@ public class MediaUtil {
      * @return
      */
     public static VideoInfo getVideoPic(Object context, File video,File outPutFile,int maxWidth,int maxHeight) {
+        if (video.length()<=0){
+            return new VideoInfo(0,0,0,null,null);
+        }
         VideoInfo videoInfo = getVideoPic(context, video,maxWidth,maxHeight);
         try {
             Files.createDirectories(outPutFile.getParentFile().toPath());

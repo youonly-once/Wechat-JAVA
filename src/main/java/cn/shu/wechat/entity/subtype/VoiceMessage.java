@@ -1,7 +1,9 @@
 package cn.shu.wechat.entity.subtype;
 
+import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.MessageResourceListener;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,7 +20,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class VoiceMessage extends Message {
+public class VoiceMessage extends Message implements MessageResourceListener {
     /**
      * 资源文件本地保存路径
      * 图片/视频/语音/表情等下载后的本地绝对路径
@@ -33,14 +35,19 @@ public class VoiceMessage extends Message {
     private String voiceText;
 
     @Override
-    public void prepareIncoming(AddMsgList msg, IncomingContext ctx) {
+    public void prepareIncoming(AddMsgList msg) {
         msg.setPlainText("[语音]");
-        String fileName = msg.getMsgId();
-        String ext = ".mp3";
-        ctx.downloadFile(msg, fileName, ext);
-        setFilePath(msg.getFilePath());
         setVoiceLength(msg.getVoiceLength());
 
     }
 
+    @Override
+    public void downloadResource() {
+        String filePath = DownloadTools.downloadFile(this, getExt());
+        setFilePath(filePath);
+    }
+    @Override
+    public String getExt() {
+        return  ".mp3";
+    }
 }

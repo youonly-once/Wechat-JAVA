@@ -1,7 +1,7 @@
 package cn.shu.wechat.swing.helper;
 
 import cn.shu.wechat.entity.Message;
-import cn.shu.wechat.entity.subtype.AppMessage;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.entity.subtype.ImageMessage;
 import cn.shu.wechat.entity.subtype.MapMessage;
 import cn.shu.wechat.entity.subtype.VideoMessage;

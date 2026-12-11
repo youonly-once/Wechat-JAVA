@@ -3,17 +3,18 @@ package cn.shu.wechat.task;
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.constant.DownloadType;
+import cn.shu.wechat.constant.ResourceExtType;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
+import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.MapMessage;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.service.impl.LoginServiceImpl;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.MediaUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 
@@ -31,7 +32,6 @@ import java.util.function.Consumer;
  * 实现 Callable 接口，用于提交到线程池并返回结果
  * 泛型 R 表示任务下载结果的类型
  */
-@NoArgsConstructor
 @Log4j2
 public class DownloadTask<R> implements Callable<R> {
 
@@ -104,13 +104,13 @@ public class DownloadTask<R> implements Callable<R> {
     private volatile R result;
 
     @Setter
-    private HttpResponse.BodyHandler bodyHandler;
+    private HttpResponse.BodyHandler<R> bodyHandler;
 
     /**
      * 消息体对象（适用于 FN 类型下载）
      */
     @Setter
-    private AddMsgList msg;
+    private Message msg;
 
     /**
      * 获取群成员
@@ -147,15 +147,22 @@ public class DownloadTask<R> implements Callable<R> {
     private final long beginTime;
     private long endTime;
 
+    @Getter
+    @Setter
+    private ResourceExtType resourceExtType;
+
 
     {
         beginTime = System.currentTimeMillis();
     }
     // 构造函数们（支持不同场景）
 
-    public DownloadTask(AddMsgList msg, Consumer<DownloadTask<R>> callback) {
+    public DownloadTask(Message msg, Consumer<DownloadTask<R>> callback) {
         this.msg = msg;
         this.callback = callback;
+    }
+    public DownloadTask(){
+
     }
 
     public DownloadTask(String taskId, String url, String destPath, Consumer<DownloadTask<R>> callback) {
@@ -218,7 +225,7 @@ public class DownloadTask<R> implements Callable<R> {
             case GetBatchContacts -> buildTaskId(type, groupName);
 
             case FN -> buildTaskId(destPath);
-            case CROP_ICON -> buildTaskId(msg.getSlavePath());
+            case CROP_ICON -> buildTaskId(msg instanceof MapMessage m?m.getSlavePath():DownloadType.CROP_ICON.name());
 
             case HEAD_IMAGE_BIG-> buildTaskId(relativeUrl, userName);
             case HEAD_IMAGE_SMALL->{
@@ -232,7 +239,7 @@ public class DownloadTask<R> implements Callable<R> {
                 }
             }
 
-            case ImgByMsgID, ImgByteByMsgID -> buildTaskId(type,msgId, resourceType);
+            case ImgByMsgID, ImgByteByMsgID -> buildTaskId(type,msg.getMsgId(), resourceType);
 
             case GenerateVideoPic-> buildTaskId(videoPicPath);
             default -> taskId;
@@ -256,8 +263,15 @@ public class DownloadTask<R> implements Callable<R> {
                     //消息图片 视频 语音等资源下载
                     Boolean success = false;
                     try {
-                        DownloadManager.awaitDownload(msg.getFilePath(), 1000*60*5);
-                        success = IconUtil.cropCenterToPath(msg.getFilePath(),msg.getSlavePath(), maxWidth, maxHeight);
+                        switch (msg){
+                            case MapMessage m:
+                                DownloadManager.awaitDownload(m.getFilePath(), 1000*60*5);
+                                success = IconUtil.cropCenterToPath(m.getFilePath(),m.getSlavePath(), maxWidth, maxHeight);
+                                break;
+                            default:
+                                throw new IllegalStateException("Unexpected value: " + msg);
+                        }
+
                     } catch (IOException ex) {
                         throw new RuntimeException(ex);
                     }
@@ -267,9 +281,9 @@ public class DownloadTask<R> implements Callable<R> {
                 case FN:
                     //消息图片 视频 语音等资源下载
                     if (bodyHandler != null) {
-                        this.result = (R) DownloadTools.getDownloadFn(msg, resourceType, bodyHandler);
+                        this.result = (R) DownloadTools.getDownloadFn(msg, resourceType, resourceExtType,bodyHandler);
                     } else {
-                        InputStream inputStream = DownloadTools.getDownloadFn(msg, resourceType, HttpResponse.BodyHandlers.ofInputStream());
+                        InputStream inputStream = DownloadTools.getDownloadFn(msg, resourceType, resourceExtType,HttpResponse.BodyHandlers.ofInputStream());
                         DownloadTools.inputStreamToFile(inputStream, destPath, processBlockingQueue);
                         this.result = (R) msg;
                     }
@@ -277,7 +291,7 @@ public class DownloadTask<R> implements Callable<R> {
                 case ImgByMsgID:
                     //通过byte数组获取BuuferedImage
                     DownloadTask<byte[]> downloadTask = new DownloadTask<>();
-                    downloadTask.setMsgId(msgId);
+                    downloadTask.setMsg(msg);
                     downloadTask.setResourceType(resourceType);
                     downloadTask.setType(DownloadType.ImgByteByMsgID);
                     byte[] bytes = DownloadManager.submitAwait(downloadTask);
@@ -291,11 +305,12 @@ public class DownloadTask<R> implements Callable<R> {
                     this.result = (R) image;
                     break;
                 case ImgByteByMsgID:
-                    //获取byte数组
-                    msg = new AddMsgList();
-                    msg.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_IMAGE.getCode());
-                    msg.setNewMsgId(Long.parseLong(msgId));
-                    this.result = (R) DownloadTools.getDownloadFn(msg, resourceType, HttpResponse.BodyHandlers.ofByteArray());
+                    if (resourceExtType == null) {
+                        this.result = (R) DownloadTools.getDownloadFn(msg, resourceType,ResourceExtType.IMAGE, HttpResponse.BodyHandlers.ofByteArray());
+                    }else{
+                        this.result = (R) DownloadTools.getDownloadFn(msg, resourceType,resourceExtType, HttpResponse.BodyHandlers.ofByteArray());
+
+                    }
                     break;
 
                 case HEAD_IMAGE_BIG:

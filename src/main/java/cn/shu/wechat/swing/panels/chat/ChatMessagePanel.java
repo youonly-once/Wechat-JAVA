@@ -11,6 +11,8 @@ import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.SelectUserData;
 import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
+import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.adapter.message.MessageAdapter;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageRightAttachmentViewHolder;
@@ -687,7 +689,7 @@ public class ChatMessagePanel extends ParentAvailablePanel {
 
                 break;
             case MSGTYPE_APP:
-                message = FileMessage.builder()
+                message = FileOfAppMessage.builder()
                         //.slavePath(uploadFilename)
                         .filePath(uploadFilename)
                         .fileSize(file.length())

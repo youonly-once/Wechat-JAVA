@@ -225,10 +225,13 @@ public abstract class Message implements Comparable<Message> {
      * 默认空实现 —— 通用类型（如 LocationMessage、SystemMessage）不需要额外处理。
      *
      * @param msg 原始 AddMsgList（微信返回的消息体，可被修改，如 setPlainText）
-     * @param ctx 处理上下文（提供下载等能力）
      */
-    public abstract void prepareIncoming(AddMsgList msg,
-                                cn.shu.wechat.entity.subtype.IncomingContext ctx);
+    public abstract void prepareIncoming(AddMsgList msg);
+
+
+    public void downloadResource(){
+
+    }
 
 
     @Override

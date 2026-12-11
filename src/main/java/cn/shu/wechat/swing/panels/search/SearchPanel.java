@@ -5,7 +5,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.SearchResultItem;
-import cn.shu.wechat.entity.subtype.AppMessage;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.adapter.search.SearchResultItemsAdapter;
 import cn.shu.wechat.swing.components.Colors;

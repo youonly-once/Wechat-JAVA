@@ -1,7 +1,14 @@
 package cn.shu.wechat.entity.subtype;
 
+import cn.shu.wechat.api.DownloadTools;
+import cn.shu.wechat.constant.DownloadType;
+import cn.shu.wechat.constant.WxRespConstant;
+import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.MessageResourceListener;
+import cn.shu.wechat.task.DownloadManager;
+import cn.shu.wechat.task.DownloadTask;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -16,7 +23,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class VideoMessage extends Message {
+public class VideoMessage extends Message implements MessageResourceListener {
     /**
      * 资源文件本地保存路径
      * 图片/视频/语音/表情等下载后的本地绝对路径
@@ -57,19 +64,27 @@ public class VideoMessage extends Message {
 
     private Long fileSize;
 
-    @Override
-    public void prepareIncoming(AddMsgList msg, IncomingContext ctx) {
-        msg.setPlainText("[视频]");
-        String fileName = msg.getMsgId();
-        String ext = ".mp4";
-        ctx.downloadFile(msg, fileName, ext);
-        ctx.downloadThumImg(msg, fileName, ext);
 
-        setFilePath(msg.getFilePath());
-        setSlavePath(msg.getSlavePath());
+    @Override
+    public void prepareIncoming(AddMsgList msg) {
+        msg.setPlainText("[视频]");
         setImgHeight(msg.getImgHeight());
         setImgWidth(msg.getImgWidth());
         setPlayLength(msg.getPlayLength());
     }
 
+
+    @Override
+    public String getExt() {
+        return  ".mp4";
+    }
+
+    @Override
+    public void downloadResource() {
+        String filePath = DownloadTools.downloadFile(this, getExt());
+        String slavePath = DownloadTools.downloadThumImg(this, ".gif");
+        setFilePath(filePath);
+        setSlavePath(slavePath);
+
+    }
 }

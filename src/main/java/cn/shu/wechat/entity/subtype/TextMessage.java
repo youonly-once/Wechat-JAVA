@@ -19,7 +19,7 @@ import lombok.experimental.SuperBuilder;
 public class TextMessage extends Message {
 
     @Override
-    public void prepareIncoming(AddMsgList msg, IncomingContext ctx) {
+    public void prepareIncoming(AddMsgList msg) {
         EmojiUtil.emojiFormatter(msg);
 
         // ====== textMsgFormat：@我检测 ======

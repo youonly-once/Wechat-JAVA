@@ -30,7 +30,7 @@ public class ContactsCardMessage extends cn.shu.wechat.entity.Message {
 
     private String contactsAlias;
     @Override
-    public void prepareIncoming(AddMsgList msg, IncomingContext ctx) {
+    public void prepareIncoming(AddMsgList msg) {
         int type = msg.getMsgType();
 
         if (type == WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_VERIFYMSG.getCode()) {

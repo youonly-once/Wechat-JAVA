@@ -81,7 +81,7 @@
 
   <!-- ==================== 继承链二：AppMessage 分支（+ appMsgType, msgJson） ==================== -->
   <!-- msg_type=49 的二级分发：与 MessageFactory#instantiateByType 的 MSGTYPE_APP 分支保持一一对应 -->
-  <resultMap id="AppResultMap" type="cn.shu.wechat.entity.subtype.AppMessage" extends="BaseResultMap">
+  <resultMap id="AppResultMap" type="cn.shu.wechat.entity.subtype.app.AppMessage" extends="BaseResultMap">
     <result column="app_msg_type" jdbcType="INTEGER" property="appMsgType" />
     <result column="desc" jdbcType="VARCHAR" property="desc" />
     <result column="url" jdbcType="VARCHAR" property="url" />
@@ -106,11 +106,11 @@
   </resultMap>
 
   <!-- AppMessage 继承链的公共字段已在 AppResultMap 中映射，此处仅补充 FileMessage 自身新增字段 -->
-  <resultMap id="FileResultMap"    type="cn.shu.wechat.entity.subtype.FileMessage"    extends="AppResultMap">
+  <resultMap id="FileResultMap" type="cn.shu.wechat.entity.subtype.app.FileOfAppMessage" extends="AppResultMap">
     <result column="plain_name" jdbcType="VARCHAR" property="plainName"/>
   </resultMap>
   <!-- LinkMessage 无新增持久化字段，字段全部来自 AppMessage，故仅继承 AppResultMap -->
-  <resultMap id="LinkResultMap"    type="cn.shu.wechat.entity.subtype.LinkMessage"    extends="AppResultMap"/>
+  <resultMap id="LinkResultMap" type="cn.shu.wechat.entity.subtype.app.LinkOfAppMessage" extends="AppResultMap"/>
   <resultMap id="MapResultMap"     type="cn.shu.wechat.entity.subtype.MapMessage"     extends="BaseResultMap">
     <result column="url" jdbcType="VARCHAR" property="url"/>
     <result column="title" jdbcType="VARCHAR" property="title"/>
@@ -330,22 +330,22 @@
       <if test="msgJson != null">msg_json,</if>
       <!-- ===== 子类专属列：instanceof 守卫 + and 短路，实例无该属性时不会触发 getter 缺失异常 ===== -->
       <!-- AppMessage 及其子类（File/Link/Program/Transfer） -->
-      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and appMsgType != null">app_msg_type,</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and desc != null">desc,</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and url != null">url,</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and title != null">title,</if>
-      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceIconUrl != null">source_icon_url,</if>
-      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceName != null">source_name,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and appMsgType != null">app_msg_type,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and desc != null">desc,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and url != null">url,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and title != null">title,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceIconUrl != null">source_icon_url,</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceName != null">source_name,</if>
       <!-- 多媒体共享列（FileMessage 经 AppMessage 覆盖 filePath） -->
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.EmoticonMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ResourceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and filePath != null">file_path,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.EmoticonMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and filePath != null">file_path,</if>
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage  or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and slavePath != null">slave_path,</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgHeight != null">img_height,</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgWidth != null">img_width,</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and thumbUrl != null">thumb_url,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgHeight != null">img_height,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgWidth != null">img_width,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and thumbUrl != null">thumb_url,</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage and playLength != null">play_length,</if>
       <!-- 文件 / 语音 -->
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileName != null">file_name,</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileSize != null">file_size,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileName != null">file_name,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileSize != null">file_size,</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceLength != null">voice_length,</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceText != null">voice_text,</if>
       <!-- 联系人名片 -->
@@ -388,20 +388,20 @@
       <if test="plainName != null">#{plainName,jdbcType=VARCHAR},</if>
       <if test="msgJson != null">#{msgJson,jdbcType=LONGVARCHAR},</if>
       <!-- ===== 子类专属值：条件与列段完全一致，保证列值数量匹配 ===== -->
-      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and appMsgType != null">#{appMsgType,jdbcType=INTEGER},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and desc != null">#{desc,jdbcType=LONGVARCHAR},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and url != null">#{url,jdbcType=VARCHAR},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and title != null">#{title,jdbcType=VARCHAR},</if>
-      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceIconUrl != null">#{sourceIconUrl,jdbcType=VARCHAR},</if>
-      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage and sourceName != null">#{sourceName,jdbcType=VARCHAR},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.EmoticonMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ResourceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and filePath != null">#{filePath,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and appMsgType != null">#{appMsgType,jdbcType=INTEGER},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and desc != null">#{desc,jdbcType=LONGVARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and url != null">#{url,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and title != null">#{title,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceIconUrl != null">#{sourceIconUrl,jdbcType=VARCHAR},</if>
+      <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceName != null">#{sourceName,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.EmoticonMessage  or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and filePath != null">#{filePath,jdbcType=VARCHAR},</if>
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and slavePath != null">#{slavePath,jdbcType=VARCHAR},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgHeight != null">#{imgHeight,jdbcType=INTEGER},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgWidth != null">#{imgWidth,jdbcType=INTEGER},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and thumbUrl != null">#{thumbUrl,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgHeight != null">#{imgHeight,jdbcType=INTEGER},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and imgWidth != null">#{imgWidth,jdbcType=INTEGER},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and thumbUrl != null">#{thumbUrl,jdbcType=VARCHAR},</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage and playLength != null">#{playLength,jdbcType=BIGINT},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileName != null">#{fileName,jdbcType=VARCHAR},</if>
-      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileSize != null">#{fileSize,jdbcType=BIGINT},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileName != null">#{fileName,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and fileSize != null">#{fileSize,jdbcType=BIGINT},</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceLength != null">#{voiceLength,jdbcType=BIGINT},</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage and voiceText != null">#{voiceText,jdbcType=LONGVARCHAR},</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.ContactsCardMessage and contactsUserName != null">#{contactsUserName,jdbcType=VARCHAR},</if>

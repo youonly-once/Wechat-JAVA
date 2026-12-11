@@ -10,10 +10,13 @@ import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
+import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
+import cn.shu.wechat.entity.subtype.app.LinkOfAppMessage;
+import cn.shu.wechat.entity.subtype.app.MusicOfAppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.service.VoiceAsrService;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
-import cn.shu.wechat.swing.adapter.ViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.MessageAppViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageLeftAttachmentViewHolder;
@@ -61,6 +64,7 @@ import javazoom.jl.decoder.JavaLayerException;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
+import org.springframework.beans.BeanUtils;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -244,11 +248,9 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         }
 
         switch (viewHolder) {
-            case MessageSystemMessageViewHolder messageSystemMessageViewHolder when item instanceof SystemMessage systemMessage ->
+            case MessageSystemMessageViewHolder messageSystemMessageViewHolder
+                    when item instanceof SystemMessage systemMessage ->
                     processSystemMessage(messageSystemMessageViewHolder, systemMessage);
-
-            case MessageSystemMessageViewHolder messageSystemMessageViewHolder when item instanceof RecalledMessage recalledMessage ->
-                    processSystemMessage(messageSystemMessageViewHolder, recalledMessage);
 
             case MessageRightTextViewHolder messageRightTextViewHolder when item instanceof TextMessage textMessage ->
                     processRightTextMessage(messageRightTextViewHolder, textMessage);
@@ -274,16 +276,16 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             case MessageLeftImageViewHolder messageLeftImageViewHolder when item instanceof ImageMessage imageMessage ->
                     processLeftImageMessage(messageLeftImageViewHolder, imageMessage);
 
-            case MessageRightAttachmentViewHolder messageRightAttachmentViewHolder when item instanceof FileMessage fileMessage ->
+            case MessageRightAttachmentViewHolder messageRightAttachmentViewHolder when item instanceof FileOfAppMessage fileMessage ->
                     processRightAttachmentMessage(messageRightAttachmentViewHolder, fileMessage);
 
-            case MessageLeftAttachmentViewHolder messageLeftAttachmentViewHolder when item instanceof FileMessage fileMessage ->
+            case MessageLeftAttachmentViewHolder messageLeftAttachmentViewHolder when item instanceof FileOfAppMessage fileMessage ->
                     processLeftAttachmentMessage(messageLeftAttachmentViewHolder, fileMessage);
 
-            case MessageRightLinkOfAppViewHolder messageRightLinkOfAppViewHolder when item instanceof LinkMessage linkMessage ->
+            case MessageRightLinkOfAppViewHolder messageRightLinkOfAppViewHolder when item instanceof LinkOfAppMessage linkMessage ->
                     processRightLinkMessage(messageRightLinkOfAppViewHolder, linkMessage);
 
-            case MessageLeftLinkOfAppViewHolder messageLeftLinkOfAppViewHolder when item instanceof LinkMessage linkMessage ->
+            case MessageLeftLinkOfAppViewHolder messageLeftLinkOfAppViewHolder when item instanceof LinkOfAppMessage linkMessage ->
                     processLeftLinkMessage(messageLeftLinkOfAppViewHolder, linkMessage);
 
             case MessageRightMapViewHolder mapViewHolder when item instanceof MapMessage programMessage ->
@@ -440,11 +442,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
         ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
             try {
-                AddMsgList addMsgList = new AddMsgList();
-                addMsgList.setContent(thumbUrl);
-                addMsgList.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP.getCode());
 
-                DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(addMsgList, null);
+                DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(item, null);
                 downloadTask.setType(DownloadType.FN);
                 // 关键：缩略图写到缩略图路径
                 downloadTask.setDestPath(item.getFilePath());
@@ -486,7 +485,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 try {
                     ImageIcon imageIcon = new ImageIcon(URI.create(item.getSourceIconUrl()).toURL());
                     IconUtil.preferredImageSize(imageIcon, 16, 16);
-                    SwingUtilities.invokeLater(() -> viewHolder.sourceIcon.setIcon(imageIcon));
+                    SwingUtilities.invokeLater(() -> {viewHolder.sourceIcon.setIcon(imageIcon);viewHolder.sourceIcon.repaint(); });
                 } catch (MalformedURLException e) {
                     throw new RuntimeException(e);
                 }
@@ -542,8 +541,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         }  else {
 
                 DownloadTask<byte[]> downloadTask = new DownloadTask<>();
-                downloadTask.setMsgId(item.getMsgId());
-                downloadTask.setTaskId(item.getMsgId() + WXMsgUrl.BIG_TYPE);
+                downloadTask.setMsg(item);
                 downloadTask.setType(DownloadType.ImgByteByMsgID);
                 downloadTask.setResourceType(WXMsgUrl.BIG_TYPE);
                 DownloadManager.submit(downloadTask).thenCompose(bytes->{
@@ -620,7 +618,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processLeftAttachmentMessage(MessageLeftAttachmentViewHolder holder, FileMessage item) {
+    private void processLeftAttachmentMessage(MessageLeftAttachmentViewHolder holder, FileOfAppMessage item) {
 
 
         updateFileDownloadProgress(holder, item);
@@ -639,7 +637,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void processRightAttachmentMessage(MessageRightAttachmentViewHolder holder, FileMessage item) {
+    private void processRightAttachmentMessage(MessageRightAttachmentViewHolder holder, FileOfAppMessage item) {
 
         if (item.getProgress() == 0 || item.getProgress() == 100) {
             holder.progressBar.setVisible(false);
@@ -694,7 +692,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param holder
      * @param item
      */
-    private void updateFileDownloadProgress(MessageAttachmentViewHolder holder, FileMessage item) {
+    private void updateFileDownloadProgress(MessageAttachmentViewHolder holder, FileOfAppMessage item) {
         holder.sizeLabel.setText("0/" + FileUtil.fileSizeString(item.getFileSize()));
         String filePath = item.getFilePath();
 
@@ -776,7 +774,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param viewHolder
      * @param item
      */
-    private void setAttachmentClickListener(MessageAttachmentViewHolder viewHolder, FileMessage item) {
+    private void setAttachmentClickListener(MessageAttachmentViewHolder viewHolder, FileOfAppMessage item) {
         MessageMouseListener listener = new MessageMouseListener() {
             @Override
             public void mouseReleased(MouseEvent e) {
@@ -981,7 +979,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     /**
      * 刷新 ViewHolder 布局以适应动态显示/隐藏的组件
      */
-    private void refreshHolderLayout(MessageVoiceViewHolder holder) {
+    private void refreshHolderLayout(BaseMessageViewHolder holder) {
         holder.revalidate();
         holder.repaint();
         Container parent = holder.getParent();
@@ -1350,12 +1348,12 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         attachPopupMenu(holder, item);
     }
 
-    private void processLeftLinkMessage(MessageLeftLinkOfAppViewHolder viewHolder, LinkMessage item) {
+    private void processLeftLinkMessage(MessageLeftLinkOfAppViewHolder viewHolder, LinkOfAppMessage item) {
         processLinkMessage(viewHolder, item);
         attachPopupMenu(viewHolder, item);
     }
 
-    private void processRightLinkMessage(MessageLinkOfAppViewHolder viewHolder, LinkMessage item) {
+    private void processRightLinkMessage(MessageLinkOfAppViewHolder viewHolder, LinkOfAppMessage item) {
         processLinkMessage(viewHolder, item);
         attachPopupMenu(viewHolder, item);
     }
@@ -1394,9 +1392,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
             } else {
                 DownloadTask<BufferedImage> downloadTask = new DownloadTask<>();
-                downloadTask.setMsgId(item.getMsgId());
+                downloadTask.setMsg(item);
                 downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
-                downloadTask.setTaskId(item.getMsgId() + WXMsgUrl.SLAVE_TYPE);
                 downloadTask.setType(DownloadType.ImgByMsgID);
                 BufferedImage image = DownloadManager.submitAwait(downloadTask);
                 if (image!=null){
@@ -1437,7 +1434,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
     }
 
-    private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, LinkMessage item) {
+    private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, LinkOfAppMessage item) {
         linkViewHolder.desc.setText(StringEscapeUtils.unescapeHtml4(item.getDesc()));
         linkViewHolder.title.setText(item.getTitle());
         linkViewHolder.icon.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
@@ -1464,9 +1461,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
                 }else{
                     DownloadTask<BufferedImage> downloadTask = new DownloadTask<>();
-                    downloadTask.setMsgId(item.getMsgId());
+                    downloadTask.setMsg(item);
                     downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
-                    downloadTask.setTaskId(item.getMsgId()+WXMsgUrl.SLAVE_TYPE);
                     downloadTask.setType(DownloadType.ImgByMsgID);
                     BufferedImage image = DownloadManager.submitAwait(downloadTask);
                     if (image != null) {

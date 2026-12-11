@@ -1,12 +1,19 @@
 package cn.shu.wechat.api;
 
 import cn.shu.wechat.configuration.WechatConfiguration;
+import cn.shu.wechat.constant.DownloadType;
+import cn.shu.wechat.constant.ResourceExtType;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Contacts;
+import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
+import cn.shu.wechat.task.DownloadManager;
+import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.DateUtils;
 import cn.shu.wechat.utils.HttpUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
@@ -27,6 +34,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
 
 import static cn.shu.wechat.utils.HttpUtil.getProgressBytesBodyHandler;
 
@@ -45,53 +53,84 @@ public class DownloadTools {
      */
     private final static WechatConfiguration WECHAT_CONFIGURATION = SpringContextHolder.getBean(WechatConfiguration.class);
 
-    public static <R> R getDownloadFn(AddMsgList msg, String type,HttpResponse.BodyHandler<R> voidBodyHandler) throws IOException, InterruptedException {
+
+    public static <R> R getDownloadFn(Message msg, String type, ResourceExtType resourceExtType, HttpResponse.BodyHandler<R> voidBodyHandler) throws IOException, InterruptedException {
         Map<String, String> headerMap = new HashMap<String, String>();
-        Map<String,String> params = new HashMap<>();
-        WxRespConstant.WXReceiveMsgCodeEnum msgTypeEnum = WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType());
 
         String url;
         R inputStream = null;
-        switch (msgTypeEnum) {
-            case MSGTYPE_IMAGE:
+        switch (msg){
+
+            case EmoticonMessage m->{
+                url = String.format(WxURLEnum.WEB_WX_GET_MSG_IMG.getUrl(), (String)Core.getLoginResultData().getUrl());
+                inputStream = downloadEntityByMsgID(url, String.valueOf(msg.getMsgId()), WXMsgUrl.BIG_TYPE, headerMap, voidBodyHandler);
+                break;
+            }
+            case ImageMessage m->{
                 url = String.format(WxURLEnum.WEB_WX_GET_MSG_IMG.getUrl(), (String) Core.getLoginResultData().getUrl());
                 inputStream = downloadEntityByMsgID(
-                        url,String.valueOf(msg.getNewMsgId())
+                        url,String.valueOf(m.getMsgId())
                         ,type,headerMap, voidBodyHandler);
                 break;
-            case MSGTYPE_EMOTICON:
-                url = String.format(WxURLEnum.WEB_WX_GET_MSG_IMG.getUrl(), (String)Core.getLoginResultData().getUrl());
-                inputStream = downloadEntityByMsgID(url, String.valueOf(msg.getNewMsgId()), WXMsgUrl.BIG_TYPE, headerMap, voidBodyHandler);
-                break;
-            case MSGTYPE_VOICE:
+            }
+            case VoiceMessage m->{
                 url = String.format(WxURLEnum.WEB_WX_GET_VOICE.getUrl(), (String)Core.getLoginResultData().getUrl());
                 inputStream = downloadEntityByMsgID(
-                        url,String.valueOf(msg.getNewMsgId())
+                        url,String.valueOf(m.getMsgId())
                         ,null,headerMap, voidBodyHandler);
                 break;
-            case MSGTYPE_VIDEO:
+            }
+            case VideoMessage m when ResourceExtType.IMAGE == resourceExtType ->{
+                url = String.format(WxURLEnum.WEB_WX_GET_MSG_IMG.getUrl(), (String) Core.getLoginResultData().getUrl());
+                inputStream = downloadEntityByMsgID(
+                        url,String.valueOf(m.getMsgId())
+                        ,type,headerMap, voidBodyHandler);
+                break;
+
+            }
+            case VideoMessage m  ->{
                 headerMap.put("Range", "bytes=0-");
                 url = String.format(WxURLEnum.WEB_WX_GET_VIEDO.getUrl(), (String)Core.getLoginResultData().getUrl());
                 inputStream = downloadEntityByMsgID(
-                        url,String.valueOf(msg.getNewMsgId())
+                        url,String.valueOf(m.getMsgId())
                         ,null,headerMap, voidBodyHandler);
                 break;
-            case MSGTYPE_APP:
-                url = String.format(WxURLEnum.WEB_WX_GET_MEDIA.getUrl(), (String)  Core.getLoginResultData().getFileUrl());
-                params.put("sender", msg.getFromUserName());
-                params.put("mediaid", msg.getMediaId());
-                params.put("filename", msg.getFileName());
-                inputStream = HttpUtil.doGet(url, params, headerMap, true, voidBodyHandler);
+            }
+            case AppMessage m when ResourceExtType.IMAGE == resourceExtType->{
+
+                url = String.format(WxURLEnum.WEB_WX_GET_MSG_IMG.getUrl(), (String) Core.getLoginResultData().getUrl());
+                inputStream = downloadEntityByMsgID(
+                        url,String.valueOf(m.getMsgId())
+                        ,type,headerMap, voidBodyHandler);
                 break;
-            case MSGTYPE_MAP:
-                inputStream = HttpUtil.doGet(msg.getContent(), null, null, false, voidBodyHandler);
+
+            }
+            case AppMessage m->{
+
+                    url = String.format(WxURLEnum.WEB_WX_GET_MEDIA.getUrl(), (String)  Core.getLoginResultData().getFileUrl());
+                    Map<String,String> params = new HashMap<>();
+                    params.put("sender", m.getFromUsername());
+                    params.put("mediaid", m.getMediaId());
+                    params.put("filename", m.getFileName());
+                    inputStream = HttpUtil.doGet(url, params, headerMap, true, voidBodyHandler);
+
+
                 break;
-            default:
+
+            }
+            case MapMessage m->{
+                inputStream = HttpUtil.doGet(m.getThumbUrl(), null, null, false, voidBodyHandler);
                 break;
+            }
+
+            default -> throw new IllegalStateException("Unexpected value: " + msg);
         }
+
         return inputStream;
 
     }
+
+
 
 
     public static String inputStreamToFile(InputStream inputStream, String destPath, BlockingQueue<Long> process) throws IOException {
@@ -356,7 +395,7 @@ public class DownloadTools {
      * {@code null} 获取失败或无需下载的资源
      * @return 路径
      */
-    public static String getDownloadThumImgPath(AddMsgList msg, String fileName, String ext) {
+    public static String getDownloadThumImgPath(Message msg, String fileName, String ext) {
 
         String downloadFilePath = getDownloadFilePath(msg, fileName, ext);
         downloadFilePath = downloadFilePath + "_slave.gif";
@@ -372,19 +411,19 @@ public class DownloadTools {
      * {@code null} 获取失败或无需下载的资源
      * @return 路径
      */
-    public static String getDownloadFilePath(AddMsgList msg, String fileName, String ext) {
+    public static String getDownloadFilePath(Message msg, String fileName, String ext) {
         //发消息的用户或群名称
-        String username = ContactsTools.getContactDisplayNameByUserName(msg.getFromUserName());
+        String username = ContactsTools.getContactDisplayNameByUserName(msg.getFromUsername());
         username = replace(username);
 
         //群成员名称
         String groupUsername = "";
-        if (msg.isGroupMsg() && msg.getMemberName() != null) {
-            groupUsername = ContactsTools.getMemberDisplayNameOfGroup(msg.getFromUserName(),msg.getMemberName());
+        if (msg.isGroup() && msg.getFromMemberOfGroupUsername() != null) {
+            groupUsername = ContactsTools.getMemberDisplayNameOfGroup(msg.getFromUsername(),msg.getFromMemberOfGroupUsername());
         }
         groupUsername = groupUsername == null ? "" : replace(groupUsername);
         //basePath/消息类型/用户或群名/群成员名称/日期/文件名-日期.类型
-        String path = WECHAT_CONFIGURATION.getBasePath() + File.separator + msg.getType()
+        String path = WECHAT_CONFIGURATION.getBasePath() + File.separator + msg.getMsgType()
                 + File.separator + username
                 + File.separator + groupUsername
                 + File.separator + DateUtils.format(System.currentTimeMillis(), "yyyy-MM-dd")
@@ -409,5 +448,72 @@ public class DownloadTools {
         String url = String.format(WxURLEnum.WEB_WX_GET_HEAD_IMAGE.getUrl(),
                 Core.getLoginResultData().getUrl(),System.currentTimeMillis(),username);
         return downloadImgByAbsoluteUrl(url);
+    }
+
+    /**
+     * 下载主资源文件（图片/视频/语音等）
+     * 内部会自动调用 DownloadManager 提交异步下载任务
+     *
+     * @param msg      原始消息（会被写入 filePath）
+     * @param ext      扩展名（如 ".gif"、".mp3"、".mp4"）
+     */
+    public static String downloadFile(Message msg, String ext) {
+        String path = DownloadTools.getDownloadFilePath(msg ,msg.getMsgId(), ext);
+        DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(msg, null);
+        downloadTask.setType(DownloadType.FN);
+        downloadTask.setDestPath(path);
+        DownloadManager.submit(downloadTask);
+        return path;
+    }
+
+
+
+    /**
+     * 下载缩略图（图片/视频的小图）
+     * 内部自动写入 msg.slavePath
+     */
+    public static String downloadThumImg(Message msg, String ext) {
+        String pathSlave = DownloadTools.getDownloadThumImgPath(msg, msg.getMsgId(), ext);
+
+        DownloadTask<String> downloadTask = new DownloadTask<>(msg, null);
+        downloadTask.setType(DownloadType.FN);
+        downloadTask.setDestPath(pathSlave);
+        downloadTask.setResourceExtType(ResourceExtType.IMAGE);
+        downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
+        DownloadManager.submit(downloadTask);
+        return pathSlave;
+    }
+
+    /**
+     * 通过 MsgId 下载文件（小程序卡片等场景）
+     */
+    public static String downloadFileByMsg(Message msg, String ext) {
+        String path = DownloadTools.getDownloadFilePath(msg, msg.getMsgId(), ext);
+        Path pathP = Paths.get(path);
+        DownloadTask<byte[]> downloadTask = new DownloadTask<>();
+        downloadTask.setMsg(msg);
+        downloadTask.setResourceExtType(ResourceExtType.IMAGE);
+        downloadTask.setType(DownloadType.ImgByteByMsgID);
+        downloadTask.setResourceType(WXMsgUrl.SLAVE_TYPE);
+
+        DownloadManager.submit(downloadTask).thenCompose(bytes -> {
+            if (bytes == null || bytes.length == 0) {
+                downloadTask.setResourceType(WXMsgUrl.BIG_TYPE);
+                downloadTask.setTaskId(msg.getMsgId() + WXMsgUrl.BIG_TYPE);
+                return DownloadManager.submit(downloadTask);
+            } else {
+                return CompletableFuture.completedFuture(bytes);
+            }
+        }).thenAccept(bytes -> {
+            if (bytes != null && bytes.length > 0) {
+                try {
+                    Files.createDirectories(pathP.getParent());
+                    Files.write(Paths.get(path), bytes);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        });
+        return path;
     }
 }

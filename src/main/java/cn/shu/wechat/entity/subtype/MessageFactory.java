@@ -6,12 +6,11 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
-import cn.shu.wechat.utils.XmlStreamUtil;
+import cn.shu.wechat.entity.subtype.app.*;
 import com.alibaba.fastjson.JSON;
 
 
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -19,7 +18,7 @@ import java.util.UUID;
  * <p>
  * 三个核心入口：
  * <ul>
- *   <li>{@link #prepareIncoming(AddMsgList, IncomingContext)} — 入站消息预处理（多态分发到子类的 prepareIncoming 方法）</li>
+ *   <li>{@link #prepareIncoming(AddMsgList)} — 入站消息预处理（多态分发到子类的 prepareIncoming 方法）</li>
  *   <li>{@link #fromAddMsgList(AddMsgList)} — 从 AddMsgList 构造对应的子类 Message 实例</li>
  *   <li>{@link #narrow(Message)} / {@link #narrowApp(Message)} — Message → 子类窄转型</li>
  * </ul>
@@ -35,10 +34,9 @@ public class MessageFactory {
      * 返回这个实例，后续可直接用来保存到数据库。
      *
      * @param msg 微信原始消息体（会被就地修改，如 setPlainText、setFilePath）
-     * @param ctx 处理上下文（下载能力）
      * @return 已完成预处理的子类 Message 实例
      */
-    public static Message prepareIncoming(AddMsgList msg, IncomingContext ctx) {
+    public static Message prepareIncoming(AddMsgList msg) {
 
 
         Message m = instantiateByType(WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType())
@@ -50,8 +48,9 @@ public class MessageFactory {
         fillCommon(m, msg);
 
         // 做多态处理（改 msg 的 plaintext、调下载等）
+        m.prepareIncoming(msg);
 
-        m.prepareIncoming(msg, ctx);
+        m.downloadResource();
 
         return m;
     }
@@ -71,13 +70,13 @@ public class MessageFactory {
             case MSGTYPE_MICROVIDEO,MSGTYPE_VIDEO  -> new VideoMessage();
             case MSGTYPE_EMOTICON    -> new EmoticonMessage();
             case MSGTYPE_APP    -> switch (msgAppType) {
-                 case OTHER -> new TextMessage();
-                 case LINK -> new LinkMessage();
-                 case PROGRAM -> new AppMessage();
-                 case MUSIC -> new ImageMessage();
-                 case PICTURE -> new ImageMessage();
-                 case TRANSFER -> new LinkMessage();
-                 case FILE ->  new FileMessage();
+                 case OTHER -> new OtherOfAppMessage();
+                 case LINK -> new LinkOfAppMessage();
+                 case PROGRAM -> new ProgramOfAppMessage();
+                 case MUSIC -> new MusicOfAppMessage();
+                 case PICTURE -> new PictureOfAppMessage();
+                 case TRANSFER -> new TransferOfAppMessage();
+                 case FILE ->  new FileOfAppMessage();
             };
             case MSGTYPE_SYS -> new SystemMessage();
             case MSGTYPE_RECALLED -> new RecalledMessage();

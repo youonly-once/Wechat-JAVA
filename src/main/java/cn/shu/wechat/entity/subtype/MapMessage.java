@@ -5,6 +5,7 @@ import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.MessageResourceListener;
 import cn.shu.wechat.swing.adapter.message.map.MessageMapViewHolder;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
@@ -29,7 +30,7 @@ import java.util.Map;
 @NoArgsConstructor
 @SuperBuilder
 @Data
-public class MapMessage extends Message {
+public class MapMessage extends Message implements MessageResourceListener {
     @TableField("desc")
     private String desc;
 
@@ -58,7 +59,7 @@ public class MapMessage extends Message {
 
 
     @Override
-    public void prepareIncoming(AddMsgList msg, IncomingContext ctx) {
+    public void prepareIncoming(AddMsgList msg) {
         //地图有图片消息展示
         /*
              <?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -84,15 +85,6 @@ public class MapMessage extends Message {
         //下载图片URL 去掉前面的:<br/>
         String downLoadRelativeUrl = msg.getContent().substring(msg.getContent().indexOf(":<br/>") + ":<br/>".length());
         msg.setContent(WxURLEnum.WX2_BASE_URL.getUrl() + downLoadRelativeUrl);
-        String filePath = ctx.downloadFile(msg, fileName, ext);
-        String slavePath = DownloadTools.getDownloadFilePath(msg, fileName, ".slave"+ext);
-        msg.setSlavePath(slavePath);
-        DownloadTask<Boolean> cropIconTask = new DownloadTask<>();
-        cropIconTask.setMsg(msg);
-        cropIconTask.setMaxHeight(MessageMapViewHolder.maxHeight);
-        cropIconTask.setMaxWidth(MessageMapViewHolder.maxWidth);
-        cropIconTask.setType(DownloadType.CROP_ICON);
-        DownloadManager.submit(cropIconTask);
 
         this.setPlaintext("[地图]" + title);
         this.setDesc(label);
@@ -105,7 +97,28 @@ public class MapMessage extends Message {
         this.setThumbUrl(msg.getContent());
         this.setImgWidth(640);
         this.setImgHeight(640);
+
+    }
+
+
+    @Override
+    public void downloadResource() {
+        String filePath = DownloadTools.downloadFile(this, getExt());
         this.setFilePath(filePath);
+
+        String slavePath = DownloadTools.getDownloadFilePath(this, this.getMsgId(),".slave"+getExt());
         this.setSlavePath(slavePath);
+        DownloadTask<Boolean> cropIconTask = new DownloadTask<>();
+        cropIconTask.setMsg(this);
+        cropIconTask.setMaxHeight(MessageMapViewHolder.maxHeight);
+        cropIconTask.setMaxWidth(MessageMapViewHolder.maxWidth);
+        cropIconTask.setType(DownloadType.CROP_ICON);
+        DownloadManager.submit(cropIconTask);
+
+    }
+
+    @Override
+    public String getExt() {
+        return ".gif";
     }
 }

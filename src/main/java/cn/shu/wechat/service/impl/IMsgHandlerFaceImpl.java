@@ -2,20 +2,19 @@ package cn.shu.wechat.service.impl;
 
 import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.api.MessageTools;
-import cn.shu.wechat.configuration.WechatConfiguration;
 import cn.shu.wechat.constant.DownloadType;
-import cn.shu.wechat.constant.TulLingResultType;
 import cn.shu.wechat.constant.WxReqParamsConstant;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
-import cn.shu.wechat.dto.response.tuling.Results;
-import cn.shu.wechat.dto.response.tuling.TuLingResponseBean;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.Status;
 import cn.shu.wechat.entity.StatusExample;
 import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
+import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
+import cn.shu.wechat.entity.subtype.app.LinkOfAppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.mapper.StatusMapper;
 import cn.shu.wechat.service.IMsgHandlerFace;
@@ -35,7 +34,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -393,7 +391,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
             case "不要问了":
             case "不要问我":
                 if (msg.getFromUserName().equals(Core.getUserName())) {
-                    messages.add(FileMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VOICE.getCode())
+                    messages.add(FileOfAppMessage.builder().msgType(WxReqParamsConstant.WXSendMsgCodeEnum.VOICE.getCode())
                             .filePath("D:/weixin/MSGTYPE_VOICE/dont_ask.mp3")
                             .toUsername(toUserName).build());
                 }
@@ -751,7 +749,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                     case OTHER:
                         break;
                     case LINK:
-                        appMessage = LinkMessage.builder()
+                        appMessage = LinkOfAppMessage.builder()
                                 .content("【" + fromNickName + " " + createTime + " " + "】撤回的收藏消息："
                                         + title + "," + url)
                                 .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
@@ -783,7 +781,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                     case FILE:
                     default: {
                         //目前是文件消息
-                        appMessage = FileMessage.builder()
+                        appMessage = FileOfAppMessage.builder()
                                 .content("【" + fromNickName + " " + createTime + " " + "】撤回的APP消息：")
                                 .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
                                 .toUsername(msg.getFromUserName())
