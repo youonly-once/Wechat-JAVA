@@ -318,10 +318,7 @@ public class MsgCenter {
             msg.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP.getCode());
             msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP;
         }
-        if (msgType == MSGTYPE_APP && WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(msg.getAppMsgType())== WxRespConstant.WXReceiveMsgCodeOfAppEnum.REDBOOK) {
-            msg.setAppMsgType(WxRespConstant.WXReceiveMsgCodeOfAppEnum.LINK.getType());
 
-        }
         //=============群消息处理=============
         //groupMsgFormat(msg);
 

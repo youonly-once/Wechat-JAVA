@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
 
@@ -79,6 +80,9 @@ public class AppMessage extends cn.shu.wechat.entity.Message implements MessageR
         Object thumbUrl = map.get("msg.appmsg.thumburl");
         Object sourceIconUrl = map.get("msg.appmsg.weappinfo.weappiconurl");
         Object sourceName = map.get("msg.appmsg.sourcedisplayname");
+        if (sourceName==null || StringUtils.isEmpty(sourceName.toString())){
+            sourceName = map.get("msg.appinfo.appname");
+        }
         Object height = map.get("msg.appmsg.appattach.cdnthumbheight");
         Object width = map.get("msg.appmsg.appattach.cdnthumbwidth");
 

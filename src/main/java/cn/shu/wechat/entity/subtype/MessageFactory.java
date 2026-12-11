@@ -70,14 +70,13 @@ public class MessageFactory {
             case MSGTYPE_MICROVIDEO,MSGTYPE_VIDEO  -> new VideoMessage();
             case MSGTYPE_EMOTICON    -> new EmoticonMessage();
             case MSGTYPE_APP    -> switch (msgAppType) {
-                 case OTHER -> new LinkOfAppMessage();
                  case LINK -> new LinkOfAppMessage();
                  case PROGRAM -> new ProgramOfAppMessage();
                  case MUSIC -> new MusicOfAppMessage();
-                 case REDBOOK -> new LinkOfAppMessage();
-                case PICTURE -> new PictureOfAppMessage();
+                 case PICTURE -> new PictureOfAppMessage();
                  case TRANSFER -> new TransferOfAppMessage();
                  case FILE ->  new FileOfAppMessage();
+                default -> new LinkOfAppMessage();
             };
             case MSGTYPE_SYS -> new SystemMessage();
             case MSGTYPE_RECALLED -> new RecalledMessage();
