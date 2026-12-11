@@ -1,6 +1,7 @@
 package cn.shu.wechat.utils;
 
 import lombok.extern.log4j.Log4j2;
+import net.coobird.thumbnailator.tasks.io.ImageSink;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -102,6 +103,63 @@ public class IconUtil {
         return scaledImage;
     }
 
+    /**
+     * 从中心裁剪到指定尺寸（不拉伸变形）
+     * <p>
+     * 源图大于目标尺寸时，直接裁掉四周多余部分；
+     * 源图小于目标尺寸时，先等比放大到足以覆盖目标尺寸，再从中心裁剪，避免出现空白。
+     *
+     * @param src    源图
+     * @param width  目标宽
+     * @param height 目标高
+     * @return 尺寸恰为 width × height 的图；参数非法时返回 null
+     */
+    public static BufferedImage cropCenter(Image src, int width, int height) {
+        if (src == null || width <= 0 || height <= 0) {
+            log.error("cropCenter 参数非法, width={}, height={}", width, height);
+            return null;
+        }
+        int srcWidth = src.getWidth(null);
+        int srcHeight = src.getHeight(null);
+        if (srcWidth <= 0 || srcHeight <= 0) {
+            log.error("cropCenter 源图尺寸非法, width={}, height={}", srcWidth, srcHeight);
+            return null;
+        }
+
+        if (srcWidth < width || srcHeight < height) {
+            float scale = Math.max(width / (float) srcWidth, height / (float) srcHeight);
+            int scaledWidth = Math.max(width, Math.round(srcWidth * scale));
+            int scaledHeight = Math.max(height, Math.round(srcHeight * scale));
+            src = getScaledImage(src, scaledWidth, scaledHeight);
+            srcWidth = scaledWidth;
+            srcHeight = scaledHeight;
+        }
+
+        int x = (srcWidth - width) / 2;
+        int y = (srcHeight - height) / 2;
+
+        BufferedImage croppedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = croppedImage.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.drawImage(src, 0, 0, width, height, x, y, x + width, y + height, null);
+        g2.dispose();
+
+        return croppedImage;
+    }
+
+    /**
+     * 从中心裁剪到指定尺寸（ImageIcon 重载）
+     *
+     * @see #cropCenter(Image, int, int)
+     */
+    public static ImageIcon cropCenter(ImageIcon icon, int width, int height) {
+        if (icon == null) {
+            return null;
+        }
+        BufferedImage croppedImage = cropCenter(icon.getImage(), width, height);
+        return croppedImage == null ? null : new ImageIcon(croppedImage);
+    }
+
 
     /**
      * 根据图片尺寸大小调整图片显示的大小
@@ -131,6 +189,21 @@ public class IconUtil {
         int height = image.getHeight();
         return getScaledImage(image, width, height, maxWidth,maxHeight);
     }
+
+    public static ImageIcon cropCenter(String filePath, int width,int height) {
+
+        return cropCenter(new ImageIcon(filePath), width, height);
+    }
+
+    public static BufferedImage cropCenterToImage(String filePath, int width,int height) throws IOException {
+
+        return cropCenter(ImageIO.read(new File(filePath)), width, height);
+    }
+
+    public static boolean cropCenterToPath(String filePath,String destPath, int width,int height) throws IOException {
+        return ImageIO.write(cropCenterToImage(filePath, width, height), destPath.substring(destPath.lastIndexOf(".") + 1), new File(destPath));
+    }
+
 
     /**
      * 获取缩放后的尺寸

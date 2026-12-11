@@ -1,7 +1,7 @@
 package cn.shu.wechat.constant;
 
 public enum DownloadType {
-
+    CROP_ICON("icon剪切","crop"),
     FN("其它资源", "fn"),
     HEAD_IMAGE_BIG("大头像", "head_big"),
     HEAD_IMAGE_SMALL("下载头像资源", "HEAD_IMAGE_SMALL"),

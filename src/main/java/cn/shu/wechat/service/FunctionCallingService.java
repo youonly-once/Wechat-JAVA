@@ -52,7 +52,7 @@ public class FunctionCallingService {
     /**
      * 单次工具调用允许读取的最大消息条数，避免内存与上下文膨胀
      */
-    private static final int MAX_MESSAGE_COUNT = 20;
+    private static final int MAX_MESSAGE_COUNT = 100;
 
     /**
      * 群成员属性：自然语言 -> 数据库字段

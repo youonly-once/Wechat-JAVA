@@ -7,6 +7,7 @@ import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.service.impl.LoginServiceImpl;
 import cn.shu.wechat.swing.frames.MainFrame;
+import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.MediaUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
 import lombok.AccessLevel;
@@ -16,15 +17,13 @@ import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.swing.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.http.HttpResponse;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.*;
 import java.util.function.Consumer;
 
 /**
@@ -219,6 +218,7 @@ public class DownloadTask<R> implements Callable<R> {
             case GetBatchContacts -> buildTaskId(type, groupName);
 
             case FN -> buildTaskId(destPath);
+            case CROP_ICON -> buildTaskId(msg.getSlavePath());
 
             case HEAD_IMAGE_BIG-> buildTaskId(relativeUrl, userName);
             case HEAD_IMAGE_SMALL->{
@@ -252,6 +252,18 @@ public class DownloadTask<R> implements Callable<R> {
 
             // 根据下载类型执行对应的工具方法
             switch (type) {
+                case CROP_ICON:
+                    //消息图片 视频 语音等资源下载
+                    Boolean success = false;
+                    try {
+                        DownloadManager.awaitDownload(msg.getFilePath(), 1000*60*5);
+                        success = IconUtil.cropCenterToPath(msg.getFilePath(),msg.getSlavePath(), maxWidth, maxHeight);
+                    } catch (IOException ex) {
+                        throw new RuntimeException(ex);
+                    }
+                    this.result = (R) success;
+
+                    break;
                 case FN:
                     //消息图片 视频 语音等资源下载
                     if (bodyHandler != null) {

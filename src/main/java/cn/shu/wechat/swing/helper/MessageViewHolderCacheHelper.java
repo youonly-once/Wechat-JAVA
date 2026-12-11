@@ -3,6 +3,7 @@ package cn.shu.wechat.swing.helper;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.AppMessage;
 import cn.shu.wechat.entity.subtype.ImageMessage;
+import cn.shu.wechat.entity.subtype.MapMessage;
 import cn.shu.wechat.entity.subtype.VideoMessage;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageLeftAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageRightAttachmentViewHolder;
@@ -11,6 +12,8 @@ import cn.shu.wechat.swing.adapter.message.app.program.MessageProgramOfAppViewHo
 import cn.shu.wechat.swing.adapter.message.app.program.MessageRightProgramOfAppViewHolder;
 import cn.shu.wechat.swing.adapter.message.image.MessageLeftImageViewHolder;
 import cn.shu.wechat.swing.adapter.message.image.MessageRightImageViewHolder;
+import cn.shu.wechat.swing.adapter.message.map.MessageLeftMapViewHolder;
+import cn.shu.wechat.swing.adapter.message.map.MessageRightMapViewHolder;
 import cn.shu.wechat.swing.adapter.message.system.MessageSystemMessageViewHolder;
 import cn.shu.wechat.swing.adapter.message.text.MessageLeftTextViewHolder;
 import cn.shu.wechat.swing.adapter.message.text.MessageRightTextViewHolder;
@@ -93,7 +96,16 @@ public class MessageViewHolderCacheHelper {
         return new MessageRightVoiceViewHolder();
 
     }
+    public MessageLeftMapViewHolder tryGetLeftMapViewHolder(MapMessage messageItem) {
 
+        return new MessageLeftMapViewHolder(messageItem.isGroup());
+
+    }
+
+    public MessageRightMapViewHolder tryGetRightMapViewHolder(MapMessage messageItem) {
+        return new MessageRightMapViewHolder();
+
+    }
     public MessageLeftProgramOfAppViewHolder tryGetLeftProgramOfAppViewHolder(AppMessage messageItem) {
 
         return new MessageLeftProgramOfAppViewHolder(messageItem.isGroup(),IconUtil.getScaleDimension(messageItem.getImgWidth(),messageItem.getImgHeight()

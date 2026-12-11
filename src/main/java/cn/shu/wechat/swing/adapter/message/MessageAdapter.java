@@ -13,6 +13,7 @@ import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.service.VoiceAsrService;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
+import cn.shu.wechat.swing.adapter.ViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.MessageAppViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageLeftAttachmentViewHolder;
@@ -28,6 +29,9 @@ import cn.shu.wechat.swing.adapter.message.app.program.MessageProgramOfAppViewHo
 import cn.shu.wechat.swing.adapter.message.app.program.MessageRightProgramOfAppViewHolder;
 import cn.shu.wechat.swing.adapter.message.image.MessageLeftImageViewHolder;
 import cn.shu.wechat.swing.adapter.message.image.MessageRightImageViewHolder;
+import cn.shu.wechat.swing.adapter.message.map.MessageLeftMapViewHolder;
+import cn.shu.wechat.swing.adapter.message.map.MessageMapViewHolder;
+import cn.shu.wechat.swing.adapter.message.map.MessageRightMapViewHolder;
 import cn.shu.wechat.swing.adapter.message.system.MessageSystemMessageViewHolder;
 import cn.shu.wechat.swing.adapter.message.text.MessageLeftTextViewHolder;
 import cn.shu.wechat.swing.adapter.message.text.MessageRightTextViewHolder;
@@ -76,6 +80,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /**
  * Created by 舒新胜 on 17-6-2.
@@ -130,10 +135,10 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             case MSGTYPE_MAP:{
                 if (isSelf){
 
-                    return messageViewHolderCacheHelper.tryGetRightProgramOfAppViewHolder((AppMessage) messageItem);
+                    return messageViewHolderCacheHelper.tryGetRightMapViewHolder((MapMessage) messageItem);
                 }else {
 
-                    return messageViewHolderCacheHelper.tryGetLeftProgramOfAppViewHolder((AppMessage) messageItem);
+                    return messageViewHolderCacheHelper.tryGetLeftMapViewHolder((MapMessage) messageItem);
                 }
             }
             case MSGTYPE_VERIFYMSG:
@@ -281,11 +286,11 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             case MessageLeftLinkOfAppViewHolder messageLeftLinkOfAppViewHolder when item instanceof LinkMessage linkMessage ->
                     processLeftLinkMessage(messageLeftLinkOfAppViewHolder, linkMessage);
 
-            case MessageRightProgramOfAppViewHolder messageRightProgramOfAppViewHolder when item instanceof MapMessage programMessage ->
-                    processRightMapMessage(messageRightProgramOfAppViewHolder, programMessage);
+            case MessageRightMapViewHolder mapViewHolder when item instanceof MapMessage programMessage ->
+                    processRightMapMessage(mapViewHolder, programMessage);
 
-            case MessageLeftProgramOfAppViewHolder messageLeftProgramOfAppViewHolder when item instanceof MapMessage programMessage ->
-                    processLeftMapMessage(messageLeftProgramOfAppViewHolder, programMessage);
+            case MessageLeftMapViewHolder mapViewHolder when item instanceof MapMessage programMessage ->
+                    processLeftMapMessage(mapViewHolder, programMessage);
 
 
             case MessageRightProgramOfAppViewHolder messageRightProgramOfAppViewHolder when item instanceof AppMessage programMessage ->
@@ -304,58 +309,24 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         //System.out.println((System.currentTimeMillis() - l)+"  "+item.getMsgType());
     }
 
-    private void processLeftMapMessage(MessageLeftProgramOfAppViewHolder viewHolder, AppMessage item) {
+    private void processLeftMapMessage(MessageMapViewHolder viewHolder, MapMessage item) {
         viewHolder.sender.setText(item.getPlainName());
         processMapMessage(viewHolder, item);
     }
 
-    private void processRightMapMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
+    private void processRightMapMessage(MessageMapViewHolder viewHolder, MapMessage item) {
 
         processMapMessage(viewHolder, item);
     }
 
-    private void processMapMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
+    private void processMapMessage(MessageMapViewHolder viewHolder, MapMessage item) {
         viewHolder.title.setText(item.getTitle());
         viewHolder.imageLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+        viewHolder.desc.setText(item.getDesc());
 
-        if (StringUtils.isNotEmpty(item.getFilePath())) {
-            DownloadManager.completableFuture(item.getFilePath())
-                    .thenAccept((result) -> {
-                        ImageIcon imageIcon = new ImageIcon(item.getFilePath());
-                        IconUtil.preferredImageSize(imageIcon,
-                                MessageProgramOfAppViewHolder.maxWidth,
-                                MessageProgramOfAppViewHolder.maxHeight);
-                        SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(imageIcon));
-                    }).exceptionally((ex) -> {
-                        if (StringUtils.isNotEmpty(item.getThumbUrl())) {
-                            AddMsgList addMsgList = new AddMsgList();
-                            addMsgList.setContent(item.getThumbUrl());
-                            addMsgList.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP.getCode());
-
-                            DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(addMsgList, null);
-                            downloadTask.setType(DownloadType.FN);
-                            downloadTask.setDestPath(item.getFilePath());
-                            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-                                DownloadManager.submitAwait(downloadTask);
-                                File file = new File(item.getFilePath());
-                                if (file.exists()) {
-                                    ImageIcon imageIcon = new ImageIcon(file.getAbsolutePath());
-                                    IconUtil.preferredImageSize(imageIcon,
-                                            MessageProgramOfAppViewHolder.maxWidth,
-                                            MessageProgramOfAppViewHolder.maxHeight);
-                                    SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(imageIcon));
-                                }
-                            });
-
-                        }
-                        return null;
-                    });
+        loadMessageImage(item,viewHolder);
 
 
-            //TODO FALLBACK
-
-
-        }
 
         if (StringUtils.isNotEmpty(item.getUrl())) {
             //点击打开链接
@@ -373,16 +344,130 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                     }
                 }
             };
+            viewHolder.imageLabel.addMouseListener(messageMouseListener);
             viewHolder.messageBubble.addMouseListener(messageMouseListener);
             viewHolder.title.addMouseListener(messageMouseListener);
-            viewHolder.sourceName.addMouseListener(messageMouseListener);
-            viewHolder.contentPanel.addMouseListener(messageMouseListener);
-            viewHolder.sourceIcon.addMouseListener(messageMouseListener);
         }
         // 绑定右键菜单
         attachPopupMenu(viewHolder, item);
 
     }
+
+    /**
+     * 消息图片加载入口：
+     * 1. 优先加载缩略图 slavePath
+     * 2. 缩略图失败，加载全图 filePath
+     * 3. 全图失败，用 thumbUrl 下载缩略图到 slavePath 再显示
+     */
+    private void loadMessageImage(MapMessage item, MessageMapViewHolder viewHolder) {
+        String slavePath = item.getSlavePath(); // 缩略图本地路径
+        String filePath = item.getFilePath();   // 全图本地路径
+
+        // 1. 优先缩略图
+        if (StringUtils.isNotEmpty(slavePath)) {
+            DownloadManager.completableFuture(slavePath)
+                    .thenAccept(response -> {
+                        try {
+                            File thumb = new File(slavePath);
+                            if (!thumb.isFile() || thumb.length() == 0) {
+                                throw new IllegalStateException("缩略图文件不可读: " + slavePath);
+                            }
+                            // 缩略图保持原样显示；如果要统一尺寸，可改成 IconUtil.cropCenter(...)
+                            ImageIcon icon = new ImageIcon(slavePath);
+                            SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(icon));
+                        } catch (Exception e) {
+                            throw new CompletionException(e);
+                        }
+                    })
+                    .exceptionally(ex -> {
+                        log.warn("缩略图加载失败，回退全图: {}", filePath, ex);
+                        loadFullImage(item, viewHolder);
+                        return null;
+                    });
+            return;
+        }
+
+        // 2. 没有缩略图，直接走全图
+        loadFullImage(item, viewHolder);
+    }
+
+    /**
+     * 加载全图 filePath，失败则回退下载缩略图。
+     */
+    private void loadFullImage(MapMessage item, MessageMapViewHolder viewHolder) {
+        String filePath = item.getFilePath();
+        if (StringUtils.isEmpty(filePath)) {
+            downloadThumbImage(item, viewHolder);
+            return;
+        }
+
+        DownloadManager.completableFuture(filePath)
+                .thenAccept(response -> {
+                    try {
+                        File full = new File(filePath);
+                        if (!full.isFile() || full.length() == 0) {
+                            throw new IllegalStateException("全图文件不可读: " + filePath);
+                        }
+                        ImageIcon icon = IconUtil.cropCenter(
+                                filePath,
+                                MessageProgramOfAppViewHolder.maxWidth,
+                                MessageProgramOfAppViewHolder.maxHeight);
+                        SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(icon));
+                    } catch (Exception e) {
+                        throw new CompletionException(e);
+                    }
+                })
+                .exceptionally(ex -> {
+                    log.warn("全图加载失败，回退下载缩略图: {}", filePath, ex);
+                    downloadThumbImage(item, viewHolder);
+                    return null;
+                });
+    }
+
+    /**
+     * 最终兜底：用 thumbUrl 下载缩略图到 slavePath，再显示。
+     * 注意：必须写到缩略图路径，不能写 filePath，否则会污染全图缓存。
+     */
+    private void downloadThumbImage(MapMessage item, MessageMapViewHolder viewHolder) {
+        String thumbUrl = item.getThumbUrl();
+        String slavePath = item.getSlavePath();
+
+        if (StringUtils.isEmpty(thumbUrl) || StringUtils.isEmpty(item.getFilePath())) {
+            log.warn("缩略图 fallback 跳过，thumbUrl 或 slavePath 为空, thumbUrl={}, slavePath={}",
+                    thumbUrl, slavePath);
+            return;
+        }
+
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            try {
+                AddMsgList addMsgList = new AddMsgList();
+                addMsgList.setContent(thumbUrl);
+                addMsgList.setMsgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP.getCode());
+
+                DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(addMsgList, null);
+                downloadTask.setType(DownloadType.FN);
+                // 关键：缩略图写到缩略图路径
+                downloadTask.setDestPath(item.getFilePath());
+                DownloadManager.submitAwait(downloadTask);
+
+                File thumb = new File(item.getFilePath());
+                if (thumb.isFile() && thumb.length() > 0 ) {
+                    if (StringUtils.isNotEmpty(slavePath)){
+                        IconUtil.cropCenterToPath(item.getFilePath(),slavePath,MessageMapViewHolder.maxWidth,MessageMapViewHolder.maxHeight);
+                        ImageIcon icon = new ImageIcon(slavePath);
+                        SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(icon));
+                    }else{
+                        ImageIcon icon = new ImageIcon(item.getFilePath());
+                        SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(icon));
+                    }
+                }
+            } catch (Exception e) {
+                log.error("缩略图下载失败: {}", thumbUrl, e);
+            }
+        });
+    }
+
+
     private void processLeftProgramOfAppMessage(MessageLeftProgramOfAppViewHolder viewHolder, AppMessage item) {
         viewHolder.sender.setText(item.getPlainName());
         processProgramOfAppMessage(viewHolder,item);
@@ -411,16 +496,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         viewHolder.imageLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
         String taskIdSlave = DownloadTask.buildTaskId(DownloadType.ImgByteByMsgID, item.getMsgId(), WXMsgUrl.SLAVE_TYPE);
         String taskIdBig = DownloadTask.buildTaskId(DownloadType.ImgByteByMsgID, item.getMsgId(), WXMsgUrl.BIG_TYPE);
-        if (StringUtils.isNotEmpty(item.getThumbUrl())) {
-            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-                try {
-                    ImageIcon imageIcon = new ImageIcon(URI.create((item.getThumbUrl())).toURL());
-                    SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(imageIcon));
-                } catch (MalformedURLException e) {
-                    throw new RuntimeException(e);
-                }
-            });
-        } else if (DownloadManager.containsTask(taskIdSlave)) {
+        if (DownloadManager.containsTask(taskIdSlave)) {
 
             DownloadManager.<byte[]>completableFuture(taskIdSlave).thenCompose(res -> {
                 if (res == null && DownloadManager.containsTask(taskIdBig)) {
@@ -442,9 +518,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             }).thenAccept(bytes->{
                 SwingUtilities.invokeLater(()->process(item, viewHolder, bytes));
             });
-        } else {
-
-            if (StringUtils.isNotEmpty(item.getFilePath())
+        } else if (StringUtils.isNotEmpty(item.getFilePath())
                     && Files.exists(Path.of(item.getFilePath()))) {
                 DownloadManager.completableFuture(item.getFilePath())
                         .handle((result, ex) -> {
@@ -456,7 +530,16 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                             return null; // handle 必须返回值
                         });
 
-            } else {
+            } else if (StringUtils.isNotEmpty(item.getThumbUrl())) {
+                ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+                    try {
+                        ImageIcon imageIcon = new ImageIcon(URI.create((item.getThumbUrl())).toURL());
+                        SwingUtilities.invokeLater(() -> viewHolder.imageLabel.setIcon(imageIcon));
+                    } catch (MalformedURLException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+        }  else {
 
                 DownloadTask<byte[]> downloadTask = new DownloadTask<>();
                 downloadTask.setMsgId(item.getMsgId());
@@ -474,8 +557,10 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 }).thenAccept(bytes->{
                     SwingUtilities.invokeLater(()->process(item, viewHolder, bytes));
                 });
-            }
+
         }
+
+
 
         if (StringUtils.isNotEmpty(item.getUrl())) {
             //点击打开链接
