@@ -65,6 +65,7 @@ public class MessageFactory {
             case MSGTYPE_TEXT     -> new TextMessage();
             case MSGTYPE_IMAGE     -> new ImageMessage();
             case MSGTYPE_VOICE    -> new VoiceMessage();
+            case MSGTYPE_VERIFYMSG -> new ContactsCardMessage();
             case MSGTYPE_SHARECARD    -> new ContactsCardMessage();
             case MSGTYPE_MAP -> new MapMessage();
             case MSGTYPE_MICROVIDEO,MSGTYPE_VIDEO  -> new VideoMessage();

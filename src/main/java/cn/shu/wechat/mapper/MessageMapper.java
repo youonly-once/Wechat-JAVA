@@ -34,6 +34,17 @@ public interface MessageMapper extends BaseMapper<Message> {
 
     Message selectLastMessage(String roomId);
 
+    /**
+     * 按微信消息ID查询消息
+     * <p>
+     * Message 是抽象单表继承根类，不能用 MyBatis-Plus 的 selectList（按实体类反射实例化），
+     * 必须走 XML 中带 discriminator 的 BaseResultMap 分发到具体子类。
+     *
+     * @param msgId 微信消息ID
+     * @return 消息列表
+     */
+    List<Message> selectByMsgId(String msgId);
+
     List<Message> selectByPage(@Param("start") int start
             , @Param("end") int end
             , @Param("userName") String userName

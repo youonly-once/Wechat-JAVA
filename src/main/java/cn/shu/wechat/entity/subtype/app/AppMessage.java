@@ -5,7 +5,9 @@ import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.MessageResourceListener;
 import cn.shu.wechat.utils.XmlStreamUtil;
 import com.baomidou.mybatisplus.annotation.TableField;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -55,7 +57,7 @@ public class AppMessage extends cn.shu.wechat.entity.Message implements MessageR
     private Integer imgWidth;
 
     private String filePath;
-    private Long FileSize;
+    private Long fileSize;
     private  String fileName;
 
 

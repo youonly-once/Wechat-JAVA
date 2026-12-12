@@ -3,7 +3,6 @@ package cn.shu.wechat.swing.adapter.message.app;
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.message.RCAttachmentMessageBubble;
-import cn.shu.wechat.swing.components.message.TagPanel;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -27,7 +26,7 @@ public abstract class MessageAppViewHolder extends BaseMessageViewHolder {
     /**
      * 消息内容面板 由APP消息各类子类型实现
      */
-    public final TagPanel contentPanel = new TagPanel(new BorderLayout());
+    public final JPanel contentPanel = new JPanel(new BorderLayout());
 
     public RCAttachmentMessageBubble messageBubble;
     /**

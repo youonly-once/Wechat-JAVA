@@ -26,9 +26,6 @@ public abstract class BaseAdapter<T extends ViewHolder> {
         return 0;
     }
 
-    public boolean isGroup(int position) {
-        return false;
-    }
 
     public abstract void onBindViewHolder(T viewHolder, int position);
 

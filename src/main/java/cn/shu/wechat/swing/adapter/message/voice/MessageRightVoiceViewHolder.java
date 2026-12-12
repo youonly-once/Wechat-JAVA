@@ -16,7 +16,6 @@ public class MessageRightVoiceViewHolder extends MessageVoiceViewHolder {
         super();
         initComponents();
         initView();
-        setListeners();
     }
 
     protected void initComponents() {

@@ -43,7 +43,6 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
     public static final int VIEW_TYPE_CONTACTS_ROOM = 0;
     public static final int VIEW_TYPE_MESSAGE = 1;
     public static final int VIEW_TYPE_FILE = 2;
-    private final AttachmentIconHelper attachmentIconHelper = new AttachmentIconHelper();
 
     private final List<WeakReference<SearchResultFileItemViewHolder>> fileItemViewHolders = new ArrayList<>();
     @Setter
@@ -147,7 +146,7 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
     private void processFileResult(SearchResultItemViewHolder viewHolder, SearchResultItem item) {
         SearchResultFileItemViewHolder holder = (SearchResultFileItemViewHolder) viewHolder;
 
-        ImageIcon attachmentTypeIcon = attachmentIconHelper.getImageIcon(item.getName(), 40, 40);
+        ImageIcon attachmentTypeIcon = AttachmentIconHelper.getImageIcon(item.getName(), 40, 40);
         holder.avatar.setIcon(attachmentTypeIcon);
         holder.name.setKeyWord(keyWord);
         holder.dateTime.setText(item.getDateTime().format(DateTimeFormatter.ofPattern(DateUtils.YYYY_MM_DD_HH_MM_SS)));

@@ -9,7 +9,6 @@ import cn.shu.wechat.utils.IconUtil;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseListener;
 
 /**
  * Created by 舒新胜 on 17-6-2.
@@ -18,14 +17,7 @@ public class MessageRightTextViewHolder extends BaseMessageViewHolder {
 
     public SizeAutoAdjustTextArea text= new SizeAutoAdjustTextArea( (int) (MainFrame.getContext().currentWindowWidth * 0.5));
 
-    public RCRightGreenMessageBubble messageBubble = new RCRightGreenMessageBubble(new Insets(2, 2, 5, 8)){
-        @Override
-        public void addMouseListener(MouseListener l) {
-            super.addMouseListener(l);
-            text.addMouseListener(l);
-
-        }
-    };
+    public RCRightGreenMessageBubble messageBubble = new RCRightGreenMessageBubble(new Insets(2, 2, 5, 8));
 
     // 重发按钮
     public JLabel resend = new JLabel();

@@ -20,14 +20,6 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 public class ProgramOfAppMessage extends AppMessage implements MessageResourceListener {
 
-    @TableField("file_path")
-    private String filePath;
-
-    @TableField("file_name")
-    private String fileName;
-
-    @TableField("file_size")
-    private Long fileSize;
 
     @TableField("plain_name")
     private String plainName;

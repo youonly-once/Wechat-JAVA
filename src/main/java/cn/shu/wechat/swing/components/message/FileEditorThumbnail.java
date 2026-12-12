@@ -19,7 +19,6 @@ public class FileEditorThumbnail extends JPanel {
     private JLabel text;
 
     private String path;
-    private AttachmentIconHelper attachmentIconHelper = new AttachmentIconHelper();
 
     public FileEditorThumbnail(String path) {
         this.path = path;
@@ -37,7 +36,7 @@ public class FileEditorThumbnail extends JPanel {
 
         icon = new JLabel();
         icon.setHorizontalAlignment(SwingConstants.CENTER);
-        ImageIcon imageIcon = attachmentIconHelper.getImageIcon(path, 35, 35);
+        ImageIcon imageIcon = AttachmentIconHelper.getImageIcon(path, 35, 35);
         icon.setIcon(imageIcon);
 
 

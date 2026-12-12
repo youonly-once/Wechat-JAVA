@@ -10,7 +10,9 @@ import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.SelectUserData;
-import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.ImageMessage;
+import cn.shu.wechat.entity.subtype.TextMessage;
+import cn.shu.wechat.entity.subtype.VideoMessage;
 import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
@@ -18,6 +20,7 @@ import cn.shu.wechat.swing.adapter.message.MessageAdapter;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageRightAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.image.MessageRightImageViewHolder;
 import cn.shu.wechat.swing.adapter.message.video.MessageRightVideoViewHolder;
+import cn.shu.wechat.swing.adapter.message.video.MessageVideoViewHolder;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.RCBorder;
@@ -46,9 +49,9 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.time.LocalDateTime;
+import java.util.*;
 import java.util.List;
 import java.util.Queue;
-import java.util.*;
 
 /**
  * 右侧聊天面板
@@ -56,7 +59,7 @@ import java.util.*;
  * Created by 舒新胜 on 17-5-30.
  */
 @Log4j2
-public class ChatMessagePanel extends ParentAvailablePanel {
+public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgListener {
     /**
      * 消息面板
      */
@@ -141,8 +144,8 @@ public class ChatMessagePanel extends ParentAvailablePanel {
 
         chatMessageViewerPanel.setBorder(new RCBorder(RCBorder.BOTTOM, Colors.LIGHT_GRAY));
 
-        adapter = new MessageAdapter(this,messageItems, chatMessageViewerPanel.getMessageListView());
-
+        adapter = new MessageAdapter(messageItems);
+        adapter.setSendMsgListener(this);
 
         chatMessageViewerPanel.getMessageListView().setAdapter(adapter);
 
@@ -455,6 +458,7 @@ public class ChatMessagePanel extends ParentAvailablePanel {
      *
      * @param content 消息内容
      */
+    @Override
     public void sendTextMessage(String content)  {
         //更新房间列表
         RoomsPanel.getContext().updateRoomItem(roomId, 0, content+"[发送中...]",LocalDateTime.now(),ContactsTools.isMute(roomId),false);
@@ -513,6 +517,7 @@ public class ChatMessagePanel extends ParentAvailablePanel {
      *
      * @param imageIcon 表情
      */
+    @Override
     public void sendEmojiMessage(ImageIcon imageIcon)  {
         //更新房间列表
         RoomsPanel.getContext().updateRoomItem(roomId, 0, "[表情][发送中...]",LocalDateTime.now(),ContactsTools.isMute(roomId),false);
@@ -616,6 +621,7 @@ public class ChatMessagePanel extends ParentAvailablePanel {
      *
      * @param uploadFilename
      */
+    @Override
     public void sendFileMessage(String uploadFilename) {
         String msgId = MessageTools.randomMessageId();
         File file = new File(uploadFilename);
@@ -656,8 +662,8 @@ public class ChatMessagePanel extends ParentAvailablePanel {
                 break;
             case MSGTYPE_VIDEO:
                 MediaUtil.VideoInfo videoBaseInfo = MediaUtil.getVideoInfoSlow(file);
-                int maxHeight = MessageRightVideoViewHolder.maxHeight;
-                int maxWidth = MessageRightVideoViewHolder.maxWidth;
+                int maxHeight = MessageVideoViewHolder.maxHeight;
+                int maxWidth = MessageVideoViewHolder.maxWidth;
                 Dimension scaleDimen = IconUtil.getScaleDimension(videoBaseInfo.width(), videoBaseInfo.height(), maxWidth,maxHeight);
                 String picPath = WechatConfiguration.getInstance().getBasePath() + "/slave_path/" + msgId + ".pic.png";
                 message = VideoMessage.builder()

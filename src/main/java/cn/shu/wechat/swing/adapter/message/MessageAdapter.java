@@ -3,7 +3,6 @@ package cn.shu.wechat.swing.adapter.message;
 import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.constant.DownloadType;
-import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
@@ -13,11 +12,10 @@ import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
 import cn.shu.wechat.entity.subtype.app.LinkOfAppMessage;
-import cn.shu.wechat.entity.subtype.app.MusicOfAppMessage;
+import cn.shu.wechat.entity.subtype.app.ProgramOfAppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.service.VoiceAsrService;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
-import cn.shu.wechat.swing.adapter.message.app.MessageAppViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageLeftAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageRightAttachmentViewHolder;
@@ -44,35 +42,30 @@ import cn.shu.wechat.swing.adapter.message.video.MessageVideoViewHolder;
 import cn.shu.wechat.swing.adapter.message.voice.MessageLeftVoiceViewHolder;
 import cn.shu.wechat.swing.adapter.message.voice.MessageRightVoiceViewHolder;
 import cn.shu.wechat.swing.adapter.message.voice.MessageVoiceViewHolder;
-import cn.shu.wechat.swing.components.RCListView;
 import cn.shu.wechat.swing.components.UserInfoPopup;
-import cn.shu.wechat.swing.components.message.MessageImageLabel;
 import cn.shu.wechat.swing.components.message.MessagePopupMenu;
-import cn.shu.wechat.swing.components.message.RCMessageBubble;
+import cn.shu.wechat.swing.components.message.RCAttachmentMessageBubble;
 import cn.shu.wechat.swing.frames.ImageViewerFrame;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.helper.AttachmentIconHelper;
 import cn.shu.wechat.swing.helper.MessageViewHolderCacheHelper;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
-import cn.shu.wechat.swing.media.Mp3Player;
-import cn.shu.wechat.swing.media.VoicePlaybackListenerImpl;
-import cn.shu.wechat.swing.panels.chat.ChatMessagePanel;
+import cn.shu.wechat.swing.panels.chat.SendMsgListener;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.*;
-import javazoom.jl.decoder.JavaLayerException;
+import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
-import org.springframework.beans.BeanUtils;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -85,6 +78,7 @@ import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.Consumer;
 
 /**
  * Created by 舒新胜 on 17-6-2.
@@ -92,28 +86,56 @@ import java.util.concurrent.CompletionException;
 @Log4j2
 public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     private final List<Message> messageItems;
-    private final RCListView<BaseMessageViewHolder, MessageAdapter> listView;
-    private final AttachmentIconHelper attachmentIconHelper = new AttachmentIconHelper();
-    private final Mp3Player player = new Mp3Player();
-
     private final MessagePopupMenu popupMenu = new MessagePopupMenu();
-    private final ChatMessagePanel parent;
 
+    @Setter
+    private SendMsgListener sendMsgListener;
     private final MessageViewHolderCacheHelper messageViewHolderCacheHelper = MessageViewHolderCacheHelper.getMessageViewHolderCacheHelper();
 
-    public MessageAdapter(ChatMessagePanel parent, List<Message> messageItems, RCListView<BaseMessageViewHolder, MessageAdapter> listView) {
+    /**
+     * 构造消息列表适配器
+     *
+     * @param messageItems 消息列表数据源，ViewHolder 按该列表下标创建与绑定
+     */
+    public MessageAdapter(List<Message> messageItems) {
         this.messageItems = messageItems;
-        this.listView = listView;
-        this.parent = parent;
-        // 右键菜单“转文字”处理
-        this.popupMenu.setAsrHandler(this::handleAsrMenuAction);
     }
 
+    /**
+     * 返回时间格式化后的表示
+     *
+     * @param totalSeconds 秒
+     * @return 格式化后的时长，形如 mm:ss，超过一小时则为 h:mm:ss
+     */
+    public static String getSecString(long totalSeconds) {
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+
+        if (hours > 0) {
+            return String.format("%d:%02d:%02d", hours, minutes, seconds);
+        } else {
+            return String.format("%d:%02d", minutes, seconds);
+        }
+    }
+
+    /**
+     * 获取指定位置消息的一级视图类型，即微信消息类型码
+     *
+     * @param position 消息在列表中的下标
+     * @return 消息类型码
+     */
     @Override
     public int getItemViewType(int position) {
         return messageItems.get(position).getMsgType();
     }
 
+    /**
+     * 获取指定位置消息的二级视图类型：APP 消息返回 appMsgType，其余类型返回 0
+     *
+     * @param position 消息在列表中的下标
+     * @return APP 消息的 appMsgType，非 APP 消息返回 0
+     */
     @Override
     public int getItemSubViewType(int position) {
         Message message = messageItems.get(position);
@@ -124,204 +146,179 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         }
     }
 
-    @Override
-    public boolean isGroup(int position) {
-        return messageItems.get(position).getFromUsername().startsWith("@@");
-    }
-
+    /**
+     * 创建（或从缓存复用）指定位置消息对应的 ViewHolder。
+     * 通过模式匹配 switch 按消息具体类型 + 是否自己发送（isSelf）选择左右布局的 ViewHolder，
+     * 未匹配到的未知类型沿用默认分支，按文本消息展示。
+     *
+     * @param viewType    一级视图类型，即消息类型码
+     * @param subViewType 二级视图类型，即 APP 消息的 appMsgType
+     * @param position    消息在列表中的下标
+     * @return 与消息类型及左右布局相匹配的 ViewHolder
+     */
     @Override
     public BaseMessageViewHolder onCreateViewHolder(int viewType,int subViewType, int position) {
         Message messageItem = messageItems.get(position);
         boolean isSelf = Core.getUserName().equals(messageItem.getFromUsername());
         boolean isGroup = ContactsTools.isRoomContact(messageItem.getFromUsername());
         messageItem.setGroup(isGroup);
-        switch (WxRespConstant.WXReceiveMsgCodeEnum.getByCode(viewType)) {
-            case MSGTYPE_MAP:{
-                if (isSelf){
 
-                    return messageViewHolderCacheHelper.tryGetRightMapViewHolder((MapMessage) messageItem);
-                }else {
+        return switch (messageItem) {
+            // 地图
+            case MapMessage message when isSelf -> messageViewHolderCacheHelper.tryGetRightMapViewHolder(message);
+            case MapMessage message when !isSelf -> messageViewHolderCacheHelper.tryGetLeftMapViewHolder(message);
 
-                    return messageViewHolderCacheHelper.tryGetLeftMapViewHolder((MapMessage) messageItem);
-                }
-            }
-            case MSGTYPE_VERIFYMSG:
-            case MSGTYPE_SHARECARD:{
-                if (isSelf) {
-                    return new MessageRightContactsCardOfAppViewHolder();
-                } else {
-                    return new MessageLeftContactsCardOfAppViewHolder(messageItem.isGroup());
-                }
-            }
+            // 名片分享、好友申请
+            case ContactsCardMessage message when isSelf -> new MessageRightContactsCardOfAppViewHolder();
+            case ContactsCardMessage message when !isSelf ->
+                    new MessageLeftContactsCardOfAppViewHolder(message.isGroup());
 
-            case MSGTYPE_RECALLED:
-            case MSGTYPE_SYS:
-            case MSGTYPE_STATUSNOTIFY: {
+            // 系统消息、撤回消息
+            case RecalledMessage ignored1 -> messageViewHolderCacheHelper.tryGetSystemMessageViewHolder();
+            case SystemMessage ignored1 -> messageViewHolderCacheHelper.tryGetSystemMessageViewHolder();
 
-                return messageViewHolderCacheHelper.tryGetSystemMessageViewHolder();
-            }
-            default:
-            case MSGTYPE_TEXT: {
-                if (isSelf) {
-                    return messageViewHolderCacheHelper.tryGetRightTextViewHolder();
-                } else {
+            // 文本
+            case TextMessage message when isSelf -> messageViewHolderCacheHelper.tryGetRightTextViewHolder();
+            case TextMessage message when !isSelf -> messageViewHolderCacheHelper.tryGetLeftTextViewHolder(message);
 
-                    return messageViewHolderCacheHelper.tryGetLeftTextViewHolder(messageItem);
-                }
-            }
-            case MSGTYPE_IMAGE:
-            case MSGTYPE_EMOTICON: {
-                if (isSelf) {
-                    return messageViewHolderCacheHelper.tryGetRightImageViewHolder((ImageMessage) messageItem);
-                } else {
+            // 图片、表情（EmoticonMessage 继承 ImageMessage）
+            case ImageMessage message when isSelf -> messageViewHolderCacheHelper.tryGetRightImageViewHolder(message);
+            case ImageMessage message when !isSelf -> messageViewHolderCacheHelper.tryGetLeftImageViewHolder(message);
 
-                    return messageViewHolderCacheHelper.tryGetLeftImageViewHolder((ImageMessage)messageItem);
-                }
-            }
-            case MSGTYPE_VIDEO:{
-                if (isSelf) {
+            // 视频、小视频
+            case VideoMessage message when isSelf -> messageViewHolderCacheHelper.tryGetRightVideoViewHolder(message);
+            case VideoMessage message when !isSelf -> messageViewHolderCacheHelper.tryGetLeftVideoViewHolder(message);
 
-                    return messageViewHolderCacheHelper.tryGetRightVideoViewHolder((VideoMessage) messageItem);
-                } else {
+            // 语音
+            case VoiceMessage message when isSelf -> messageViewHolderCacheHelper.tryGetRightVoiceViewHolder();
+            case VoiceMessage message when !isSelf -> messageViewHolderCacheHelper.tryGetLeftVoiceViewHolder(message);
 
-                    return messageViewHolderCacheHelper.tryGetLeftVideoViewHolder((VideoMessage)messageItem);
-                }
-            }
-            case MSGTYPE_APP:{
-               switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(subViewType)){
-                   case FILE:{
-                       if (isSelf){
+            // APP 消息-文件
+            case FileOfAppMessage message when isSelf -> messageViewHolderCacheHelper.tryGetRightAttachmentViewHolder();
+            case FileOfAppMessage message when !isSelf ->
+                    messageViewHolderCacheHelper.tryGetLeftAttachmentViewHolder(message);
 
-                           return messageViewHolderCacheHelper.tryGetRightAttachmentViewHolder();
-                       }else {
+            // APP 消息-链接、音乐、转账（MusicOfAppMessage、TransferOfAppMessage 继承 LinkOfAppMessage）
+            case LinkOfAppMessage message when isSelf -> new MessageRightLinkOfAppViewHolder();
+            case LinkOfAppMessage message when !isSelf -> new MessageLeftLinkOfAppViewHolder(message.isGroup());
 
-                           return messageViewHolderCacheHelper.tryGetLeftAttachmentViewHolder(messageItem);
-                       }
-                   }
+            // APP 消息-小程序、图片等其余类型
+            case AppMessage message when isSelf ->
+                    messageViewHolderCacheHelper.tryGetRightProgramOfAppViewHolder(message);
+            case AppMessage message when !isSelf ->
+                    messageViewHolderCacheHelper.tryGetLeftProgramOfAppViewHolder(message);
 
-                   case MUSIC:
-                   case LINK:{
-                       if (isSelf){
-                           return new MessageRightLinkOfAppViewHolder();
-
-                       }else {
-                           return new MessageLeftLinkOfAppViewHolder(messageItem.isGroup());
-                       }
-                   }
-                   default:
-                   case PICTURE:
-                   case PROGRAM:{
-                      if (isSelf){
-
-                          return messageViewHolderCacheHelper.tryGetRightProgramOfAppViewHolder((AppMessage) messageItem);
-                       }else {
-
-                          return messageViewHolderCacheHelper.tryGetLeftProgramOfAppViewHolder((AppMessage) messageItem);
-                       }
-                   }
-
-               }
-            }
-
-            case MSGTYPE_VOICE: {
-                if (isSelf) {
-
-                    return messageViewHolderCacheHelper.tryGetRightVoiceViewHolder();
-                } else {
-
-                    return messageViewHolderCacheHelper.tryGetLeftVoiceViewHolder(messageItem);
-                }
-            }
-
-        }
+            // 其余未知类型沿用原默认分支：按文本消息展示
+            default -> isSelf
+                    ? messageViewHolderCacheHelper.tryGetRightTextViewHolder()
+                    : messageViewHolderCacheHelper.tryGetLeftTextViewHolder(messageItem);
+        };
     }
 
+    /**
+     * 把指定位置的消息数据绑定到 ViewHolder 上。
+     * 先统一处理时间与发送者头像，再按 ViewHolder 类型 switch 分发到各消息类型的绑定方法。
+     *
+     * @param viewHolder 待绑定的 ViewHolder
+     * @param position   消息在列表中的下标
+     */
     @Override
     public void onBindViewHolder(BaseMessageViewHolder viewHolder, int position) {
-        // long l = System.currentTimeMillis();
         final Message item = messageItems.get(position);
         Message preItem = position == 0 ? null : messageItems.get(position - 1);
 
-       processTimeAndAvatar(item, preItem, viewHolder);
-        if (item.isRevoke()){
-            viewHolder.revoke.setVisible(true);
-        }
+        processTimeAndAvatar(item, preItem, viewHolder);
+        viewHolder.revoke.setVisible(item.isRevoke());
 
+        // 分支顺序与 onCreateViewHolder 的类型分发保持一致，便于对照
         switch (viewHolder) {
+            // 系统消息、撤回消息
             case MessageSystemMessageViewHolder messageSystemMessageViewHolder
                     when item instanceof SystemMessage systemMessage ->
                     processSystemMessage(messageSystemMessageViewHolder, systemMessage);
 
+            // 名片分享、好友申请（左右差异由 processContactsCardMessage 内部按 ViewHolder 类型分发）
+            case MessageContactsCardOfAppViewHolder messageContactsCardOfAppViewHolder
+                    when item instanceof ContactsCardMessage contactsCardMessage ->
+                    processContactsCardMessage(messageContactsCardOfAppViewHolder, contactsCardMessage);
+
+            // 地图（左右差异由 processMapMessage 内部按 ViewHolder 类型分发）
+            case MessageMapViewHolder messageMapViewHolder when item instanceof MapMessage mapMessage ->
+                    processMapMessage(messageMapViewHolder, mapMessage);
+
+            // 文本
             case MessageRightTextViewHolder messageRightTextViewHolder when item instanceof TextMessage textMessage ->
                     processRightTextMessage(messageRightTextViewHolder, textMessage);
-
             case MessageLeftTextViewHolder messageLeftTextViewHolder when item instanceof TextMessage textMessage ->
                     processLeftTextMessage(messageLeftTextViewHolder, textMessage);
 
+            // 图片、表情（左右差异由 processImageMessage 内部按 ViewHolder 类型分发）
             case MessageRightImageViewHolder messageRightImageViewHolder when item instanceof ImageMessage imageMessage ->
-                    processRightImageMessage(messageRightImageViewHolder, imageMessage);
-
-            case MessageLeftVideoViewHolder messageLeftVideoViewHolder when item instanceof VideoMessage videoMessage ->
-                    processLeftVideoMessage(messageLeftVideoViewHolder, videoMessage);
-
-            case MessageRightVideoViewHolder messageRightVideoViewHolder when item instanceof VideoMessage videoMessage ->
-                    processRightVideoMessage(messageRightVideoViewHolder, videoMessage);
-
-            case MessageLeftVoiceViewHolder messageLeftVoiceViewHolder when item instanceof VoiceMessage voiceMessage ->
-                    processLeftVoiceMessage(messageLeftVoiceViewHolder, voiceMessage);
-
-            case MessageRightVoiceViewHolder messageRightVoiceViewHolder when item instanceof VoiceMessage voiceMessage ->
-                    processRightVoiceMessage(messageRightVoiceViewHolder, voiceMessage);
-
+                    processImageMessage(messageRightImageViewHolder, imageMessage);
             case MessageLeftImageViewHolder messageLeftImageViewHolder when item instanceof ImageMessage imageMessage ->
-                    processLeftImageMessage(messageLeftImageViewHolder, imageMessage);
+                    processImageMessage(messageLeftImageViewHolder, imageMessage);
 
+            // 视频、小视频（左右差异由 processVideoMessage 内部按 ViewHolder 类型分发）
+            case MessageVideoViewHolder messageVideoViewHolder when item instanceof VideoMessage videoMessage ->
+                    processVideoMessage(messageVideoViewHolder, videoMessage);
+
+            // 语音（左右差异由 processVoiceMessage 内部按 ViewHolder 类型分发）
+            case MessageVoiceViewHolder messageVoiceViewHolder when item instanceof VoiceMessage voiceMessage ->
+                    processVoice(voiceMessage, messageVoiceViewHolder);
+
+            // APP 消息-文件
             case MessageRightAttachmentViewHolder messageRightAttachmentViewHolder when item instanceof FileOfAppMessage fileMessage ->
                     processRightAttachmentMessage(messageRightAttachmentViewHolder, fileMessage);
-
             case MessageLeftAttachmentViewHolder messageLeftAttachmentViewHolder when item instanceof FileOfAppMessage fileMessage ->
                     processLeftAttachmentMessage(messageLeftAttachmentViewHolder, fileMessage);
 
-            case MessageRightLinkOfAppViewHolder messageRightLinkOfAppViewHolder when item instanceof LinkOfAppMessage linkMessage ->
-                    processRightLinkMessage(messageRightLinkOfAppViewHolder, linkMessage);
+            // APP 消息-链接、音乐、转账（左右差异由 processLinkMessage 内部按 ViewHolder 类型分发）
+            case MessageLinkOfAppViewHolder messageLinkOfAppViewHolder when item instanceof LinkOfAppMessage linkMessage ->
+                    processLinkMessage(messageLinkOfAppViewHolder, linkMessage);
 
-            case MessageLeftLinkOfAppViewHolder messageLeftLinkOfAppViewHolder when item instanceof LinkOfAppMessage linkMessage ->
-                    processLeftLinkMessage(messageLeftLinkOfAppViewHolder, linkMessage);
+            // APP 消息-小程序、图片等其余类型（左右差异由 processProgramOfAppMessage 内部按 ViewHolder 类型分发）
+            case MessageProgramOfAppViewHolder messageProgramOfAppViewHolder when item instanceof ProgramOfAppMessage appMessage ->
+                    processProgramOfAppMessage(messageProgramOfAppViewHolder, appMessage);
 
-            case MessageRightMapViewHolder mapViewHolder when item instanceof MapMessage programMessage ->
-                    processRightMapMessage(mapViewHolder, programMessage);
-
-            case MessageLeftMapViewHolder mapViewHolder when item instanceof MapMessage programMessage ->
-                    processLeftMapMessage(mapViewHolder, programMessage);
-
-
-            case MessageRightProgramOfAppViewHolder messageRightProgramOfAppViewHolder when item instanceof AppMessage programMessage ->
-                    processRightProgramOfAppMessage(messageRightProgramOfAppViewHolder, programMessage);
-
-            case MessageLeftProgramOfAppViewHolder messageLeftProgramOfAppViewHolder when item instanceof AppMessage programMessage ->
-                    processLeftProgramOfAppMessage(messageLeftProgramOfAppViewHolder, programMessage);
-
-            case MessageRightContactsCardOfAppViewHolder messageRightContactsCardOfAppViewHolder when item instanceof ContactsCardMessage contactsCardMessage ->
-                    processRightContactsCardOfAppMessage(messageRightContactsCardOfAppViewHolder, contactsCardMessage);
-            case MessageLeftContactsCardOfAppViewHolder messageLeftContactsCardOfAppViewHolder when item instanceof ContactsCardMessage contactsCardMessage ->
-                    processLeftContactsCardOfAppMessage(messageLeftContactsCardOfAppViewHolder, contactsCardMessage);
-            default -> {
-            }
+            default -> log.warn("未匹配到绑定逻辑, holder={}, msgType={}",
+                    viewHolder.getClass().getSimpleName(), item.getMsgType());
         }
-        //System.out.println((System.currentTimeMillis() - l)+"  "+item.getMsgType());
     }
 
-    private void processLeftMapMessage(MessageMapViewHolder viewHolder, MapMessage item) {
+    /**
+     * 对方发送的地图消息特有处理：左侧需要显示群聊发送人
+     *
+     * @param viewHolder 左侧地图消息 ViewHolder
+     * @param item       地图消息
+     */
+    private void processLeftMapMessage(MessageLeftMapViewHolder viewHolder, MapMessage item) {
+        // 群聊时左侧显示发送人
         viewHolder.sender.setText(item.getPlainName());
-        processMapMessage(viewHolder, item);
     }
 
-    private void processRightMapMessage(MessageMapViewHolder viewHolder, MapMessage item) {
-
-        processMapMessage(viewHolder, item);
+    /**
+     * 我发送的地图消息特有处理：右侧无特有逻辑
+     *
+     * @param viewHolder 右侧地图消息 ViewHolder
+     * @param item       地图消息
+     */
+    private void processRightMapMessage(MessageRightMapViewHolder viewHolder, MapMessage item) {
+        // 右侧无特有处理
     }
 
+    /**
+     * 地图消息绑定：先做左右差异化处理，再渲染公共内容
+     *
+     * @param viewHolder 地图消息 ViewHolder（左/右具体类型）
+     * @param item       地图消息
+     */
     private void processMapMessage(MessageMapViewHolder viewHolder, MapMessage item) {
+        switch (viewHolder) {
+            case MessageLeftMapViewHolder leftViewHolder -> processLeftMapMessage(leftViewHolder, item);
+            case MessageRightMapViewHolder rightViewHolder -> processRightMapMessage(rightViewHolder, item);
+            default -> log.warn("未匹配到地图消息 ViewHolder: {}", viewHolder.getClass().getSimpleName());
+        }
+
         viewHolder.title.setText(item.getTitle());
         viewHolder.imageLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
         viewHolder.desc.setText(item.getDesc());
@@ -329,29 +326,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         loadMessageImage(item,viewHolder);
 
 
-
-        if (StringUtils.isNotEmpty(item.getUrl())) {
-            //点击打开链接
-            MessageMouseListener messageMouseListener = new MessageMouseListener() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    if (e.getButton() == MouseEvent.BUTTON1) {
-                        if (StringUtils.isNotEmpty(item.getUrl())) {
-                            try {
-                                Desktop.getDesktop().browse(new URI(item.getUrl()));
-                            } catch (IOException | URISyntaxException ioException) {
-                                log.error(e);
-                            }
-                        }
-                    }
-                }
-            };
-            viewHolder.imageLabel.addMouseListener(messageMouseListener);
-            viewHolder.messageBubble.addMouseListener(messageMouseListener);
-            viewHolder.title.addMouseListener(messageMouseListener);
-        }
         // 绑定右键菜单
-        attachPopupMenu(viewHolder, item);
+        attachPopupMenu(viewHolder.messageBubble, item, StringUtils.isNotEmpty(item.getUrl()) ? (e -> browseUrl(item.getUrl())) : null);
 
     }
 
@@ -360,6 +336,9 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * 1. 优先加载缩略图 slavePath
      * 2. 缩略图失败，加载全图 filePath
      * 3. 全图失败，用 thumbUrl 下载缩略图到 slavePath 再显示
+     *
+     * @param item       地图消息
+     * @param viewHolder 地图消息 ViewHolder
      */
     private void loadMessageImage(MapMessage item, MessageMapViewHolder viewHolder) {
         String slavePath = item.getSlavePath(); // 缩略图本地路径
@@ -395,6 +374,9 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
     /**
      * 加载全图 filePath，失败则回退下载缩略图。
+     *
+     * @param item       地图消息
+     * @param viewHolder 地图消息 ViewHolder
      */
     private void loadFullImage(MapMessage item, MessageMapViewHolder viewHolder) {
         String filePath = item.getFilePath();
@@ -429,6 +411,9 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     /**
      * 最终兜底：用 thumbUrl 下载缩略图到 slavePath，再显示。
      * 注意：必须写到缩略图路径，不能写 filePath，否则会污染全图缓存。
+     *
+     * @param item       地图消息
+     * @param viewHolder 地图消息 ViewHolder
      */
     private void downloadThumbImage(MapMessage item, MessageMapViewHolder viewHolder) {
         String thumbUrl = item.getThumbUrl();
@@ -466,18 +451,42 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         });
     }
 
-
+    /**
+     * 对方发送的小程序消息特有处理：左侧需要显示群聊发送人
+     *
+     * @param viewHolder 左侧小程序消息 ViewHolder
+     * @param item       APP 消息
+     */
     private void processLeftProgramOfAppMessage(MessageLeftProgramOfAppViewHolder viewHolder, AppMessage item) {
+        // 群聊时左侧显示发送人
         viewHolder.sender.setText(item.getPlainName());
-        processProgramOfAppMessage(viewHolder,item);
     }
 
-    private void processRightProgramOfAppMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
-
-        processProgramOfAppMessage(viewHolder,item);
+    /**
+     * 我发送的小程序消息特有处理：右侧无特有逻辑
+     *
+     * @param viewHolder 右侧小程序消息 ViewHolder
+     * @param item       APP 消息
+     */
+    private void processRightProgramOfAppMessage(MessageRightProgramOfAppViewHolder viewHolder, AppMessage item) {
+        // 右侧无特有处理
     }
 
+    /**
+     * 小程序消息绑定：先做左右差异化处理，再渲染公共内容
+     *
+     * @param viewHolder 小程序消息 ViewHolder（左/右具体类型）
+     * @param item       APP 消息
+     */
     private void processProgramOfAppMessage(MessageProgramOfAppViewHolder viewHolder, AppMessage item) {
+        switch (viewHolder) {
+            case MessageLeftProgramOfAppViewHolder leftViewHolder ->
+                    processLeftProgramOfAppMessage(leftViewHolder, item);
+            case MessageRightProgramOfAppViewHolder rightViewHolder ->
+                    processRightProgramOfAppMessage(rightViewHolder, item);
+            default -> log.warn("未匹配到小程序消息 ViewHolder: {}", viewHolder.getClass().getSimpleName());
+        }
+
         viewHolder.title.setText(item.getTitle());
         viewHolder.sourceName.setText(item.getSourceName());
         if (StringUtils.isNotEmpty(item.getSourceIconUrl())){
@@ -559,34 +568,20 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         }
 
 
-
-        if (StringUtils.isNotEmpty(item.getUrl())) {
-            //点击打开链接
-            MessageMouseListener messageMouseListener = new MessageMouseListener() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    if (e.getButton() == MouseEvent.BUTTON1) {
-                        if (StringUtils.isNotEmpty(item.getUrl())) {
-                            try {
-                                Desktop.getDesktop().browse(new URI(item.getUrl()));
-                            } catch (IOException | URISyntaxException ioException) {
-                                log.error(e);
-                            }
-                        }
-                    }
-                }
-            };
-            viewHolder.messageBubble.addMouseListener(messageMouseListener);
-            viewHolder.title.addMouseListener(messageMouseListener);
-            viewHolder.sourceName.addMouseListener(messageMouseListener);
-            viewHolder.contentPanel.addMouseListener(messageMouseListener);
-            viewHolder.sourceIcon.addMouseListener(messageMouseListener);
-        }
-        // 绑定右键菜单
-        attachPopupMenu(viewHolder, item);
+        // 左键打开链接；悬停高亮与右键菜单由同一个监听器负责
+        attachPopupMenu(viewHolder.messageBubble, item,
+                StringUtils.isNotEmpty(item.getUrl()) ? e -> browseUrl(item.getUrl()) : null);
 
     }
 
+    /**
+     * 把下载得到的图片字节渲染到小程序消息的图片区域：
+     * GIF 保持原尺寸比例缩放，普通图片按最大宽高等比缩放
+     *
+     * @param item          APP 消息
+     * @param appViewHolder 小程序消息 ViewHolder
+     * @param secondBytes   图片字节内容，为 null 时直接返回
+     */
     private void process(AppMessage item, MessageProgramOfAppViewHolder appViewHolder, byte[] secondBytes) {
         if (secondBytes == null) return;
         ImageIcon imageIcon = null;
@@ -605,8 +600,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     /**
      * 处理系统消息
      *
-     * @param holder
-     * @param item
+     * @param holder 系统消息、撤回消息的 ViewHolder
+     * @param item   系统消息
      */
     private void processSystemMessage(MessageSystemMessageViewHolder holder, SystemMessage item) {
         holder.text.setText(item.getPlaintext());
@@ -615,27 +610,23 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     /**
      * 其它用户的附件消息
      *
-     * @param holder
-     * @param item
+     * @param holder 左侧附件消息 ViewHolder
+     * @param item   文件类 APP 消息
      */
     private void processLeftAttachmentMessage(MessageLeftAttachmentViewHolder holder, FileOfAppMessage item) {
 
 
         updateFileDownloadProgress(holder, item);
 
-        setAttachmentClickListener(holder, item);
-
-        listView.setScrollHiddenOnMouseLeave(holder.messageBubble);
-
-        // 绑定右键菜单
-        attachPopupMenu(holder, item);
+        // 左键打开文件；悬停高亮与右键菜单由同一个监听器负责
+        attachPopupMenu(holder, item, e -> FileUtil.openFileWithDefaultApplication(item.getFilePath()));
     }
 
     /**
      * 自己发送的附件消息
      *
-     * @param holder
-     * @param item
+     * @param holder 右侧附件消息 ViewHolder
+     * @param item   文件类 APP 消息
      */
     private void processRightAttachmentMessage(MessageRightAttachmentViewHolder holder, FileOfAppMessage item) {
 
@@ -661,14 +652,13 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     ChatUtil.deleteMessage(item);
-                    parent.sendFileMessage(item.getFilePath());
+                    sendMsgListener.sendFileMessage(item.getFilePath());
 
                     super.mouseClicked(e);
                 }
             });
         }
 
-        setAttachmentClickListener(holder, item);
         if (item.getProgress() >= 100 ) {
             if (DownloadManager.containsTask(item.getFilePath())) {
                 holder.sizeLabel.setText("0/" + FileUtil.fileSizeString(item.getFileSize()));
@@ -681,22 +671,22 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             holder.sizeLabel.setText("0/"+ FileUtil.fileSizeString(item.getFileSize()));
         }
 
-        // 绑定右键菜单
-        attachPopupMenu(holder, item);
+        // 左键打开文件；悬停高亮与右键菜单由同一个监听器负责
+        attachPopupMenu(holder.messageBubble, item, e -> FileUtil.openFileWithDefaultApplication(item.getFilePath()));
 
-        listView.setScrollHiddenOnMouseLeave(holder.messageBubble);
     }
 
     /**
      * 更新下载文件进度
-     * @param holder
-     * @param item
+     *
+     * @param holder 附件消息 ViewHolder（左/右）
+     * @param item   文件类 APP 消息
      */
     private void updateFileDownloadProgress(MessageAttachmentViewHolder holder, FileOfAppMessage item) {
         holder.sizeLabel.setText("0/" + FileUtil.fileSizeString(item.getFileSize()));
         String filePath = item.getFilePath();
 
-        ImageIcon attachmentTypeIcon = attachmentIconHelper.getImageIcon(filePath);
+        ImageIcon attachmentTypeIcon = AttachmentIconHelper.getImageIcon(filePath);
         holder.attachmentIcon.setIcon(attachmentTypeIcon);
         holder.attachmentTitle.setText(item.getFileName());
 
@@ -768,147 +758,113 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             }
         }.execute();
     }
+
     /**
-     * 设置附件点击监听
+     * 图片消息绑定：公共渲染 + 左右差异化处理 + 右键菜单
+     * <p>
+     * 左右图片 ViewHolder 没有共同的基类（都直接继承 BaseMessageViewHolder），
+     * 因此按具体类型分别取 image 组件渲染。
      *
-     * @param viewHolder
-     * @param item
+     * @param viewHolder 图片消息 ViewHolder（左/右具体类型）
+     * @param item       图片消息（含表情消息）
      */
-    private void setAttachmentClickListener(MessageAttachmentViewHolder viewHolder, FileOfAppMessage item) {
-        MessageMouseListener listener = new MessageMouseListener() {
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                if (e.getButton() == MouseEvent.BUTTON1) {
-                    FileUtil.openFileWithDefaultApplication(item.getFilePath());
-                }
-            }
+    private void processImageMessage(BaseMessageViewHolder viewHolder, ImageMessage item) {
+
+        final JLabel imageLabel = switch (viewHolder) {
+            case MessageLeftImageViewHolder leftViewHolder -> leftViewHolder.image;
+            case MessageRightImageViewHolder rightViewHolder -> rightViewHolder.image;
+            default -> new JLabel();
         };
+        //显示加载中
+        ImageIcon imageIcon = IconUtil.getIcon(this, "/image/image_loading.gif");
+        imageLabel.setIcon(imageIcon);
+        String filePath = item.getSlavePath();
+        if (StringUtils.isEmpty(filePath)) {
+            filePath = item.getFilePath();
+        }
+        final String finalPath = filePath;
 
-        viewHolder.attachmentIcon.addMouseListener(listener);
-        viewHolder.sizeLabel.addMouseListener(listener);
-        viewHolder.attachmentTitle.addMouseListener(listener);
-    }
+        ExecutorServiceUtil.getGlobalExecutorService().submit(new Runnable() {
+            @Override
+            public void run() {
+                //阻塞
+                DownloadManager.awaitDownload(finalPath, 1000 * 60 * 2);
+                File file = new File(finalPath);
 
+                ImageIcon imageIcon = null;
+                if (file.length() > 0) {
 
-    /**
-     * 对方发送的图片
-     *
-     * @param holder
-     * @param item
-     */
-    private void processLeftImageMessage(MessageLeftImageViewHolder holder, ImageMessage item) {
+                    if (item.getImgHeight() == 0 || item.getImgWidth() == 0) {
+                        imageIcon = IconUtil.getIconFromFile(file);
+                        item.setImgWidth(imageIcon.getIconWidth());
+                        item.setImgHeight(imageIcon.getIconHeight());
+                    }
 
+                    if (IconUtil.isGIFByFile(finalPath)) {
+                        imageIcon = IconUtil.preferredGifSize(finalPath, item.getImgWidth(), item.getImgHeight(), MessageRightImageViewHolder.maxWidth, MessageRightImageViewHolder.maxHeight);
+                    } else {
+                        if (imageIcon == null) {
+                            imageIcon = IconUtil.getIconFromFile(file);
+                        }
+                        IconUtil.preferredImageSize(imageIcon, MessageRightImageViewHolder.maxWidth, MessageRightImageViewHolder.maxHeight);
+                    }
+                }
+                ImageIcon finalImageIcon = imageIcon;
+                SwingUtilities.invokeLater(() -> {
+                    if (finalImageIcon == null) {
+                        imageLabel.setIcon(null);
+                        imageLabel.setText("[不支持的表情消息，请在手机上查看]");
+                        return;
+                    }
+                    imageLabel.setPreferredSize(new Dimension(finalImageIcon.getIconWidth(), finalImageIcon.getIconHeight()));
+                    imageLabel.setIcon(finalImageIcon);
+                });
 
-        processImage(item, holder.image);
+            }
 
-        listView.setScrollHiddenOnMouseLeave(holder.image);
+            ;
+
+        });
+
+        switch (viewHolder) {
+            case MessageLeftImageViewHolder ignored -> {
+
+            }
+            case MessageRightImageViewHolder rightViewHolder -> processRightImageMessage(rightViewHolder, item);
+            default -> log.warn("未匹配到图片消息 ViewHolder: {}", viewHolder.getClass().getSimpleName());
+        }
 
         // 绑定右键菜单
-        attachPopupMenu(holder, item);
+        attachPopupMenu(imageLabel, item, e -> {
+            File file = new File(item.getFilePath());
+            if (!file.exists()) {
+                return;
+            }
+            if (IconUtil.isGIFByFile(item.getFilePath())) {
+                FileUtil.openFileWithDefaultApplication(item.getFilePath());
+            } else {
+                //小图片 用自带图片查看器
+                try {
+                    ImageViewerFrame.topShow(item.getFilePath());
+                } catch (IOException ex) {
+                    log.error(ex.getMessage(), ex);
+                }
+            }
+        });
     }
 
     /**
-     * 处理 对方 发送的语音消息
+     * 处理 对方 发送的语音消息：已转写的语音去掉未读点
      *
-     * @param holder
-     * @param item
+     * @param holder 左侧语音消息 ViewHolder
+     * @param item   语音消息
      */
     private void processLeftVoiceMessage(MessageLeftVoiceViewHolder holder, VoiceMessage item) {
-
-        processVoice(item, holder);
         if (StringUtils.isNotEmpty(item.getVoiceText())){
             holder.removeUnreadPoint();
         }
-        attachPopupMenu(holder, item);
-
     }
 
-    /**
-     * 自己发送的语音消息
-     *
-     * @param holder
-     * @param item
-     */
-    private void processRightVoiceMessage(MessageRightVoiceViewHolder holder, VoiceMessage item) {
-        processVoice(item, holder);
-        attachPopupMenu(holder, item);
-
-    }
-
-    /**
-     * 处理语音消息
-     *
-     * @param item
-     * @param holder
-     */
-    private void processVoice(VoiceMessage item, MessageVoiceViewHolder holder) {
-
-        holder.messageBubble.tag = item;
-// 设置语音时长（单位为秒，四舍五入）
-        long voiceDurationSec = Math.max(1, Math.round(item.getVoiceLength() / 1000.0)); // 最少显示1秒
-        holder.durationText.setText(voiceDurationSec + "");
-        if (StringUtils.isNotEmpty(item.getVoiceText())){
-            holder.asrPanel.setVisible(true);
-            holder.asrTextArea.setText(item.getVoiceText());
-        }
-// 根据语音长度设置 padding（撑出视觉宽度）
-        int minPadding = 5;   // px
-        int maxPadding = 80;   // px
-        int padding = (int) Math.clamp(voiceDurationSec * 5, minPadding, maxPadding);
-        holder.gapText.setText(""); // 清空文字内容
-        holder.gapText.setPreferredSize(new Dimension(padding, 1));
-
-
-        //播放语音
-        MessageMouseListener messageMouseListener = new MessageMouseListener() {
-
-            @Override
-            public void mouseReleased(MouseEvent e) {
-
-                if (e.getButton() == MouseEvent.BUTTON1) {
-
-                    String voicePath = item.getFilePath();
-                    File file = new File(voicePath);
-                    if (!file.exists()) {
-                        DownloadStatus status = DownloadManager.getStatus(voicePath);
-                        if (status == DownloadStatus.RUNNING) {
-                            JOptionPane.showMessageDialog(null, "下载中...", "打开失败", JOptionPane.ERROR_MESSAGE);
-                        } else if (status != DownloadStatus.SUCCESS) {
-                            JOptionPane.showMessageDialog(null, "下载失败", "打开失败", JOptionPane.ERROR_MESSAGE);
-                        }
-                    } else {
-                        try {
-                            //TODO 为什么 VoicePlaybackListenerImpl这个对象被作为GC ROOT不能释放
-                            player.play(voicePath, new VoicePlaybackListenerImpl(holder, Math.toIntExact(item.getVoiceLength())));
-                        } catch (JavaLayerException | FileNotFoundException ex) {
-                            log.error(ex.getMessage(), e);
-                            JOptionPane.showMessageDialog(null, ex.getMessage(), "播放失败", JOptionPane.ERROR_MESSAGE);
-                        }
-
-                    }
-
-                }
-                super.mouseReleased(e);
-            }
-        };
-        holder.messageBubble.addMouseListener(messageMouseListener);
-
-        holder.durationText.addMouseListener(messageMouseListener);
-        holder.voiceImgLabel.addMouseListener(messageMouseListener);
-        holder.unitLabel.addMouseListener(messageMouseListener);
-        holder.gapText.addMouseListener(messageMouseListener);
-
-        // 重置转文字状态（由右键菜单触发）
-        resetAsrState(holder);
-    }
-
-    /**
-     * 重置语音消息的转文字展示状态
-     */
-    private void resetAsrState(MessageVoiceViewHolder holder) {
-        holder.asrStatus = 0;
-        holder.asrPanel.setVisible(false);
-    }
 
     /**
      * 右键菜单“转文字”处理
@@ -977,7 +933,49 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     }
 
     /**
+     * 处理语音消息：先渲染公共内容，再做左右差异化处理，最后挂右键菜单
+     *
+     * @param item   语音消息
+     * @param holder 语音消息 ViewHolder（左/右具体类型）
+     */
+    private void processVoice(VoiceMessage item, MessageVoiceViewHolder holder) {
+
+
+// 设置语音时长（单位为秒，四舍五入）
+        long voiceDurationSec = Math.max(1, Math.round(item.getVoiceLength() / 1000.0)); // 最少显示1秒
+        holder.durationText.setText(voiceDurationSec + "");
+        if (StringUtils.isNotEmpty(item.getVoiceText())){
+            holder.asrPanel.setVisible(true);
+            holder.asrTextArea.setText(item.getVoiceText());
+        }
+// 根据语音长度设置 padding（撑出视觉宽度）
+        int minPadding = 5;   // px
+        int maxPadding = 80;   // px
+        int padding = (int) Math.clamp(voiceDurationSec * 5, minPadding, maxPadding);
+        holder.gapText.setText(""); // 清空文字内容
+        holder.gapText.setPreferredSize(new Dimension(padding, 1));
+        holder.voicePath = item.getFilePath();
+        holder.voiceLength = Math.toIntExact(item.getVoiceLength());
+
+        // 右键菜单“转文字”处理
+        this.popupMenu.setAsrHandler(this::handleAsrMenuAction);
+
+        // 左右差异化处理
+        switch (holder) {
+            case MessageLeftVoiceViewHolder leftViewHolder -> processLeftVoiceMessage(leftViewHolder, item);
+            case MessageRightVoiceViewHolder rightViewHolder -> {
+            }
+            default -> log.warn("未匹配到语音消息 ViewHolder: {}", holder.getClass().getSimpleName());
+        }
+
+        // 绑定右键菜单
+        attachPopupMenu(holder.messageBubble, item, e -> holder.play());
+    }
+
+    /**
      * 刷新 ViewHolder 布局以适应动态显示/隐藏的组件
+     *
+     * @param holder 需要刷新的 ViewHolder
      */
     private void refreshHolderLayout(BaseMessageViewHolder holder) {
         holder.revalidate();
@@ -990,15 +988,10 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     }
 
     /**
-     * 获取语音消息已存的转写文本
-     */
-    private String getTranscribedText(VoiceMessage item) {
-        String voiceText = item.getVoiceText();
-        return StringUtils.isBlank(voiceText) ? null : voiceText;
-    }
-
-    /**
      * 将语音转文字结果存入数据库的 voice_text 字段
+     *
+     * @param item 语音消息
+     * @param text 识别出的文字内容
      */
     private void saveTranscribedText(VoiceMessage item, String text) {
         if (StringUtils.isBlank(text) || StringUtils.isBlank(item.getId())) {
@@ -1019,79 +1012,12 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     }
 
     /**
-     * 对方发送的图片
+     * 我发送的视频：重发按钮
      *
-     * @param holder
-     * @param item
-     */
-    private void processLeftVideoMessage(MessageLeftVideoViewHolder holder, VideoMessage item) {
-
-
-        try {
-            processVideo(item
-                    , holder.timeLabel
-                    , holder.playImgLabel
-                    , holder.slaveImgLabel
-                    , holder.contentLayeredPane);
-        } catch (IOException e) {
-            log.error(e.getMessage(), e);
-        }
-        holder.contentLayeredPane.setTag(item);
-        listView.setScrollHiddenOnMouseLeave(holder.contentLayeredPane);
-
-        // 绑定右键菜单
-        attachPopupMenu(holder, item);
-    }
-
-    /**
-     * 对方发送的图片
-     *
-     * @param holder
-     * @param item
+     * @param holder 右侧视频消息 ViewHolder
+     * @param item   视频消息
      */
     private void processRightVideoMessage(MessageRightVideoViewHolder holder, VideoMessage item) {
-        try {
-            processVideo(item
-                    , holder.timeLabel
-                    , holder.playImgLabel
-                    , holder.slaveImgLabel
-                    , holder.contentLayeredPane);
-        } catch (IOException e) {
-            log.error(e.getMessage(), e);
-        }
-        holder.contentLayeredPane.setTag(item);
-        listView.setScrollHiddenOnMouseLeave(holder.contentLayeredPane);
-        // 判断是否显示重发按钮
-        holder.resend.setVisible(item.isNeedToResend());
-
-
-        if (holder.resend.getMouseListeners().length<=1) {
-            holder.resend.addMouseListener(new MessageMouseListener() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    ChatUtil.deleteMessage(item);
-                    parent.sendFileMessage(item.getFilePath());
-
-                    super.mouseClicked(e);
-                }
-            });
-        }
-        // 绑定右键菜单
-        attachPopupMenu(holder, item);
-    }
-
-    /**
-     * 我发送的图片
-     *
-     * @param holder
-     * @param item
-     */
-    private void processRightImageMessage(MessageRightImageViewHolder holder, ImageMessage item) {
-
-        processImage(item, holder.image);
-        holder.sendingProgress.setVisible(item.getProgress() != 100);
-
-
         // 判断是否显示重发按钮
         holder.resend.setVisible(item.isNeedToResend());
         if (holder.resend.getMouseListeners().length<=1) {
@@ -1099,205 +1025,114 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     ChatUtil.deleteMessage(item);
-                    parent.sendFileMessage(item.getFilePath());
+                    sendMsgListener.sendFileMessage(item.getFilePath());
 
                     super.mouseClicked(e);
                 }
             });
         }
-
-        // 绑定右键菜单
-        attachPopupMenu(holder, item);
-
-        listView.setScrollHiddenOnMouseLeave(holder.image);
     }
 
     /**
-     * 返回时间格式化后的表示
+     * 视频消息绑定：先渲染公共内容，再做左右差异化处理，最后挂右键菜单
      *
-     * @param totalSeconds 秒
+     * @param holder 视频消息 ViewHolder（左/右具体类型）
+     * @param item   视频消息
      */
-    public static String getSecString(long totalSeconds) {
-        long hours = totalSeconds / 3600;
-        long minutes = (totalSeconds % 3600) / 60;
-        long seconds = totalSeconds % 60;
-
-        if (hours > 0) {
-            return String.format("%d:%02d:%02d", hours, minutes, seconds);
-        } else {
-            return String.format("%d:%02d", minutes, seconds);
-        }
-    }
-
-    /**
-     * 处理视频
-     *
-     * @param item 消息项
-     * @throws IOException 视频缩略图读取异常
-     */
-    private void processVideo(VideoMessage item, JLabel timeLabel, JLabel playImgLabel, JLabel slaveImgLabel, JComponent videoComponent) throws IOException {
+    private void processVideoMessage(MessageVideoViewHolder holder, VideoMessage item) {
         //#############判断缩略图是否下载完成#########################
 
-            slaveImgLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
-            if (!DownloadManager.containsTask(item.getSlavePath())){
-                File file = new File(item.getSlavePath());
-                if (!file.exists()) {
-                    return;
-                }
+        holder.slaveImgLabel.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+        if (!DownloadManager.containsTask(item.getSlavePath())) {
+            File file = new File(item.getSlavePath());
+            if (!file.exists()) {
+                return;
             }
-            ExecutorServiceUtil.getGlobalExecutorService().submit(new Runnable() {
-                @Override
-                public void run() {
-                    //等待下载完成
-                    final String slaveImgPath = item.getSlavePath();
-                    DownloadManager.awaitDownload(slaveImgPath,1000*60*2);
-                    timeLabel.setText(getSecString(item.getPlayLength()));
-                    File file = new File(slaveImgPath);
-                    if (!file.exists()) {
-                        return;
-                    }
-                    try {
-                        Image scaledImageByHeight = IconUtil.getScaledImageByMax(ImageIO.read(file),MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
-                        ImageIcon imageIcon = new ImageIcon(scaledImageByHeight);
-                        IconUtil.preferredImageSize(imageIcon,MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
-                        SwingUtilities.invokeLater(() -> {
-                            slaveImgLabel.setIcon(imageIcon);
-                        });
-                    } catch (IOException e) {
-                        log.error(e.getMessage(), e);
-                    }
-
-
-                    //缩放后的图像宽高
-                    Dimension scaleDimension = IconUtil.getScaleDimension(item.getImgWidth()
-                            , item.getImgHeight(), MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
-                    //播放按钮不能高于图像宽高
-                    ImageIcon playImg = IconUtil.getIcon(this, "/image/play48.png");
-                    IconUtil.preferredImageSize(playImg,scaleDimension.width-10,scaleDimension.height-10);
-
-                    SwingUtilities.invokeLater(() -> {
-                        playImgLabel.setIcon(playImg);
-                    });
-
-
-                }
-            });
-
-
-        // 当点击视频时，使用默认程序打开图片
-        videoComponent.addMouseListener(new MessageMouseListener() {
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                if (e.getButton() == MouseEvent.BUTTON1) {
-
-                    DownloadStatus status = DownloadManager.getStatus(item.getFilePath());
-                    if (status == DownloadStatus.RUNNING) {
-                        JOptionPane.showMessageDialog(MainFrame.getContext(), "下载中...", "文件不存在", JOptionPane.WARNING_MESSAGE);
-                        super.mouseReleased(e);
-                        return;
-                    }
-                    FileUtil.openFileWithDefaultApplication(item.getFilePath());
-                }
-                super.mouseReleased(e);
-            }
-        });
-    }
-
-    /**
-     * 处理图片消息
-     *
-     * @param item
-     * @param imageLabel
-     */
-    private void processImage(ImageMessage item, MessageImageLabel imageLabel) {
-        //显示加载中
-        ImageIcon imageIcon = IconUtil.getIcon(this, "/image/image_loading.gif");
-        imageLabel.setIcon(imageIcon);
-        String filePath = item.getSlavePath();
-        if (StringUtils.isEmpty(filePath)) {
-            filePath = item.getFilePath();
         }
-        final String finalPath = filePath;
-        imageLabel.setTag(item);
-
         ExecutorServiceUtil.getGlobalExecutorService().submit(new Runnable() {
             @Override
             public void run() {
-                //阻塞
-                DownloadManager.awaitDownload(finalPath,1000*60*2);
-                File file = new File(finalPath);
-
-                ImageIcon imageIcon = null;
-                if (file.length() > 0) {
-
-                    if (item.getImgHeight()==0 || item.getImgWidth()==0) {
-                        imageIcon = IconUtil.getIconFromFile(file);
-                        item.setImgWidth(imageIcon.getIconWidth());
-                        item.setImgHeight(imageIcon.getIconHeight());
-                    }
-
-                    if (IconUtil.isGIFByFile(finalPath)) {
-                        imageIcon = IconUtil.preferredGifSize(finalPath, item.getImgWidth(), item.getImgHeight(),MessageRightImageViewHolder.maxWidth,MessageRightImageViewHolder.maxHeight);
-                    } else {
-                        if (imageIcon == null) {
-                            imageIcon = IconUtil.getIconFromFile(file);
-                        }
-                        IconUtil.preferredImageSize(imageIcon,MessageRightImageViewHolder.maxWidth,MessageRightImageViewHolder.maxHeight);
-                    }
+                //等待下载完成
+                final String slaveImgPath = item.getSlavePath();
+                DownloadManager.awaitDownload(slaveImgPath, 1000 * 60 * 2);
+                holder.timeLabel.setText(getSecString(item.getPlayLength()));
+                File file = new File(slaveImgPath);
+                if (!file.exists()) {
+                    return;
                 }
-                ImageIcon finalImageIcon = imageIcon;
-                SwingUtilities.invokeLater(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (finalImageIcon == null) {
-                            imageLabel.setIcon(null);
-                            imageLabel.setText("[不支持的表情消息，请在手机上查看]");
-                            return;
-                        }
-                        imageLabel.setPreferredSize(new Dimension(finalImageIcon.getIconWidth(), finalImageIcon.getIconHeight()));
-                        imageLabel.setIcon(finalImageIcon);
-                        // 当点击图片时，使用默认程序打开图片
-                        imageLabel.addMouseListener(new MessageMouseListener() {
-                            @Override
-                            public void mouseClicked(MouseEvent e) {
-                                File file = new File(item.getFilePath());
-                                if (IconUtil.isGIFByFile(item.getFilePath())) {
-                                    FileUtil.openFileWithDefaultApplication(item.getFilePath());
-                                } else {
-                                    if (file.exists() ) {
-                                        //小图片 用自带图片查看器
-                                        try {
-                                            ImageViewerFrame.topShow(item.getFilePath());
-                                        } catch (IOException ex) {
-                                            log.error(ex.getMessage(), ex);
-                                        }
-                                    } else {
-                                        FileUtil.openFileWithDefaultApplication(item.getFilePath());
-                                    }
-                                }
+                try {
+                    Image scaledImageByHeight = IconUtil.getScaledImageByMax(ImageIO.read(file), MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
+                    ImageIcon imageIcon = new ImageIcon(scaledImageByHeight);
+                    IconUtil.preferredImageSize(imageIcon, MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
+                    SwingUtilities.invokeLater(() -> {
+                        holder.slaveImgLabel.setIcon(imageIcon);
+                    });
+                } catch (IOException e) {
+                    log.error(e.getMessage(), e);
+                }
 
-                                super.mouseClicked(e);
-                            }
-                        });
-                    }
+
+                //缩放后的图像宽高
+                Dimension scaleDimension = IconUtil.getScaleDimension(item.getImgWidth()
+                        , item.getImgHeight(), MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
+                //播放按钮不能高于图像宽高
+                ImageIcon playImg = IconUtil.getIcon(this, "/image/play48.png");
+                IconUtil.preferredImageSize(playImg, scaleDimension.width - 10, scaleDimension.height - 10);
+
+                SwingUtilities.invokeLater(() -> {
+                    holder.playImgLabel.setIcon(playImg);
                 });
 
-        };
 
-    });
+            }
+        });
+
+
+        // 左右差异化处理
+        switch (holder) {
+            case MessageLeftVideoViewHolder leftViewHolder -> {
+            }
+            case MessageRightVideoViewHolder rightViewHolder -> processRightVideoMessage(rightViewHolder, item);
+            default -> log.warn("未匹配到视频消息 ViewHolder: {}", holder.getClass().getSimpleName());
+        }
+
+        // 左键打开视频；悬停高亮与右键菜单由同一个监听器负责
+        attachPopupMenu(holder.contentLayeredPane, item, e -> openVideo(item));
+    }
+
+    /**
+     * 我发送的图片：发送进度、重发按钮
+     *
+     * @param holder 右侧图片消息 ViewHolder
+     * @param item   图片消息
+     */
+    private void processRightImageMessage(MessageRightImageViewHolder holder, ImageMessage item) {
+        holder.sendingProgress.setVisible(item.getProgress() != 100);
+
+        // 判断是否显示重发按钮
+        holder.resend.setVisible(item.isNeedToResend());
+        if (holder.resend.getMouseListeners().length <= 1) {
+            holder.resend.addMouseListener(new MessageMouseListener() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    ChatUtil.deleteMessage(item);
+                    sendMsgListener.sendFileMessage(item.getFilePath());
+
+                    super.mouseClicked(e);
+                }
+            });
+        }
     }
 
     /**
      * 处理 我发送的文本消息
      *
-     * @param holder
-     * @param item
+     * @param holder 右侧文本消息 ViewHolder
+     * @param item   文本消息
      */
     private void processRightTextMessage(MessageRightTextViewHolder holder, final TextMessage item) {
 
         holder.text.setText(item.getPlaintext());
-
-        holder.text.setTag(item);
 
         //holder.text.setCaretPosition(holder.text.getDocument().getLength());
         //holder.text.insertIcon(IconUtil.getIcon(this, "/image/smile.png", 18,18));
@@ -1321,7 +1156,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     ChatUtil.deleteMessage(item);
-                    parent.sendTextMessage(item.getContent());
+                    sendMsgListener.sendTextMessage(item.getContent());
                     super.mouseClicked(e);
                 }
             });
@@ -1329,46 +1164,30 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
 
         // 绑定右键菜单
-        attachPopupMenu(holder, item);
+        attachPopupMenu(holder.messageBubble, item, null);
 
     }
 
     /**
      * 处理 对方 发送的文本消息
      *
-     * @param holder
-     * @param item
+     * @param holder 左侧文本消息 ViewHolder
+     * @param item   文本消息
      */
     private void processLeftTextMessage(MessageLeftTextViewHolder holder, final TextMessage item) {
 
 
         holder.text.setText(item.getPlaintext() == null ? "[空消息]" : item.getPlaintext());
-        holder.text.setTag(item);
 
-        attachPopupMenu(holder, item);
+        attachPopupMenu(holder.messageBubble, item, null);
     }
 
-    private void processLeftLinkMessage(MessageLeftLinkOfAppViewHolder viewHolder, LinkOfAppMessage item) {
-        processLinkMessage(viewHolder, item);
-        attachPopupMenu(viewHolder, item);
-    }
-
-    private void processRightLinkMessage(MessageLinkOfAppViewHolder viewHolder, LinkOfAppMessage item) {
-        processLinkMessage(viewHolder, item);
-        attachPopupMenu(viewHolder, item);
-    }
-
-    private void processLeftContactsCardOfAppMessage(MessageLeftContactsCardOfAppViewHolder viewHolder, ContactsCardMessage item) {
-        processContactsCardMessage(viewHolder, item);
-
-        attachPopupMenu(viewHolder, item);
-    }
-
-    private void processRightContactsCardOfAppMessage(MessageRightContactsCardOfAppViewHolder viewHolder, ContactsCardMessage item) {
-        processContactsCardMessage(viewHolder, item);
-        attachPopupMenu(viewHolder, item);
-    }
-
+    /**
+     * 名片消息绑定：左右无差异，直接渲染公共内容
+     *
+     * @param cardOfAppViewHolder 名片消息 ViewHolder
+     * @param item                名片（联系人卡片）消息
+     */
     private void processContactsCardMessage(MessageContactsCardOfAppViewHolder cardOfAppViewHolder, ContactsCardMessage item) {
         cardOfAppViewHolder.desc.setText("WechatId：\t"+item.getContactsAlias()
                 +"\n\n地区：\t"+item.getContactsProvince()
@@ -1415,25 +1234,20 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 .headimgurl(item.getContactsHeadImgUrl())
                .ticket(item.getContactsTicket())
                 .nickname(item.getContactsNickName()).build();
-        //点击打开链接
-        MessageMouseListener messageMouseListener = new MessageMouseListener() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
 
-                UserInfoPopup instance = UserInfoPopup.getInstance();
-                instance.setContacts(contacts);
-                instance.show(e.getComponent(), e.getX(), e.getY());
-                super.mouseClicked(e);
-            }
-        };
-        cardOfAppViewHolder.title.addMouseListener(messageMouseListener);
-        cardOfAppViewHolder.desc.addMouseListener(messageMouseListener);
-        cardOfAppViewHolder.icon.addMouseListener(messageMouseListener);
-        cardOfAppViewHolder.contentPanel.addMouseListener(messageMouseListener);
-        cardOfAppViewHolder.messageBubble.addMouseListener(messageMouseListener);
-
+        attachPopupMenu(cardOfAppViewHolder.messageBubble, item, e -> {
+            UserInfoPopup instance = UserInfoPopup.getInstance();
+            instance.setContacts(contacts);
+            instance.show(e.getComponent(), e.getX(), e.getY());
+        });
     }
 
+    /**
+     * 链接消息绑定：左右无差异，直接渲染公共内容
+     *
+     * @param linkViewHolder 链接类 APP 消息 ViewHolder
+     * @param item           链接类 APP 消息（链接、音乐、转账）
+     */
     private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, LinkOfAppMessage item) {
         linkViewHolder.desc.setText(StringEscapeUtils.unescapeHtml4(item.getDesc()));
         linkViewHolder.title.setText(item.getTitle());
@@ -1478,36 +1292,16 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         });
 
 
-        //点击打开链接
-        MessageMouseListener messageMouseListener = new MessageMouseListener() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getButton() == MouseEvent.BUTTON1) {
-                    if (StringUtils.isNotEmpty(item.getUrl())) {
-                        try {
-                            Desktop.getDesktop().browse(new URI(item.getUrl()));
-                        } catch (IOException | URISyntaxException ioException) {
-                            log.error(ioException.getMessage(), ioException);
-                        }
-                    }
-                }
-            }
-        };
-
-        linkViewHolder.messageBubble.addMouseListener(messageMouseListener);
-        linkViewHolder.title.addMouseListener(messageMouseListener);
-        linkViewHolder.desc.addMouseListener(messageMouseListener);
-        linkViewHolder.icon.addMouseListener(messageMouseListener);
-        linkViewHolder.contentPanel.addMouseListener(messageMouseListener);
-        listView.setScrollHiddenOnMouseLeave(linkViewHolder.messageBubble);
+        // 绑定右键菜单
+        attachPopupMenu(linkViewHolder.messageBubble, item, StringUtils.isNotEmpty(item.getUrl()) ? (e -> browseUrl(item.getUrl())) : null);
     }
 
     /**
      * 处理消息发送时间 以及 消息发送者头像
      *
-     * @param item
-     * @param preItem
-     * @param holder
+     * @param item    当前消息
+     * @param preItem 上一条消息，可能为 null
+     * @param holder  当前消息的 ViewHolder
      */
     private void processTimeAndAvatar(Message item, Message preItem, BaseMessageViewHolder holder) {
         LocalDateTime messageTime = item.getMessageTime();
@@ -1580,6 +1374,14 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     }
 
 
+    /**
+     * 给头像绑定点击事件：点击后按发送人 id 查找到联系人，弹出用户信息浮窗
+     *
+     * @param avatarLabel 头像标签
+     * @param item        当前消息
+     * @param senderId    发送人 id（群聊时为群成员 id）
+     * @param roomId      会话 id（群聊时为群 id）
+     */
     private void bindAvatarAction(JLabel avatarLabel, Message item,String senderId,String roomId) {
 
         avatarLabel.addMouseListener(new MessageMouseListener() {
@@ -1604,177 +1406,151 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         });
     }
 
+    /**
+     * 获取消息列表的消息条数
+     *
+     * @return 消息条数
+     */
     @Override
     public int getCount() {
         return messageItems.size();
     }
 
-    private void attachPopupMenu(BaseMessageViewHolder viewHolder, Message item) {
-        JComponent contentComponent = null;
-        RCMessageBubble messageBubble = null;
-        WxRespConstant.WXReceiveMsgCodeEnum typeEnum = WxRespConstant.WXReceiveMsgCodeEnum.getByCode(item.getMsgType());
-        boolean isSelf = Core.getUserName().equals(item.getFromUsername());
-        switch (typeEnum) {
-            case MSGTYPE_TEXT: {
-                if (isSelf) {
-                    MessageRightTextViewHolder holder = (MessageRightTextViewHolder) viewHolder;
-                    contentComponent = holder.text;
-                    holder.text.setTag(item);
-                    holder.messageBubble.tag = item;
-                    messageBubble = holder.messageBubble;
 
-                } else {
-                    MessageLeftTextViewHolder holder = (MessageLeftTextViewHolder) viewHolder;
-                    contentComponent = holder.text;
-                    messageBubble = holder.messageBubble;
-                    holder.text.setTag(item);
-                    holder.messageBubble.tag = item;
+    private void attachPopupMenu(JComponent contentComponent, Message item, Consumer<MouseEvent> leftClickAction) {
+        attachPopupMenu(null, contentComponent, item, leftClickAction);
+    }
 
-                }
-                break;
+    private void attachPopupMenu(RCAttachmentMessageBubble messageBubble, Message item, Consumer<MouseEvent> leftClickAction) {
+        attachPopupMenu(messageBubble, null, item, leftClickAction);
+    }
+
+    /**
+     * 绑定消息的鼠标交互：悬停高亮、右键菜单、可选的左键行为。
+     * <p>
+     * 三类事件共用同一个监听器、同一次递归安装，避免「右键装在整棵子树、左键装在父容器」
+     * 这种范围不一致导致左键收不到事件的问题。
+     *
+     * @param item            当前消息
+     * @param leftClickAction 左键点击行为，不需要左键行为的消息类型传 null
+     */
+    private void attachPopupMenu(RCAttachmentMessageBubble messageBubble, JComponent contentComponent, Message item, Consumer<MouseEvent> leftClickAction) {
+
+        if (contentComponent == null && messageBubble == null) {
+            return;
+        }
+        // 重复绑定（如发送成功后的 notifyItemChanged）前先清掉上一次安装的同类监听器，
+        // 否则监听器累积会让一次点击触发多次动作
+
+        if (messageBubble != null) {
+            removeRecursiveMouseListener(messageBubble, MessageInteractionListener.class);
+        } else {
+            removeRecursiveMouseListener(contentComponent, MessageInteractionListener.class);
+        }
+
+        MessageInteractionListener messageMouseListener = new MessageInteractionListener(item, messageBubble, leftClickAction);
+
+        if (messageBubble != null) {
+            installRecursiveMouseListener(messageBubble, messageMouseListener);
+        } else {
+            installRecursiveMouseListener(contentComponent, messageMouseListener);
+        }
+    }
+
+    private void installRecursiveMouseListener(Component c, MessageMouseListener listener) {
+        c.addMouseListener(listener);
+        if (c instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                installRecursiveMouseListener(child, listener);
             }
-            case MSGTYPE_IMAGE:
-            case MSGTYPE_EMOTICON:{
-                if (isSelf){
-                    MessageRightImageViewHolder holder = (MessageRightImageViewHolder) viewHolder;
-                    contentComponent = holder.image;
-                }else{
-                    MessageLeftImageViewHolder holder = (MessageLeftImageViewHolder) viewHolder;
-                    contentComponent = holder.image;
-                    holder.image.setTag(item);
+        }
+    }
 
-                }
-                break;
+    /**
+     * 递归移除指定类型的鼠标监听器
+     *
+     * @param c            起始组件
+     * @param listenerType 要移除的监听器类型
+     */
+    private void removeRecursiveMouseListener(Component c, Class<?> listenerType) {
+        for (MouseListener listener : c.getMouseListeners()) {
+            if (listenerType.isInstance(listener)) {
+                c.removeMouseListener(listener);
             }
-            case MSGTYPE_VIDEO:{
-                    MessageVideoViewHolder holder = (MessageVideoViewHolder) viewHolder;
-                    contentComponent = holder.contentLayeredPane;
-                 holder.contentLayeredPane.setTag(item);
-                break;
+        }
+        if (c instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                removeRecursiveMouseListener(child, listenerType);
             }
-            case MSGTYPE_VOICE:{
-               if (isSelf){
-                   MessageRightVoiceViewHolder holder = (MessageRightVoiceViewHolder) viewHolder;
-                   messageBubble = holder.messageBubble;
-                   holder.messageBubble.tag = item;
-                }else {
-                   MessageLeftVoiceViewHolder holder = (MessageLeftVoiceViewHolder) viewHolder;
-                   messageBubble = holder.messageBubble;
-                   holder.messageBubble.tag = item;
+        }
+    }
 
-                }
-                break;
-            }
-            case MSGTYPE_APP:{
-                switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(((AppMessage)item).getAppMsgType())){
+    /**
+     * 左键点击视频：用默认程序打开，文件下载中则给出提示
+     *
+     * @param item 视频消息
+     */
+    private void openVideo(VideoMessage item) {
+        DownloadStatus status = DownloadManager.getStatus(item.getFilePath());
+        if (status == DownloadStatus.RUNNING) {
+            JOptionPane.showMessageDialog(MainFrame.getContext(), "下载中...", "文件不存在", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        FileUtil.openFileWithDefaultApplication(item.getFilePath());
+    }
 
-                    case FILE:{
-                        if (isSelf){
-                            MessageRightAttachmentViewHolder holder = (MessageRightAttachmentViewHolder) viewHolder;
-                            messageBubble = holder.messageBubble;
-                            contentComponent = holder.attachmentTitle;
-                            holder.attachmentTitle.setTag(item);
-                            holder.messageBubble.tag = item;
+    /**
+     * 左键点击小程序/链接：用系统默认浏览器打开
+     *
+     * @param url 链接地址
+     */
+    private void browseUrl(String url) {
+        try {
+            Desktop.getDesktop().browse(new URI(url));
+        } catch (IOException | URISyntaxException e) {
+            log.error(e);
+        }
+    }
 
-                        }else {
-                            MessageLeftAttachmentViewHolder holder = (MessageLeftAttachmentViewHolder) viewHolder;
-                            messageBubble = holder.messageBubble;
-                            contentComponent = holder.attachmentIcon;
-                            holder.attachmentTitle.setTag(item);
-                            holder.messageBubble.tag = item;
+    /**
+     * 消息的鼠标交互监听器：悬停高亮 + 右键菜单 + 可选左键行为。
+     * <p>
+     * 用具名类型而非匿名类，是为了重复绑定时能按类型移除上一次的实例，
+     * 避免监听器累积导致一次点击触发多次动作。
+     */
+    private class MessageInteractionListener extends MessageMouseListener {
+        private final Message item;
+        private final RCAttachmentMessageBubble messageBubble;
+        private final Consumer<MouseEvent> leftClickAction;
 
-                        }
-                        break;
-                    }
-                    default:
-                    case PROGRAM:
-                    case PICTURE:
-                    case LINK:{
-                            MessageAppViewHolder holder = (MessageAppViewHolder) viewHolder;
-                            messageBubble = holder.messageBubble;
-                            contentComponent = holder.contentPanel;
-                        holder.contentPanel.setTag(item);
-                        holder.messageBubble.tag = item;
-                        break;
-                    }
+        private MessageInteractionListener(Message item, RCAttachmentMessageBubble messageBubble,
+                                           Consumer<MouseEvent> leftClickAction) {
+            this.item = item;
+            this.messageBubble = messageBubble;
+            this.leftClickAction = leftClickAction;
+        }
 
-                }
-                break;
-            }
-            case MSGTYPE_VERIFYMSG:
-            case MSGTYPE_SHARECARD:{
-                MessageAppViewHolder holder = (MessageAppViewHolder) viewHolder;
-                messageBubble = holder.messageBubble;
-                contentComponent = holder.contentPanel;
-                holder.contentPanel.setTag(item);
-                holder.messageBubble.tag = item;
-                break;
+        @Override
+        public void mouseExited(MouseEvent e) {
+            if (messageBubble != null) {
+                messageBubble.setBackgroundIcon(messageBubble.getBackgroundNormalIcon());
             }
         }
 
-        JComponent finalContentComponent = contentComponent;
-        RCMessageBubble finalMessageBubble = messageBubble;
-        if (contentComponent!=null) {
-            contentComponent.addMouseListener(new MessageMouseListener() {
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    if (finalMessageBubble != null) {
-                        if (e.getX() > finalContentComponent.getWidth() || e.getY() > finalContentComponent.getHeight()) {
-                            finalMessageBubble.setBackgroundIcon(finalMessageBubble.getBackgroundNormalIcon());
-                        }
-                    }
-                    super.mouseExited(e);
-                }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    if (finalMessageBubble != null) {
-                        finalMessageBubble.setBackgroundIcon(finalMessageBubble.getBackgroundActiveIcon());
-                    }
-                    super.mouseEntered(e);
-                }
-
-                @Override
-                public void mouseReleased(MouseEvent e) {
-                    if (e.getButton() == MouseEvent.BUTTON3) {
-                        popupMenu.show((Component) e.getSource(), e.getX(), e.getY(), item);
-                    }
-
-                    super.mouseReleased(e);
-                }
-            });
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            if (messageBubble != null) {
+                messageBubble.setBackgroundIcon(messageBubble.getBackgroundActiveIcon());
+            }
         }
 
-        if (finalMessageBubble!=null) {
-            finalMessageBubble.addMouseListener(new MessageMouseListener() {
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-
-                          //  if (e.getX() > finalContentComponent.getWidth() || e.getY() > finalContentComponent.getHeight()) {
-                                finalMessageBubble.setBackgroundIcon(finalMessageBubble.getBackgroundNormalIcon());
-                         //   }
-
-
-                    super.mouseExited(e);
-                }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-
-                    finalMessageBubble.setBackgroundIcon(finalMessageBubble.getBackgroundActiveIcon());
-
-                    super.mouseEntered(e);
-                }
-
-
-                @Override
-                public void mouseReleased(MouseEvent e) {
-                    if (e.getButton() == MouseEvent.BUTTON3) {
-                        popupMenu.show((Component) e.getSource(), e.getX(), e.getY(), item);
-                    }
-                }
-            });
+        @Override
+        public void mouseReleased(MouseEvent e) {
+            if (e.getButton() == MouseEvent.BUTTON3) {
+                popupMenu.show((Component) e.getSource(), e.getX(), e.getY(), item);
+            } else if (e.getButton() == MouseEvent.BUTTON1 && leftClickAction != null) {
+                leftClickAction.accept(e);
+            }
         }
     }
 

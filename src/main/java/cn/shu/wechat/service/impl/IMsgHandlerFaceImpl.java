@@ -591,8 +591,7 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
         }
 
         //查询历史消息
-        List<Message> messages = messageMapper.selectList(Wrappers.<Message>lambdaQuery()
-                .eq(Message::getMsgId, msgId.toString()));
+        List<Message> messages = messageMapper.selectByMsgId(msgId.toString());
         if (messages.isEmpty()) {
             log.error("未获取到历史消息。");
             return null;

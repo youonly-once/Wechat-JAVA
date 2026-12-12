@@ -19,7 +19,6 @@ public class MessageLeftVoiceViewHolder extends MessageVoiceViewHolder {
         this.isGroup = isGroup;
         initComponents();
         initView();
-        setListeners();
     }
 
     protected void initComponents() {

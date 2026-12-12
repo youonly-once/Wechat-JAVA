@@ -2,7 +2,6 @@ package cn.shu.wechat.swing.adapter.message.image;
 
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.components.GBC;
-import cn.shu.wechat.swing.components.message.MessageImageLabel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -12,7 +11,7 @@ import java.awt.*;
  */
 public class MessageLeftImageViewHolder extends BaseMessageViewHolder {
 
-    public MessageImageLabel image = new MessageImageLabel();
+    public JLabel image = new JLabel();
 
     private final boolean isGroup;
 

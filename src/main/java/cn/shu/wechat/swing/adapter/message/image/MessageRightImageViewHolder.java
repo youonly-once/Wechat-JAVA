@@ -2,11 +2,9 @@ package cn.shu.wechat.swing.adapter.message.image;
 
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.components.GBC;
-import cn.shu.wechat.swing.components.message.MessageImageLabel;
 import cn.shu.wechat.utils.IconUtil;
 
 import javax.swing.*;
-import javax.swing.border.LineBorder;
 import java.awt.*;
 
 /**
@@ -16,7 +14,7 @@ import java.awt.*;
  */
 public class MessageRightImageViewHolder extends BaseMessageViewHolder {
 
-    public MessageImageLabel image = new MessageImageLabel();
+    public JLabel image = new JLabel();
 
     public static final int maxHeight = 150;
 

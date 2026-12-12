@@ -16,15 +16,6 @@ import javax.swing.text.*;
  */
 public class JIMSendTextPane extends JTextPane {
 
-    private Object tag;
-
-    public Object getTag() {
-        return tag;
-    }
-
-    public void setTag(Object tag) {
-        this.tag = tag;
-    }
     // 内部类
     // 以下内部类全都用于实现自动强制折行
 

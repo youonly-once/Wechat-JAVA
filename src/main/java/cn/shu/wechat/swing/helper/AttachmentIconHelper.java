@@ -9,11 +9,15 @@ import javax.swing.*;
  * Created by 舒新胜 on 17-6-4.
  */
 public class AttachmentIconHelper {
-    public ImageIcon getImageIcon(String filename) {
+    private AttachmentIconHelper() {
+
+    }
+
+    public static ImageIcon getImageIcon(String filename) {
         return getImageIcon(filename, -1, -1);
     }
 
-    public ImageIcon getImageIcon(String filename, int width, int height) {
+    public static ImageIcon getImageIcon(String filename, int width, int height) {
         String suffix = filename.substring(filename.lastIndexOf(".") + 1);
 
         if (suffix.isEmpty()) {
@@ -30,7 +34,7 @@ public class AttachmentIconHelper {
 
                 } else {
                     //return IconUtil.getIcon(this,"/image/" + mime + ".png"));
-                    return IconUtil.getIcon(this, "/image/" + mime + ".png", width, height);
+                    return IconUtil.getIcon(AttachmentIconHelper.class, "/image/" + mime + ".png", width, height);
 
                 }
             }
@@ -38,11 +42,11 @@ public class AttachmentIconHelper {
         }
     }
 
-    private ImageIcon unknownMimeIcon(int width, int height) {
-        return IconUtil.getIcon(this, "/image/unknown.png", width, height);
+    private static ImageIcon unknownMimeIcon(int width, int height) {
+        return IconUtil.getIcon(AttachmentIconHelper.class, "/image/unknown.png", width, height);
     }
 
-    public String parseMimeType(String mime) {
+    public static String parseMimeType(String mime) {
         String type = mime.substring(0, mime.indexOf("/"));
         String value;
         switch (type) {
@@ -80,7 +84,7 @@ public class AttachmentIconHelper {
      * @param type
      * @return
      */
-    private String parseApplicationMimeType(String type) {
+    private static String parseApplicationMimeType(String type) {
         String subType = type.substring(type.indexOf("/") + 1);
         String value;
         switch (subType) {

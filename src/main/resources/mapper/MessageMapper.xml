@@ -100,6 +100,7 @@
       <case value="5"    resultMap="LinkResultMap"/>    <!-- LINK     → LinkMessage -->
       <case value="6"    resultMap="FileResultMap"/>    <!-- FILE     → FileMessage -->
       <case value="8"    resultMap="ImageResultMap"/>   <!-- PICTURE  → ImageMessage -->
+      <case value="33"    resultMap="ProgramResultMap"/>   <!-- PICTURE  → ImageMessage -->
       <case value="2000" resultMap="LinkResultMap"/>    <!-- TRANSFER → LinkMessage -->
       <!-- PROGRAM(33) 及未枚举的值保持为 AppMessage 本身，无需 case -->
     </discriminator>
@@ -107,6 +108,9 @@
 
   <!-- AppMessage 继承链的公共字段已在 AppResultMap 中映射，此处仅补充 FileMessage 自身新增字段 -->
   <resultMap id="FileResultMap" type="cn.shu.wechat.entity.subtype.app.FileOfAppMessage" extends="AppResultMap">
+    <result column="plain_name" jdbcType="VARCHAR" property="plainName"/>
+  </resultMap>
+  <resultMap id="ProgramResultMap" type="cn.shu.wechat.entity.subtype.app.ProgramOfAppMessage" extends="AppResultMap">
     <result column="plain_name" jdbcType="VARCHAR" property="plainName"/>
   </resultMap>
   <!-- LinkMessage 无新增持久化字段，字段全部来自 AppMessage，故仅继承 AppResultMap -->
@@ -1150,6 +1154,13 @@
         where from_username = #{roomId,jdbcType=VARCHAR} or to_username = #{roomId,jdbcType=VARCHAR}
         order by create_time desc
         limit 0,1
+    </select>
+    <select id="selectByMsgId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List" />
+        from message
+        where msg_id = #{msgId,jdbcType=VARCHAR}
+        order by create_time desc
     </select>
   <select id="selectByPage" resultMap="BaseResultMap">
     select

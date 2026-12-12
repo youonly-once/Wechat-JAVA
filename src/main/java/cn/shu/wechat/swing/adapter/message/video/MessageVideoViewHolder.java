@@ -3,7 +3,6 @@ package cn.shu.wechat.swing.adapter.message.video;
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.components.GradientProgressBarUI;
 import cn.shu.wechat.swing.components.RCProgressBar;
-import cn.shu.wechat.swing.components.message.TagJLayeredPane;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
 
@@ -15,8 +14,8 @@ import java.awt.*;
  */
 
 public class MessageVideoViewHolder extends BaseMessageViewHolder {
-    public static final int maxHeight = 120;
-    public static final int maxWidth = 80;
+    public static final int maxHeight = 240;
+    public static final int maxWidth = 240;
 
     /**
      * 缩略图label
@@ -47,7 +46,7 @@ public class MessageVideoViewHolder extends BaseMessageViewHolder {
         }
     };
 
-    public TagJLayeredPane contentLayeredPane;
+    public JLayeredPane contentLayeredPane;
 
 
     /**
@@ -81,8 +80,8 @@ public class MessageVideoViewHolder extends BaseMessageViewHolder {
     /**
      * @return 组件
      */
-    private TagJLayeredPane getLayerPanel() {
-        contentLayeredPane = new TagJLayeredPane();
+    private JLayeredPane getLayerPanel() {
+        contentLayeredPane = new JLayeredPane();
         contentLayeredPane.setPreferredSize(new Dimension(slaveImgWidth, slaveImgHeight+progressBar.getHeight()));
         contentLayeredPane.setCursor(new Cursor(Cursor.HAND_CURSOR));
         //******************缩略图

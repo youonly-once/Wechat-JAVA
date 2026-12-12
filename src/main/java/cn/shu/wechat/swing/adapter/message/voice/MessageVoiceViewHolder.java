@@ -1,18 +1,24 @@
 package cn.shu.wechat.swing.adapter.message.voice;
 
+import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.components.CountDownJLabel;
 import cn.shu.wechat.swing.components.GradientProgressBarUI;
 import cn.shu.wechat.swing.components.RCProgressBar;
 import cn.shu.wechat.swing.components.SizeAutoAdjustTextArea;
 import cn.shu.wechat.swing.components.message.RCAttachmentMessageBubble;
-import cn.shu.wechat.utils.FontUtil;
+import cn.shu.wechat.swing.media.Mp3Player;
+import cn.shu.wechat.swing.media.VoicePlaybackListenerImpl;
+import cn.shu.wechat.task.DownloadManager;
+import javazoom.jl.decoder.JavaLayerException;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseListener;
+import java.io.File;
+import java.io.FileNotFoundException;
 
 /**
  * 语音消息 ViewHolder 基类
@@ -20,10 +26,13 @@ import java.awt.event.MouseListener;
  */
 public abstract class MessageVoiceViewHolder extends BaseMessageViewHolder {
 
+    private final static Mp3Player player = new Mp3Player();
     public final CountDownJLabel durationText = new CountDownJLabel();
     public final JLabel gapText = new JLabel();
     public final JLabel unitLabel = new JLabel("''");
     public final JLabel voiceImgLabel = new JLabel();
+    public String voicePath;
+    public int voiceLength;
 
     public RCAttachmentMessageBubble messageBubble;
 
@@ -54,13 +63,6 @@ public abstract class MessageVoiceViewHolder extends BaseMessageViewHolder {
         asrPanel.add(asrTextArea, BorderLayout.CENTER);
     }
 
-    protected void setListeners() {
-        MouseAdapter mouseListener = messageBubble.getMouseListener();
-        durationText.addMouseListener(mouseListener);
-        voiceImgLabel.addMouseListener(mouseListener);
-        unitLabel.addMouseListener(mouseListener);
-        gapText.addMouseListener(mouseListener);
-    }
 
     protected void initComponents() {
         progressBar.setUI(new GradientProgressBarUI());
@@ -97,4 +99,33 @@ public abstract class MessageVoiceViewHolder extends BaseMessageViewHolder {
         }
         super.removeNotify();
     }
+
+    public void play() {
+        try {
+            if (StringUtils.isEmpty(voicePath)) {
+                JOptionPane.showMessageDialog(null, "文件不存在，检查文件路径", "播放失败", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            File file = new File(voicePath);
+            if (!file.exists()) {
+                DownloadStatus status = DownloadManager.getStatus(voicePath);
+                if (status == DownloadStatus.RUNNING) {
+                    JOptionPane.showMessageDialog(null, "下载中...", "打开失败", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                JOptionPane.showMessageDialog(null, "文件不存在", "播放失败", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (file.length() <= 0 || voiceLength <= 0) {
+                JOptionPane.showMessageDialog(null, "时长为0", "播放失败", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            //TODO 为什么 VoicePlaybackListenerImpl这个对象被作为GC ROOT不能释放
+            player.play(voicePath, new VoicePlaybackListenerImpl(this, voiceLength));
+        } catch (JavaLayerException | FileNotFoundException ex) {
+            JOptionPane.showMessageDialog(null, ex.getMessage(), "播放失败", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
 }

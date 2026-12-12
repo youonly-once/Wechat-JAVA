@@ -1,7 +1,6 @@
 package cn.shu.wechat.utils;
 
 import lombok.extern.log4j.Log4j2;
-import net.coobird.thumbnailator.tasks.io.ImageSink;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -391,7 +390,7 @@ public class IconUtil {
         return getIcon(context, path, width, width);
     }
 
-    public static ImageIcon getIcon(Object context, String path, int width, int height) {
+    public static ImageIcon getIcon(Class<?> context, String path, int width, int height) {
         String key = width > 0 && height > 0 ? String.format("%s@%dx%d", path, width, height) : path;
 
         try {
@@ -399,7 +398,7 @@ public class IconUtil {
 
                 return CompletableFuture.supplyAsync(() -> {
 
-                    URL url = context.getClass().getResource(path);
+                    URL url = context.getResource(path);
                     if (url == null) {
                         log.error("Icon resource not found: {}", path);
                         return null;
@@ -430,6 +429,10 @@ public class IconUtil {
             return null;
         }
 
+    }
+
+    public static ImageIcon getIcon(Object context, String path, int width, int height) {
+        return getIcon(context.getClass(), path, width, height);
     }
 
     private static <T> BufferedImage getBufferedImage(T url) {
