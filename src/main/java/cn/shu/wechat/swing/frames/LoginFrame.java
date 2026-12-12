@@ -21,6 +21,7 @@ import cn.shu.wechat.utils.*;
 import com.melloware.jintellitype.HotkeyListener;
 import com.melloware.jintellitype.JIntellitype;
 import lombok.extern.log4j.Log4j2;
+import org.bytedeco.javacpp.Loader;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -33,8 +34,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.util.List;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -373,6 +374,13 @@ public final class LoginFrame extends JFrame {
                         .map(userId -> new RoomItem(Core.getMemberMap().get(userId), "", 0, false))
                         .collect(Collectors.toList());
                 RoomsPanel.getContext().addRoom(roomItems);
+            });
+            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+                //提前加载，否则首次使用发视频卡顿
+                Loader.load(org.bytedeco.ffmpeg.global.avutil.class,
+                        org.bytedeco.ffmpeg.global.avcodec.class,
+                        org.bytedeco.ffmpeg.global.avformat.class,
+                        org.bytedeco.ffmpeg.global.swscale.class);
             });
 
 
