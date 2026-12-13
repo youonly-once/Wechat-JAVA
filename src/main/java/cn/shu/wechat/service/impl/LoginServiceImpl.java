@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
 public class LoginServiceImpl implements LoginService {
 
 
-    private final Set<String> msgIds = new HashSet<>();
+    private final List<String> msgIds = new ArrayList<>(10);
 
     @Resource
     private MsgCenter msgCenter;
@@ -435,10 +435,9 @@ public class LoginServiceImpl implements LoginService {
             case ADD_OR_DEL_CONTACT:
             case NEW_MSG:
                 if (!webWxSyncMsg.getModContactList().isEmpty()) {
-                    //  ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
-
-                    msgCenter.handleModContact(webWxSyncMsg.getModContactList());
-                    // });
+                    ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
+                        msgCenter.handleModContact(webWxSyncMsg.getModContactList());
+                    });
                 }
                 //新消息
                 for (AddMsgList msg : webWxSyncMsg.getAddMsgList()) {
@@ -448,12 +447,7 @@ public class LoginServiceImpl implements LoginService {
                     }
                     msgIds.add(msg.getMsgId());
                     ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
-                        //=============加载群成员==============
-                        MsgCenter.groupMsgFormat(msg);
-                        Contacts contacts = ContactsTools.loadUserInfo(msg.getFromUserName(), msg.getToUserName(), msg.getMemberName(), msg);
-                        //联系人修改
-
-                        msgCenter.handleNewMsg(msg, contacts);
+                        msgCenter.handleNewMsg(msg);
                     });
                 }
 

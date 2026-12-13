@@ -19,8 +19,6 @@ import java.util.UUID;
  * 三个核心入口：
  * <ul>
  *   <li>{@link #prepareIncoming(AddMsgList)} — 入站消息预处理（多态分发到子类的 prepareIncoming 方法）</li>
- *   <li>{@link #fromAddMsgList(AddMsgList)} — 从 AddMsgList 构造对应的子类 Message 实例</li>
- *   <li>{@link #narrow(Message)} / {@link #narrowApp(Message)} — Message → 子类窄转型</li>
  * </ul>
  */
 public class MessageFactory {
@@ -39,8 +37,7 @@ public class MessageFactory {
     public static Message prepareIncoming(AddMsgList msg) {
 
 
-        Message m = instantiateByType(WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType())
-                , WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(msg.getAppMsgType()));
+        Message m = instantiateByType(msg.getType(), msg.getAppMsgType());
         if (m == null){
             return null;
         }
@@ -59,28 +56,30 @@ public class MessageFactory {
     // ==================== 类型分发：按 msgType 构造子类实例 ====================
 
     private static Message instantiateByType(WxRespConstant.WXReceiveMsgCodeEnum type
-            , WxRespConstant.WXReceiveMsgCodeOfAppEnum msgAppType) {
+            , int msgAppType) {
         if (type == null) return null;
         return switch (type) {
             case MSGTYPE_TEXT     -> new TextMessage();
+            case MSGTYPE_EMOTICON -> new EmoticonMessage();
             case MSGTYPE_IMAGE     -> new ImageMessage();
             case MSGTYPE_VOICE    -> new VoiceMessage();
-            case MSGTYPE_VERIFYMSG -> new ContactsCardMessage();
-            case MSGTYPE_SHARECARD    -> new ContactsCardMessage();
-            case MSGTYPE_MAP -> new MapMessage();
             case MSGTYPE_MICROVIDEO,MSGTYPE_VIDEO  -> new VideoMessage();
-            case MSGTYPE_EMOTICON    -> new EmoticonMessage();
-            case MSGTYPE_APP    -> switch (msgAppType) {
-                 case LINK -> new LinkOfAppMessage();
-                 case PROGRAM -> new ProgramOfAppMessage();
-                 case MUSIC -> new MusicOfAppMessage();
-                 case PICTURE -> new PictureOfAppMessage();
-                 case TRANSFER -> new TransferOfAppMessage();
-                 case FILE ->  new FileOfAppMessage();
-                default -> new LinkOfAppMessage();
-            };
             case MSGTYPE_SYS -> new SystemMessage();
             case MSGTYPE_RECALLED -> new RecalledMessage();
+            case MSGTYPE_APP -> switch (WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(msgAppType)) {
+                case FILE -> new FileOfAppMessage();
+                case LINK -> new LinkOfAppMessage();
+                case PROGRAM -> new ProgramOfAppMessage();
+                case MUSIC -> new MusicOfAppMessage();
+                case PICTURE -> new PictureOfAppMessage();
+                case TRANSFER -> new TransferOfAppMessage();
+                default -> new LinkOfAppMessage();
+            };
+            case MSGTYPE_VERIFYMSG, MSGTYPE_SHARECARD -> new ContactsCardMessage();
+            case MSGTYPE_MAP -> new MapMessage();
+            case MSGTYPE_LOCATION -> new LocationMessage();
+
+
             default    -> null;
         };
     }
@@ -114,6 +113,7 @@ public class MessageFactory {
 
         // 群聊上下文属性
         boolean isGroup = msg.isGroupMsg();
+        m.setGroup(isGroup);
         boolean fromOther = !msg.getFromUserName().equals(Core.getUserName());
         if (isGroup && fromOther) {
             m.setFromMemberOfGroupUsername(msg.getMemberName());
@@ -139,14 +139,9 @@ public class MessageFactory {
                 .LocalID(msg.getMsgId())
                 .MsgID(msg.getNewMsgId() + "").build()));
         m.setMsgJson(JSON.toJSONString(msg));
-        // 子类专属字段由各自的 fillSubtypeFields 填充（多态）
-        if (m.getFromUsername().startsWith("@@") || m.getToUsername().startsWith("@@")) {
-            m.setGroup(true);
-        }else{
-            m.setGroup(false);
-        }
+
         //显示的名称
-        if (m.isGroup()) {
+        if (isGroup) {
             //如果是群则显示群成员名称
             m.setPlainName(m.getFromMemberOfGroupDisplayname());
         } else {

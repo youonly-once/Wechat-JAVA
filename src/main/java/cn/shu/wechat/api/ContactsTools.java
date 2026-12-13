@@ -930,73 +930,51 @@ public class ContactsTools {
         }
 
         if ("@placeholder_foldgroup".equals(userName)) {
+            //折叠的群聊正常消息内容不影响，只是通知类的消息会走到这里
             log.warn("折叠的群聊！");
-            Contacts contacts = new Contacts();
-            contacts.setUsername(userName);
-            contacts.setNickname("折叠的群聊");
-            contacts.setMutualCreate(true);
             return null;
         }
 
         Contacts contacts = Core.getMemberMap().get(userName);
-        if (contacts != null && contacts.isMutualCreate()) {
-            //手动创建的
+        if (contacts != null && contacts.isManualCreate()) {
+            //上次获取失败时，手动创建的contacts对象
             contacts = null;
         }
         if (contacts == null) {
             log.error("用户不存在！{}", userName);
-
+            DownloadTask<Void> task = new DownloadTask<>();
             if (ContactsTools.isRoomContact(userName)) {
-                DownloadTask<Void> task2 = new DownloadTask<>();
-                task2.setGroupName(userName);
-                task2.setType(DownloadType.GetBatchContacts);
-                DownloadManager.submitAwait(task2);
+                task.setGroupName(userName);
+                task.setType(DownloadType.GetBatchContacts);
             } else {
-                DownloadTask<Void> task1 = new DownloadTask<>();
-                task1.setTaskId("webWxGetContact");
-                task1.setType(DownloadType.GetContacts);
-                DownloadManager.submitAwait(task1);
+                task.setType(DownloadType.GetContacts);
             }
-
+            DownloadManager.submitAwait(task);
             contacts = Core.getMemberMap().get(userName);
-            if (contacts != null) {
-                log.info("获取成功：{},{}", userName, contacts);
+        } else if (ContactsTools.isRoomContact(userName)) {
+
+            if (CollectionUtils.isEmpty(contacts.getMemberlist())) {
+                DownloadTask<Void> task = new DownloadTask<>();
+                task.setGroupName(userName);
+                task.setType(DownloadType.GetBatchContacts);
+                DownloadManager.submitAwait(task);
             }
-        } else if (ContactsTools.isRoomContact(userName)
-                && StringUtils.isNotEmpty(memberName)) {
-            //群成员发的消息
-            if (Core.getMemberMap().containsKey(memberName)) {
-                //群成员是我的好友，群信息没有当前成员则添加进去
+            if (ContactsTools.getMemberOfGroup(userName, memberName) == null) {
+                Contacts memberContacts = Core.getMemberMap().get(memberName);
+                log.error("群用户或者群成员信息不完整，添加好友进去{}", memberContacts);
+                Core.getMemberMap().get(userName).getMemberlist().add(memberContacts);
 
-                if (ContactsTools.getMemberOfGroup(userName, memberName) == null) {
-                    Contacts memberContacts = Core.getMemberMap().get(memberName);
-                    log.error("群用户或者群成员信息不完整，添加好友进去{}", memberContacts);
-                    Core.getMemberMap().get(userName).getMemberlist().add(memberContacts);
-                }
-
-            } else if (CollectionUtils.isEmpty(contacts.getMemberlist())
-                    || ContactsTools.getMemberOfGroup(userName, memberName) == null) {
-                //群成员非好友 且 群里面没有该用户信息 则加载群成员数据
-
-                log.error("群用户或者群成员信息不完整！{}，{}", contacts.getMemberlist().size(), userName);
-                DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-                objectDownloadTask.setGroupName(userName);
-                objectDownloadTask.setType(DownloadType.GetBatchContacts);
-                DownloadManager.submitAwait(objectDownloadTask);
-                contacts = Core.getMemberMap().get(userName);
-                if (contacts != null && ContactsTools.getMemberOfGroup(userName, memberName) != null) {
-                    log.info("获取成功：{},{}", userName, contacts);
-                }
-                if (ContactsTools.getMemberOfGroup(userName, memberName) != null) {
-                    log.info("成员获取成功：{},{}", userName, contacts);
-                }
             }
         }
         if (contacts == null) {
+            contacts = Core.getMemberMap().get(userName);
+            if (contacts != null) {
+                return contacts;
+            }
             contacts = new Contacts();
             contacts.setUsername(userName);
-            contacts.setNickname("未知");
-            contacts.setMutualCreate(true);
+            contacts.setNickname("未知-" + System.currentTimeMillis());
+            contacts.setManualCreate(true);
             ContactsTools.addContacts(contacts);
             log.error("未知联系人消息{}", msg);
         }

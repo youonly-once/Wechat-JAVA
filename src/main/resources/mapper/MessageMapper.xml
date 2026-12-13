@@ -36,9 +36,11 @@
       <case value="1"     resultMap="TextResultMap"/>
       <case value="3"     resultMap="ImageResultMap"/>
       <case value="34"    resultMap="VoiceResultMap"/>
+      <case value="37"    resultMap="ContactsCardResultMap"/>
       <case value="42"    resultMap="ContactsCardResultMap"/>
       <case value="43"    resultMap="VideoResultMap"/>
       <case value="47"    resultMap="EmoticonResultMap"/>
+      <case value="48"    resultMap="LocationResultMap"/>
       <case value="49"    resultMap="AppResultMap"/>
       <case value="62"    resultMap="VideoResultMap"/>
       <case value="8888"  resultMap="MapResultMap"/>
@@ -144,6 +146,7 @@
     <result column="thumb_url" jdbcType="VARCHAR" property="thumbUrl"/>
   </resultMap>
   <resultMap id="SystemResultMap"        type="cn.shu.wechat.entity.subtype.SystemMessage"        extends="BaseResultMap"/>
+  <resultMap id="LocationResultMap"      type="cn.shu.wechat.entity.subtype.LocationMessage"      extends="BaseResultMap"/>
   <resultMap id="RecalledResultMap"      type="cn.shu.wechat.entity.subtype.RecalledMessage"      extends="BaseResultMap"/>
 
   <sql id="Example_Where_Clause">

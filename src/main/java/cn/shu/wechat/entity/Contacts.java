@@ -120,7 +120,7 @@ public class Contacts {
 
     @Getter
     @Setter
-    private boolean mutualCreate;
+    private boolean manualCreate;
 
 
     /**

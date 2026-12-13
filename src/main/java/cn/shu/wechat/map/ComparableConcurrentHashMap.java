@@ -17,8 +17,12 @@ public class ComparableConcurrentHashMap<K, V> extends ConcurrentHashMap<K, V> {
     @Override
     public V put(K key, V newVal) {
         // 问题5A：compute 保证原子读-替换；compare 逻辑异步执行，避免重映射函数内做阻塞 IO 持有桶锁时间过长
+
         if (Core.isCompare() && newVal instanceof Contacts) {
             Contacts contacts = (Contacts) newVal;
+            if (contacts.isManualCreate()) {
+                return super.put(key, newVal);
+            }
             if (contacts.getType() == Contacts.ContactsType.ORDINARY_USER) {
                 return super.compute(key, (k, oldVal) -> {
                     if (oldVal != null) {

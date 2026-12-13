@@ -1,37 +1,35 @@
 package cn.shu.wechat.core;
 
 import cn.shu.wechat.api.ContactsTools;
-import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.WxRespConstant;
-import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.entity.subtype.MessageFactory;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.service.IMsgHandlerFace;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
+import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
-import cn.shu.wechat.utils.*;
+import cn.shu.wechat.utils.ChatUtil;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
+import cn.shu.wechat.utils.LogUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
-import java.util.concurrent.CompletableFuture;
+import javax.swing.*;
+import java.util.ArrayList;
+import java.util.List;
 
-import static cn.shu.wechat.constant.WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_APP;
 import static cn.shu.wechat.constant.WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT;
 
 /**
@@ -268,11 +266,10 @@ public class MsgCenter {
         log.info("联系人修改:{}",ContactsTools.getContactDisplayNameByUserName(contacts));
         if (contacts != null) {
             if (ContactsTools.isRoomContact(contacts)) {
-                log.info("联系人修改后重新群成员详细信息:{}",ContactsTools.getContactDisplayNameByUserName(contacts));
                 DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
                 objectDownloadTask.setGroupName(contacts.getUsername());
                 objectDownloadTask.setType(DownloadType.GetBatchContacts);
-                DownloadManager.submitAwait(objectDownloadTask);
+                DownloadManager.submit(objectDownloadTask);
             }else{
                 ContactsTools.addContacts(contacts);
             }
@@ -298,13 +295,59 @@ public class MsgCenter {
     }
 
     /**
+     * 处理系统通知消息（msgType=51）
+     * <p>
+     * 该类型不产生聊天消息，只负责会话列表同步：
+     * <ul>
+     *   <li>INITED / SYNC_CONV：按 StatusNotifyUserName 批量补齐会话列表</li>
+     *   <li>ENTER_SESSION / READED：其他平台已读的通知，清除未读数并将会话置顶</li>
+     * </ul>
+     *
+     * @param msg 系统通知消息
+     */
+    private void handleStatusNotify(AddMsgList msg) {
+        switch (WxRespConstant.WXReceiveMsgStatusNotifyCodeEnum.getByCode(msg.getStatusNotifyCode())) {
+            case INITED, SYNC_CONV -> {
+                if (StringUtils.isBlank(msg.getStatusNotifyUserName())) {
+                    return;
+                }
+                List<RoomItem> rooms = new ArrayList<>();
+                for (String userId : msg.getStatusNotifyUserName().split(",")) {
+                    Contacts roomContact = Core.getMemberMap().get(userId);
+                    if (roomContact != null) {
+                        rooms.add(new RoomItem(roomContact, "", 0, false));
+                    }
+                }
+                SwingUtilities.invokeLater(() -> RoomsPanel.getContext().addRoom(rooms));
+            }
+            case ENTER_SESSION, READED, QUIT_SESSION -> {
+                //=============用户在其他平台消息已读的通知=============
+                String toUserName = msg.getToUserName();
+                //更新聊天列表未读数量
+                RoomsPanel.getContext().hasRead(toUserName);
+                if (!Core.getRecentContacts().contains(toUserName)
+                        && !(ContactsTools.getContactNickNameByUserName(toUserName)).startsWith("未知-")) {
+                    SwingUtilities.invokeLater(() -> {
+                        RoomsPanel.getContext().addRoomFirst(toUserName);
+                        Core.getRecentContacts().add(toUserName);
+                    });
+                }
+            }
+            default -> log.debug("忽略系统通知：statusNotifyCode={}", msg.getStatusNotifyCode());
+        }
+    }
+
+    /**
      * 接收消息，放入队列
      *
      * @param msg 新消息
      * @author ShuXinSheng
      * @date 2017年4月23日 下午2:30:48
      */
-    public void handleNewMsg(AddMsgList msg, Contacts contacts) {
+    public void handleNewMsg(AddMsgList msg) {
+        groupMsgFormat(msg);
+        Contacts contacts = ContactsTools.loadUserInfo(msg.getFromUserName(), msg.getToUserName(), msg.getMemberName(), msg);
+
         if (msg.getNewMsgId() != Long.parseLong(msg.getMsgId())) {
             log.error("newMsgId！=msgId");
         }
@@ -319,22 +362,26 @@ public class MsgCenter {
             msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_MAP;
         }
 
-        //=============群消息处理=============
-        //groupMsgFormat(msg);
 
 
         msg.setType(msgType);
 
+        //=============系统通知：会话列表同步、已读状态更新（不产生聊天消息）=============
+        if (msgType == WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_STATUSNOTIFY) {
+            handleStatusNotify(msg);
+            return;
+        }
+
+
         //=============打印日志==============
         String logStr = LogUtil.printFromMeg(msg, msgType.getDesc());
-        //=============如果是当前房间 发送已读通知==============
+        //=============如果是当前正在聊天的房间，收到对方发来的消息，则给手机发送消息已读通知==============
         if (msg.getFromUserName().equals(ChatPanelContainer.getCurrRoomId()) && MainFrame.getContext().isActive()) {
             ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
                 try {
                     MessageTools.sendStatusNotify(msg.getFromUserName());
-                } catch (IOException | InterruptedException e) {
+                } catch (Exception e) {
                     log.warn(e.getMessage());
-                    throw new RuntimeException(e);
                 }
             });
         }
@@ -346,12 +393,15 @@ public class MsgCenter {
             Message  message = MessageFactory.prepareIncoming(msg);
             if (message != null) {
                 //聊天界面
-                updateUI(message, msg,contacts);
+                if (contacts != null) {
+                    //联系人修改
+                    updateUI(message, msg, contacts);
+                }
+
                 messageMapper.insertSelective(message);
             }
         } catch (Exception e) {
             log.warn("消息预处理失败: msgType={}, 回退默认处理", msg.getMsgType(), e);
-          //  message = MessageFactory.fromAddMsgList(msg);
         }
 
         processExtra(msg);
