@@ -50,12 +50,6 @@ public class MsgCenter {
 
     @Resource
     private MessageMapper messageMapper;
-    @Autowired
-    private LoginService loginService;
-
-    // @Resource
-  //  private LoginService loginService;
-
     /**
      * 群消息处理
      *
@@ -243,20 +237,6 @@ public class MsgCenter {
                 || message.getToUsername().equals(ChatPanelContainer.getCurrRoomId());
     }
 
-
-    /**
-     * 判断是否为本人发得消息
-     *
-     * @param message
-     * @return
-     */
-    private boolean isSelfMessage(Message message) {
-        return Core.getUserName().equals(message.getFromUsername())
-                || Core.getUserName().equals(message.getFromMemberOfGroupUsername());
-    }
-
-
-
     /**
      * 处理联系人修改消息
      *
@@ -326,7 +306,8 @@ public class MsgCenter {
                 //更新聊天列表未读数量
                 RoomsPanel.getContext().hasRead(toUserName);
                 if (!Core.getRecentContacts().contains(toUserName)
-                        && !(ContactsTools.getContactNickNameByUserName(toUserName)).startsWith("未知-")) {
+                        && Core.getMemberMap().containsKey(toUserName)
+                        && !Core.getMemberMap().get(toUserName).isManualCreate()) {
                     SwingUtilities.invokeLater(() -> {
                         RoomsPanel.getContext().addRoomFirst(toUserName);
                         Core.getRecentContacts().add(toUserName);
@@ -408,24 +389,4 @@ public class MsgCenter {
 
     }
 
-    /**
-     * 文本消息格式化
-     * @param msg 消息
-     */
-    private void textMsgFormat(AddMsgList msg){
-        String content = msg.getContent();
-        //获取自己在群里的备注
-        String groupMyUserNickNameOfGroup = ContactsTools.getMemberDisplayNameOfGroup(msg.getFromUserName(), Core.getUserName());
-        //判断是否@自己
-        if ( groupMyUserNickNameOfGroup!= null
-                && content.contains("@" + groupMyUserNickNameOfGroup + " ")) {
-            msg.setMentionMe(true);
-            //消息发送成员昵称
-            String groupOtherUserNickNameOfGroup =
-                    ContactsTools.getMemberDisplayNameOfGroup(msg.getFromUserName(), msg.getMemberName());
-            msg.setMentionMeUserNickName(groupOtherUserNickNameOfGroup);
-        }
-        //@用户后面的空白符 JLabel不支持显示  需要替换
-        msg.setContent(content.replace(" "," "));
-    }
 }
