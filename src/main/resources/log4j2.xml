@@ -20,9 +20,8 @@
         <!-- 这个会打印出所有的info及以下级别的信息，每次大小超过size，则这size大小的日志会自动存入按年份-月份建立的文件夹下面并进行压缩，作为存档-->
         <RollingFile name="RollingFileInfo" fileName="logs/info/info.log"
                      filePattern="logs/$${date:yyyy-MM}/info-%d{yyyy-MM-dd}-%i.log">
-            <!--控制台只输出level及以上级别的信息（onMatch），其他的直接拒绝（onMismatch）-->
-            <ThresholdFilter level="info" onMatch="ACCEPT" onMismatch="DENY"/>
-            <PatternLayout pattern="[%d{yyyy-MM-dd HH:mm:ss:SSS}] [%p] - %t - %l - %m%n"/>
+            <LevelMatchFilter level="info" onMatch="ACCEPT" onMismatch="DENY"/>
+            <PatternLayout pattern="[%d{yyyy-MM-dd HH:mm:ss:SSS}] [%p] - %t - %c{1.} - %m%n"/>
             <Policies>
                 <TimeBasedTriggeringPolicy/>
                 <SizeBasedTriggeringPolicy size="100 MB"/>
@@ -31,8 +30,8 @@
 
         <RollingFile name="RollingFileWarn" fileName="logs/warn/warn.log"
                      filePattern="logs/$${date:yyyy-MM}/warn-%d{yyyy-MM-dd}-%i.log">
-            <ThresholdFilter level="warn" onMatch="ACCEPT" onMismatch="DENY"/>
-            <PatternLayout pattern="[%d{yyyy-MM-dd HH:mm:ss:SSS}] [%p] - %t - %l - %m%n"/>
+            <LevelMatchFilter level="warn" onMatch="ACCEPT" onMismatch="DENY"/>
+            <PatternLayout pattern="[%d{yyyy-MM-dd HH:mm:ss:SSS}] [%p] - %t - %c{1.} - %m%n"/>
             <Policies>
                 <TimeBasedTriggeringPolicy/>
                 <SizeBasedTriggeringPolicy size="100 MB"/>
@@ -43,7 +42,7 @@
 
         <RollingFile name="RollingFileError" fileName="logs/error/error.log"
                      filePattern="logs/$${date:yyyy-MM}/error-%d{yyyy-MM-dd}-%i.log">
-            <ThresholdFilter level="error" onMatch="ACCEPT" onMismatch="DENY"/>
+            <LevelMatchFilter level="error" onMatch="ACCEPT" onMismatch="DENY"/>
             <PatternLayout pattern="[%d{yyyy-MM-dd HH:mm:ss:SSS}] [%p] - %t - %l - %m%n"/>
             <Policies>
                 <TimeBasedTriggeringPolicy/>
@@ -51,65 +50,21 @@
             </Policies>
         </RollingFile>
     </appenders>
-    <!--然后定义logger，只有定义了logger并引入的appender，appender才会生效-->
     <loggers>
-        <!--过滤掉spring和mybatis的一些无用的DEBUG信息-->
-        <logger name="org.springframework" level="INFO"/>
-        <logger name="org.mybatis" level="INFO"/>
-        <logger name="cn.shu.wechat.mapper" level="TRACE"/>
-        <logger name="jdbc" level="debug" additivity="false">
-            <appender-ref ref="Console"/>
-        </logger>
-        <root level="all"><!--其他logger输出所有的日志信息-->
+        <root level="info">
             <appender-ref ref="Console"/>
             <appender-ref ref="RollingFileInfo"/>
             <appender-ref ref="RollingFileWarn"/>
             <appender-ref ref="RollingFileError"/>
         </root>
         <logger name="log4jdbc.log4j2" level="INFO" additivity="false">
-            <MarkerFilter marker="LOG4JDBC_EXCEPTION" onMatch="DENY" onMismatch="NEUTRAL"/>
-            <appender-ref ref="RollingFileError"/>
-            <appender-ref ref="Console"/>
-        </logger>
-                <logger name="log4jdbc.log4j2" level="all" additivity="false">
-                    <MarkerFilter marker="LOG4JDBC_SQL" onMatch="ACCEPT" onMismatch="NEUTRAL"/>
-                    <appender-ref ref="Console"/>
-                </logger>
-             <logger name="log4jdbc.log4j2" level="info" additivity="false">
-                 <MarkerFilter marker="LOG4JDBC_NON_STATEMENT" onMatch="DENY" onMismatch="NEUTRAL"/>
-                 <appender-ref ref="Console"/>
-             </logger>
-             <logger name="log4jdbc.log4j2" level="info" additivity="false">
-                 <MarkerFilter marker="LOG4JDBC_AUDIT" onMatch="ACCEPT" onMismatch="DENY"/>
-                 <appender-ref ref="Console"/>
-             </logger>
-             <logger name="log4jdbc.log4j2" level="info" additivity="false">
-                 <MarkerFilter marker="LOG4JDBC_RESULTSET" onMatch="ACCEPT" onMismatch="DENY"/>
-                 <appender-ref ref="Console"/>
-             </logger>
-             <logger name="log4jdbc.log4j2" level="info" additivity="false">
-                 <MarkerFilter marker="LOG4JDBC_CONNECTION" onMatch="ACCEPT" onMismatch="DENY"/>
-                 <appender-ref ref="Console"/>
-             </logger>
-                <logger name="log4jdbc.log4j2" level="INFO" additivity="false">
-                    <MarkerFilter marker="LOG4JDBC_RESULTSETTABLE" onMatch="DENY" onMismatch="NEUTRAL"/>
-                    <appender-ref ref="Console"/>
-                </logger>
-        <!--打印查询语句-->
-        <logger name="log4jdbc.log4j2" level="INFO" additivity="false">
-            <MarkerFilter marker="LOG4JDBC_SELECT" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Filters>
+                <MarkerFilter marker="LOG4JDBC_SQL" onMatch="ACCEPT" onMismatch="DENY"/>
+                <MarkerFilter marker="LOG4JDBC_SELECT" onMatch="ACCEPT" onMismatch="DENY"/>
+            </Filters>
             <appender-ref ref="Console"/>
             <appender-ref ref="RollingFileInfo"/>
         </logger>
-                <logger name="log4jdbc.log4j2" level="info" additivity="false">
-                    <MarkerFilter marker="LOG4JDBC_RESULTSET" onMatch="ACCEPT" onMismatch="DENY"/>
-                    <appender-ref ref="Console"/>
-                </logger>
-                <logger name="log4jdbc.log4j2" level="INFO" additivity="false">
-                    <MarkerFilter marker="LOG4JDBC_NON_STATEMENT" onMatch="DENY" onMismatch="NEUTRAL"/>
-                    <appender-ref ref="Console"/>
-                    <appender-ref ref="RollingFileInfo"/>
-                </logger>
     </loggers>
 
 </configuration>
