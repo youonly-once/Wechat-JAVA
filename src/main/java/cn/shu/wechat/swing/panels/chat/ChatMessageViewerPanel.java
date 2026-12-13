@@ -18,6 +18,7 @@ import lombok.extern.log4j.Log4j2;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -65,11 +66,17 @@ public class ChatMessageViewerPanel extends ParentAvailablePanel {
             try {
                 MessageMapper mapper = SpringContextHolder.getBean(MessageMapper.class);
                 Contacts contacts = Core.getMemberMap().get(roomId);
+                if (contacts == null) {
+                    resetLoadStateOnEdt();
+                    return;
+                }
                 String remarkName = ContactsTools.getContactRemarkNameByUserName(contacts);
                 String nickName = ContactsTools.getContactNickNameByUserName(contacts);
-                java.util.List<Message> messageList = mapper.selectByPage(messageItems.size(), PAGE_LENGTH, roomId, remarkName, nickName, null);
-                int i = 0;
-                for (Message message : messageList) {
+                java.util.List<Message> messageList = mapper.selectByPage(messageItems.size(), PAGE_LENGTH + 1, roomId, remarkName, nickName, null);
+                ArrayList<Message> finalMessageList = new ArrayList<>(PAGE_LENGTH);
+                int displayCount = Math.min(messageList.size(), PAGE_LENGTH);
+                for (int i = 0; i < displayCount; i++) {
+                    Message message = messageList.get(i);
                     if (message.getIsSend()) {
                         message.setFromUsername(Core.getUserName());
                         message.setToUsername(roomId);
@@ -80,36 +87,25 @@ public class ChatMessageViewerPanel extends ParentAvailablePanel {
                         message.setFromUsername(roomId);
                         message.setToUsername(Core.getUserName());
                         if (ContactsTools.isRoomContact(roomId)) {
-                            java.util.List<Contacts> members = Core.getMemberMap().get(roomId).getMemberlist();
+                            java.util.List<Contacts> members = contacts.getMemberlist();
+                            if (members == null || members.isEmpty()) {
+                                resetLoadStateOnEdt();
+                                return;
+                            }
                             ContactsTools.findGroupMember(members, message).ifPresent(member ->
                                     message.setFromMemberOfGroupUsername(member.getUsername())
                             );
                         }
                     }
-                    // ContactsTools.loadUserInfo(message.getFromUsername(), message.getToUsername(), message.getFromMemberOfGroupUsername(), message);
                     if (i + 1 < messageList.size()) {
                         message.setPreMessageTime(messageList.get(i + 1).getMessageTime());
                     }
-
-//                        SwingUtilities.invokeLater(() -> {
-//                            try {
-//
-//                                messageItems.addFirst(message);
-//                                messageListView.notifyItemRangeInsertedHead(0, 1);
-//
-//                            } finally {
-//                                isLoadHis = false;
-//                                ((ChatPanel)((ChatMessagePanel) ChatMessageViewerPanel.this.getParentPanel()).getParentPanel()).getTitlePanel().hideStatusLabel();
-//                            }
-//                        });
-                    i++;
+                    finalMessageList.addFirst(message);
                 }
 
-                messageList = messageList.reversed();
-                List<Message> finalMessageList = messageList;
                 SwingUtilities.invokeLater(() -> {
                     try {
-                        if (finalMessageList != null && !finalMessageList.isEmpty()) {
+                        if (!finalMessageList.isEmpty()) {
                             messageItems.addAll(0, finalMessageList);
                             messageListView.notifyItemRangeInsertedHead(0, finalMessageList.size());
                         }
@@ -121,7 +117,15 @@ public class ChatMessageViewerPanel extends ParentAvailablePanel {
                 });
             } catch (Exception e) {
                 log.error(e.getMessage(), e);
+                resetLoadStateOnEdt();
             }
+        });
+    }
+
+    private void resetLoadStateOnEdt() {
+        SwingUtilities.invokeLater(() -> {
+            isLoadHis = false;
+            ((ChatPanel) ((ChatMessagePanel) ChatMessageViewerPanel.this.getParentPanel()).getParentPanel()).getTitlePanel().hideStatusLabel();
         });
     }
 
