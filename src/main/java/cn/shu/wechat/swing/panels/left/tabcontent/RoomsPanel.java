@@ -322,9 +322,10 @@ public class RoomsPanel extends ParentAvailablePanel {
                 //最新消息移到首行
                 if (i != 0) {
                     roomItemList.addFirst(roomItemList.remove(i));
-                    //重绘整个列表
-                    roomItemsListView.notifyDataSetChanged(false);
-
+                    //局部更新：仅将该会话的组件移动到首位并刷新其内容，
+                    //避免 notifyDataSetChanged 式的整表重建（每条消息都重绑全部会话并派发N个头像任务）
+                    roomItemsListView.notifyItemMoved(i, 0);
+                    roomItemsListView.notifyItemChanged(0);
                 } else {
                     //当前消息位于首行，则无需重绘整个列表
                     roomItemsListView.notifyItemChanged(0);

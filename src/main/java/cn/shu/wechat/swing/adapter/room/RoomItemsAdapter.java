@@ -166,7 +166,9 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
             JMenuItem delItem = new JMenuItem("删除");
             delItem.setFont(FontUtil.getDefaultFont(14));
             delItem.setIcon(IconUtil.getIcon(this, "/image/delete.png"));
-            delItem.addActionListener(e -> RoomsPanel.getContext().removeItem(position, roomId));
+            //按 roomId 定位删除，不依赖缓存的位置值：
+            //局部移动更新（notifyItemMoved）后未重绑的会话，其监听器中的 position 已过期
+            delItem.addActionListener(e -> RoomsPanel.getContext().removeItem(roomId));
             this.add(delItem);
         }
     }

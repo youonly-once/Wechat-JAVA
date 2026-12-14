@@ -61,6 +61,12 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
 
     private long lastWheelTime = 0;
 
+    /**
+     * 置为 true 时跳过 contentPanel.remove(int) 中的监听器清理。
+     * 仅供 notifyItemMoved 移动组件时临时使用：组件并未被丢弃，摘除监听器会使其失去交互能力
+     */
+    private boolean suppressListenerCleanup = false;
+
     public RCListView() {
         this(0, 0);
     }
@@ -124,7 +130,9 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
         contentPanel = new JPanel(){
             @Override
             public void remove(int index) {
-                adapter.removeAllListenersRecursively(getItem(index));
+                if (!suppressListenerCleanup) {
+                    adapter.removeAllListenersRecursively(getItem(index));
+                }
                 super.remove(index);
             }
 
@@ -305,6 +313,32 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
 
     }
 
+    /**
+     * 将组件从 from 位置移动到 to 位置。
+     * 仅调整视图 z 序并局部重排，不重建、不重绑其它任何组件；
+     * 数据层的顺序调整须由调用方先行完成（如 list.addFirst(list.remove(from))），
+     * 移动后视图索引 k 与数据索引 k 重新对齐。
+     * 不适用于带 Header 的列表（Header 的 z 序位置不随数据索引调整）。
+     */
+    public void notifyItemMoved(int from, int to) {
+        int count = contentPanel.getComponentCount();
+        if (from < 0 || from >= count || to < 0 || to >= count || from == to) {
+            return;
+        }
+        Component comp = contentPanel.getComponent(from);
+        suppressListenerCleanup = true;
+        try {
+            //组件先从容器移除，再插入到目标 z 序位置；
+            //跳过 remove(int) 重写里的监听器清理，避免移动后的组件失去点击等交互
+            contentPanel.remove(from);
+            contentPanel.add(comp, Math.min(to, contentPanel.getComponentCount()));
+        } finally {
+            suppressListenerCleanup = false;
+        }
+        contentPanel.revalidate();
+        contentPanel.repaint();
+    }
+
 
 
     /**
@@ -483,9 +517,6 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
         contentPanel.revalidate();
         contentPanel.repaint();
     }
-
-
-
 
     public Component getItem(int n) {
         return contentPanel.getComponent(n);
