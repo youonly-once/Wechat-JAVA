@@ -236,35 +236,52 @@ public class SearchPanel extends ParentAvailablePanel {
      * @param key
      */
     private void searchAndListMessage(String key) {
-        MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
-        List<Message> messages = messageMapper.selectList(Wrappers.<Message>lambdaQuery().like(Message::getPlaintext, key)
-                .orderByDesc(Message::getPlaintext));
-        List<SearchResultItem> searchResultItems = new ArrayList<>();
-        if (messages.isEmpty()) {
-            searchResultPanel.getTipLabel().setVisible(true);
-        } else {
-            searchResultPanel.getTipLabel().setVisible(false);
 
-            SearchResultItem item;
-            for (Message msg : messages) {
-                String content = msg.getPlaintext();
+        new SwingWorker<>() {
+            //搜索数据库
+            final List<SearchResultItem> searchResultItems= new ArrayList<>();
+            @Override
+            protected Object doInBackground() {
+                MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
+                List<Message> messages = messageMapper.selectList(Wrappers.<Message>lambdaQuery().like(Message::getPlaintext, key)
+                        .orderByDesc(Message::getPlaintext));
+                if (!messages.isEmpty()) {
+                    SearchResultItem item;
+                    for (Message msg : messages) {
+                        String content = msg.getPlaintext();
 
-                item = new SearchResultItem(msg.getId(), content, SearchResultType.MESSAGE);
-                item.setDateTime(msg.getMessageTime());
-                item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToRemarkname() : msg.getFromRemarkname());
-                if (StringUtils.isEmpty(item.getSender())) {
-                    item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToNickname() : msg.getFromNickname());
+                        item = new SearchResultItem(msg.getId(), content, SearchResultType.MESSAGE);
+                        item.setDateTime(msg.getMessageTime());
+                        item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToRemarkname() : msg.getFromRemarkname());
+                        if (StringUtils.isEmpty(item.getSender())) {
+                            item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToNickname() : msg.getFromNickname());
+                        }
+                        item.setTag(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToUsername() : msg.getFromUsername());
+                        item.setKey(key);
+                        searchResultItems.add(item);
+                    }
                 }
-                item.setTag(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToUsername() : msg.getFromUsername());
-                item.setKey(key);
-                searchResultItems.add(item);
+                return null;
             }
-        }
 
-        //渲染搜索结果Panel
-        searchResultPanel.setData(searchResultItems);
-        searchResultPanel.setKeyWord(key);
-        searchResultPanel.notifyDataSetChanged(false);
+            @Override
+            protected void done() {
+                if (searchResultItems.isEmpty()) {
+                    searchResultPanel.getTipLabel().setVisible(true);
+                }else{
+                    searchResultPanel.getTipLabel().setVisible(false);
+                }
+
+                //渲染搜索结果Panel
+                searchResultPanel.setData(searchResultItems);
+                searchResultPanel.setKeyWord(key);
+                searchResultPanel.notifyDataSetChanged(false);
+                super.done();
+            }
+        }.execute();
+
+
+
     }
 
     /**
@@ -273,31 +290,46 @@ public class SearchPanel extends ParentAvailablePanel {
      * @param key 搜索关键字
      */
     private void searchAndListFile(String key) {
-        MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
+        new SwingWorker<>() {
 
-        //搜索数据库
-        List<SearchResultItem> searchResultItems;
-       List<Message> messages = messageMapper.searchFileByName(key);
-        if (messages.isEmpty()) {
-            searchResultItems = new ArrayList<>();
-            searchResultPanel.getTipLabel().setVisible(true);
-        } else {
-            searchResultPanel.getTipLabel().setVisible(false);
+            //搜索数据库
+            List<SearchResultItem> searchResultItems;
+            @Override
+            protected Object doInBackground() throws Exception {
+                MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
 
-            searchResultItems = messages.stream()
-                    .map(message -> new SearchResultItem(key, message.getPlaintext(),
-                            SearchResultType.FILE,
-                            message.getCreateTime(),
-                           message instanceof AppMessage ? ((AppMessage)message).getFilePath():null))
-                    .collect(Collectors.toList());
+                List<Message> messages = messageMapper.searchFileByName(key);
+                if (messages.isEmpty()) {
+                    searchResultItems = new ArrayList<>();
+                } else {
+                    searchResultItems = messages.stream()
+                            .map(message -> new SearchResultItem(key, message.getPlaintext(),
+                                    SearchResultType.FILE,
+                                    message.getCreateTime(),
+                                    message instanceof AppMessage ? ((AppMessage)message).getFilePath():null))
+                            .collect(Collectors.toList());
+                }
 
-        }
+                return null;
+            }
 
-        //渲染搜索结果Panel
-        searchResultPanel.setData(searchResultItems);
-        searchResultPanel.setKeyWord(key);
-        searchResultPanel.notifyDataSetChanged(false);
-        searchResultPanel.getTipLabel().setVisible(false);
+            @Override
+            protected void done() {
+                if (searchResultItems.isEmpty()) {
+                    searchResultPanel.getTipLabel().setVisible(true);
+                }else{
+                    searchResultPanel.getTipLabel().setVisible(false);
+                }
+                //渲染搜索结果Panel
+                searchResultPanel.setData(searchResultItems);
+                searchResultPanel.setKeyWord(key);
+                searchResultPanel.notifyDataSetChanged(false);
+                searchResultPanel.getTipLabel().setVisible(false);
+                super.done();
+            }
+        }.execute();
+
+
     }
 
     /**

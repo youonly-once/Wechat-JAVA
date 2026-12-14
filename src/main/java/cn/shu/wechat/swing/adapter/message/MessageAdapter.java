@@ -827,7 +827,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         // 绑定右键菜单
         attachPopupMenu(imageLabel, item, e -> {
             File file = new File(item.getFilePath());
-            if (!file.exists()) {
+            if (!file.exists() && file.length()==0) {
                 return;
             }
             if (IconUtil.isGIFByFile(item.getFilePath())) {
