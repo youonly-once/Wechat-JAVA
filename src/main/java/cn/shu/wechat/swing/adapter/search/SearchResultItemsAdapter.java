@@ -159,7 +159,27 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
      */
     private void processFileResult(SearchResultItemViewHolder viewHolder, SearchResultItem item) {
         SearchResultFileItemViewHolder holder = (SearchResultFileItemViewHolder) viewHolder;
+        SearchResultType byCode = SearchResultType.getByCode(item.getType());
+        switch (byCode) {
 
+            case SEARCH_FILE:
+                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/file_icon.png", 25, 25));
+                holder.name.setText(item.getName());
+                processMouseListeners(viewHolder, item);
+                return;
+            case SEARCH_MESSAGE:
+                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/message.png", 25, 25));
+                holder.name.setText(item.getName());
+                processMouseListeners(viewHolder, item);
+                return;
+            case SEARCH_CONTACTS:
+                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/default_head.png", 25, 25));
+                holder.name.setText(item.getName());
+                processMouseListeners(viewHolder, item);
+                return;
+            default:
+
+        }
         ImageIcon attachmentTypeIcon = AttachmentIconHelper.getImageIcon(item.getName(), 40, 40);
         holder.avatar.setIcon(attachmentTypeIcon);
         holder.name.setKeyWord(keyWord);
@@ -192,6 +212,28 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
      */
     private void processMessageResult(SearchResultItemViewHolder viewHolder, SearchResultItem item) {
         SearchResultMessageViewHolder holder = (SearchResultMessageViewHolder) viewHolder;
+        SearchResultType byCode = SearchResultType.getByCode(item.getType());
+        switch (byCode) {
+
+            case SEARCH_FILE:
+                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/file_icon.png", 25, 25));
+                holder.roomName.setText(item.getName());
+                processMouseListeners(viewHolder, item);
+                return;
+            case SEARCH_MESSAGE:
+                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/message.png", 25, 25));
+                holder.roomName.setText(item.getName());
+                processMouseListeners(viewHolder, item);
+                return;
+            case SEARCH_CONTACTS:
+                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/default_head.png", 25, 25));
+                holder.roomName.setText(item.getName());
+                processMouseListeners(viewHolder, item);
+                return;
+            default:
+
+        }
+
 
         new HeadLoadingSwingWorker(holder.avatar, item.getTag()).loadAvatar();
         holder.brief.setKeyWord(keyWord);

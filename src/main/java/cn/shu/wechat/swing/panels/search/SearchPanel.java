@@ -166,8 +166,8 @@ public class SearchPanel extends ParentAvailablePanel {
                     return null;
                 }
                 data = new ArrayList<>();
-                data.add(new SearchResultItem("searchAndListMessage", "搜索 \"" + keyword + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
-                data.add(new SearchResultItem("searchFile", "搜索 \"" + keyword + "\" 相关文件", SearchResultType.SEARCH_FILE));
+                data.addFirst(new SearchResultItem("searchAndListMessage", "搜索 \"" + keyword + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
+                data.addFirst(new SearchResultItem("searchFile", "搜索 \"" + keyword + "\" 相关文件", SearchResultType.SEARCH_FILE));
                 searchUserOrRoom(keyword, currentVersion, data);
 
                 if (outdatedVersionAndInterrupted(currentVersion)) {
@@ -228,7 +228,7 @@ public class SearchPanel extends ParentAvailablePanel {
 
                 @Override
                 public void onSearchContacts() {
-                    search(key);
+                    search();
                 }
 
             });
@@ -274,11 +274,11 @@ public class SearchPanel extends ParentAvailablePanel {
 
             @Override
             protected void done() {
-                if (searchResultItems.isEmpty()) {
-                    searchResultPanel.getTipLabel().setVisible(true);
-                }else{
-                    searchResultPanel.getTipLabel().setVisible(false);
-                }
+//                if (searchResultItems.isEmpty()) {
+//                    searchResultPanel.getTipLabel().setVisible(true);
+//                }else{
+//                    searchResultPanel.getTipLabel().setVisible(false);
+//                }
                 searchResultItems.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
                 searchResultItems.addFirst(new SearchResultItem("searchFile", "搜索 \"" + key + "\" 相关文件", SearchResultType.SEARCH_FILE));
                 //渲染搜索结果Panel
@@ -324,11 +324,11 @@ public class SearchPanel extends ParentAvailablePanel {
 
             @Override
             protected void done() {
-                if (searchResultItems.isEmpty()) {
-                    searchResultPanel.getTipLabel().setVisible(true);
-                }else{
-                    searchResultPanel.getTipLabel().setVisible(false);
-                }
+//                if (searchResultItems.isEmpty()) {
+//                    searchResultPanel.getTipLabel().setVisible(true);
+//                }else{
+//                    searchResultPanel.getTipLabel().setVisible(false);
+//                }
                 searchResultItems.addFirst(new SearchResultItem("searchAndListMessage", "搜索 \"" + key + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
                 searchResultItems.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
                 //渲染搜索结果Panel

@@ -52,7 +52,7 @@ public class SearchResultMessageViewHolder extends SearchResultItemViewHolder {
     private void initView() {
         setLayout(new GridBagLayout());
         add(avatar, new GBC(0, 0).setWeight(10, 1).setFill(GBC.BOTH).setInsets(5, 5, 5, 0).setGridHeight(2));
-        add(nameBrief, new GBC(1, 0).setWeight(50, 1).setFill(GBC.BOTH).setInsets(5, 5, 0, 0));
+        add(nameBrief, new GBC(1, 0).setWeight(50, 1).setFill(GBC.BOTH).setInsets(5, 5, 0, 0).setGridHeight(2));
         add(brief, new GBC(1, 1).setWeight(50, 50).setFill(GBC.BOTH).setInsets(0, 5, 5, 0));
 
     }
