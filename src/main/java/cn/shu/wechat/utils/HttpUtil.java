@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static cn.shu.wechat.api.DownloadTools.pushSignal;
+
 
 /**
  * HTTP访问类，对Apache HttpClient进行简单封装，适配器模式
@@ -66,7 +68,14 @@ public class HttpUtil {
 
 
     public static HttpResponse.BodyHandler<Void> getProgressBytesBodyHandler(BlockingQueue<Long> process, Path path) throws IOException {
-        Files.createDirectories(path.getParent());
+        if (path.getParent()!=null) {
+            try {
+                Files.createDirectories(path.getParent());
+            } catch (IOException e) {
+                pushSignal(process,-1L);
+                throw e;
+            }
+        }
         // 追加写入文件
         return HttpResponse.BodyHandlers.ofByteArrayConsumer(bytesOptional -> {
             long len =0;

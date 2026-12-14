@@ -97,6 +97,7 @@
     <result column="file_name" jdbcType="VARCHAR" property="fileName" />
     <result column="file_size" jdbcType="BIGINT" property="fileSize" />
     <discriminator column="app_msg_type" javaType="int">
+      <case value="1"    resultMap="LinkResultMap"/>
       <case value="0"    resultMap="TextResultMap"/>    <!-- OTHER    → TextMessage -->
       <case value="3"    resultMap="ImageResultMap"/>   <!-- MUSIC    → ImageMessage -->
       <case value="5"    resultMap="LinkResultMap"/>    <!-- LINK     → LinkMessage -->

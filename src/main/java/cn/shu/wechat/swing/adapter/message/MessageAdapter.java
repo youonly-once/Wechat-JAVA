@@ -75,6 +75,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -1244,8 +1245,11 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item           链接类 APP 消息（链接、音乐、转账）
      */
     private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, LinkOfAppMessage item) {
-        linkViewHolder.desc.setText(StringEscapeUtils.unescapeHtml4(item.getDesc()));
         linkViewHolder.title.setText(item.getTitle());
+        if (!Objects.equals(item.getTitle(),item.getDesc())){
+            linkViewHolder.desc.setText(StringEscapeUtils.unescapeHtml4(item.getDesc()));
+        }
+
         linkViewHolder.icon.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
         linkViewHolder.sourceName.setText(item.getSourceName());
 
