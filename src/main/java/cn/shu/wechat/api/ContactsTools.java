@@ -889,6 +889,7 @@ public class ContactsTools {
             if (Objects.equals(m.getUsername(), message.getFromMemberOfGroupUsername()) ||
                     Objects.equals(m.getRemarkname(), message.getFromRemarkname()) ||
                     Objects.equals(m.getDisplayname(), message.getFromMemberOfGroupDisplayname()) ||
+                    Objects.equals(m.getRemarkname(), message.getFromMemberOfGroupDisplayname()) ||
                     Objects.equals(m.getNickname(), message.getFromMemberOfGroupNickname())) {
                 return Optional.of(m);
             }

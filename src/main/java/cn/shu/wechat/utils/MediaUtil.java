@@ -127,5 +127,21 @@ public class MediaUtil {
             String picPath
     ) {}
 
+    /**
+     * 返回时间格式化后的表示
+     *
+     * @param totalSeconds 秒
+     * @return 格式化后的时长，形如 mm:ss，超过一小时则为 h:mm:ss
+     */
+    public static String getSecString(long totalSeconds) {
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
 
+        if (hours > 0) {
+            return String.format("%d:%02d:%02d", hours, minutes, seconds);
+        } else {
+            return String.format("%d:%02d", minutes, seconds);
+        }
+    }
 }

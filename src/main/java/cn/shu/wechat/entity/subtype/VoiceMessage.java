@@ -38,6 +38,7 @@ public class VoiceMessage extends Message implements MessageResourceListener {
     public void prepareIncoming(AddMsgList msg) {
         msg.setPlainText("[语音]");
         setVoiceLength(msg.getVoiceLength());
+        setPlaintext("[语音]"+msg.getVoiceLength()+"秒");
 
     }
 

@@ -171,13 +171,12 @@ public class TitlePanel extends ParentAvailablePanel {
         titlePanel = new JPanel();
         titlePanel.setLayout(new GridBagLayout());
 
-        statusLabel = new JLabel();
+        statusLabel = new JLabel("加载中...");
         statusLabel.setFont(FontUtil.getDefaultFont(14));
         statusLabel.setForeground(Colors.ITEM_SELECTED);
         statusLabel.setHorizontalAlignment(SwingConstants.LEFT);
-        statusLabel.setText("正在连接中...");
-        statusLabel.setIcon(IconUtil.getIcon(this, "/image/loading_small.gif"));
-        statusLabel.setVisible(false);
+        statusLabel.setIcon(IconUtil.getIcon(this, "/image/transparent.png"));
+        statusLabel.setVisible(true);
 
 
         roomInfoButton = new JLabel();
@@ -276,8 +275,8 @@ public class TitlePanel extends ParentAvailablePanel {
      * @param text
      */
     public void showStatusLabel(String text) {
+        statusLabel.setIcon(IconUtil.getIcon(this, "/image/loading_small.gif"));
         this.statusLabel.setText(text);
-        this.statusLabel.setVisible(true);
     }
 
 
@@ -285,7 +284,8 @@ public class TitlePanel extends ParentAvailablePanel {
      * 隐藏状态栏
      */
     public void hideStatusLabel() {
-        this.statusLabel.setVisible(false);
+        statusLabel.setIcon(IconUtil.getIcon(this, "/image/transparent.png"));
+        this.statusLabel.setText("");
     }
 
 

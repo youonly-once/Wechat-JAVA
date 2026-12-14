@@ -1,5 +1,6 @@
 package cn.shu.wechat.utils;
 
+import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.configuration.WechatConfiguration;
 import com.alibaba.fastjson.JSON;
 import lombok.extern.log4j.Log4j2;
@@ -65,24 +66,25 @@ public class HttpUtil {
 
 
     public static HttpResponse.BodyHandler<Void> getProgressBytesBodyHandler(BlockingQueue<Long> process, Path path) throws IOException {
-        AtomicLong readEd = new AtomicLong(0);
         Files.createDirectories(path.getParent());
         // 追加写入文件
         return HttpResponse.BodyHandlers.ofByteArrayConsumer(bytesOptional -> {
+            long len =0;
             if (bytesOptional.isPresent()) {
                 byte[] bytes = bytesOptional.get();
                 try (OutputStream out = Files.newOutputStream(path, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
                     out.write(bytes);
-                    readEd.addAndGet(bytes.length);
-                    process.offer(readEd.get());
-                } catch (IOException e) {
+                    len+=bytes.length;
+                    if (process!=null){
+                        process.offer(len);
+                    }
+                } catch (Exception e) {
                     log.error(e.getMessage());
-                    process.offer(-1L);
+                    DownloadTools.pushSignal(process,-1L);
                 }
             } else {
-                process.offer(0L);
+                DownloadTools.pushSignal(process,-2L);
             }
-
         });
     }
 

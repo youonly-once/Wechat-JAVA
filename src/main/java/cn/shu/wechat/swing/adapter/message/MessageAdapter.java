@@ -101,23 +101,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         this.messageItems = messageItems;
     }
 
-    /**
-     * 返回时间格式化后的表示
-     *
-     * @param totalSeconds 秒
-     * @return 格式化后的时长，形如 mm:ss，超过一小时则为 h:mm:ss
-     */
-    public static String getSecString(long totalSeconds) {
-        long hours = totalSeconds / 3600;
-        long minutes = (totalSeconds % 3600) / 60;
-        long seconds = totalSeconds % 60;
 
-        if (hours > 0) {
-            return String.format("%d:%02d:%02d", hours, minutes, seconds);
-        } else {
-            return String.format("%d:%02d", minutes, seconds);
-        }
-    }
 
     /**
      * 获取指定位置消息的一级视图类型，即微信消息类型码
@@ -690,14 +674,20 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         holder.attachmentIcon.setIcon(attachmentTypeIcon);
         holder.attachmentTitle.setText(item.getFileName());
 
-        if (new File(item.getFilePath()).length() == item.getFileSize()) {
-            //已经下载成功
-            holder.sizeLabel.setText(FileUtil.fileSizeString(item.getFileSize()));
-            return;
-        }
-
-        if (!DownloadManager.containsTask(item.getFilePath())) {
-            return;
+        if (DownloadManager.containsTask(item.getFilePath())) {
+            if (DownloadManager.getStatus(item.getFilePath()) == DownloadStatus.FAIL) {
+                holder.progressBar.setVisible(false);
+                holder.sizeLabel.setText("下载失败");
+                return;
+            } else if (DownloadManager.getStatus(item.getFilePath()) == DownloadStatus.SUCCESS){
+                holder.progressBar.setValue(100);
+                holder.progressBar.setVisible(false);
+                holder.sizeLabel.setText(FileUtil.fileSizeString(item.getFileSize()));
+                return;
+            }
+        }else{
+             holder.sizeLabel.setText(FileUtil.fileSizeString(item.getFileSize()));
+             return;
         }
 
         holder.progressBar.setValue(1);
@@ -705,26 +695,25 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         holder.sizeLabel.setText("0/" + FileUtil.fileSizeString(item.getFileSize()));
 
         BlockingQueue<Long> progress = DownloadManager.getProcessLinkedBlockingDeque(item.getFilePath());
+        if (progress == null) {return;}
         new SwingWorker<Object, Long>() {
             long p;
+            final String fileSizeString = FileUtil.fileSizeString(item.getFileSize());
             @Override
             protected Object doInBackground() throws Exception {
                 //已下载字节数
+                List<Long> batch = new ArrayList<>(10);
                 while (true) {
-                    List<Long> batch = new ArrayList<>();
+                    batch.clear();
                     // 先阻塞式获取一个，确保有数据
                     batch.add(progress.take());
                     // 总共最多获取10个
-                    progress.drainTo(batch, 9);
+                    progress.drainTo(batch, 50);
                     p = batch.getLast();
-                    if (p == 0) {
-                        //完成
-                        break;
-                    }
-                    if (p == -1) {
-                        //失败
-                        break;
-                    }
+                    //完成
+                    if (p == -2) { break;}
+                    //失败
+                    if (p == -1) {break;}
                     publish(p);
                 }
                 return null;
@@ -738,7 +727,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                     holder.progressBar.setValue(100);
                     holder.progressBar.setVisible(false);
                 }
-                holder.sizeLabel.setText(FileUtil.fileSizeString(loadedSize)+"/"+FileUtil.fileSizeString(item.getFileSize()));
+                holder.sizeLabel.setText(FileUtil.fileSizeString(loadedSize)+"/"+fileSizeString);
                 holder.progressBar.setValue(progress);
                 super.process(chunks);
             }
@@ -752,8 +741,9 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 } else {
                     holder.progressBar.setValue(100);
                     holder.progressBar.setVisible(false);
-                    holder.sizeLabel.setText(FileUtil.fileSizeString(item.getFileSize()));
+                    holder.sizeLabel.setText(fileSizeString);
                 }
+                holder.repaint();
 
             }
         }.execute();
@@ -1055,7 +1045,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                 //等待下载完成
                 final String slaveImgPath = item.getSlavePath();
                 DownloadManager.awaitDownload(slaveImgPath, 1000 * 60 * 2);
-                holder.timeLabel.setText(getSecString(item.getPlayLength()));
+                holder.timeLabel.setText(MediaUtil.getSecString(item.getPlayLength()));
                 File file = new File(slaveImgPath);
                 if (!file.exists()) {
                     return;

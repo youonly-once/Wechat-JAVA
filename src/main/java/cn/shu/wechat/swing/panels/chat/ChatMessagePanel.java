@@ -629,17 +629,20 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
             JOptionPane.showMessageDialog(null, "文件不存在", "上传失败", JOptionPane.ERROR_MESSAGE);
         }
 
-        String mime = MimeTypeUtil.getMime(uploadFilename.substring(uploadFilename.lastIndexOf(".")));
+        int i = uploadFilename.lastIndexOf(".");
         WxRespConstant.WXReceiveMsgCodeEnum msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_APP;
         WxRespConstant.WXReceiveMsgCodeOfAppEnum fileOfAppType = WxRespConstant.WXReceiveMsgCodeOfAppEnum.FILE;
-        if (mime == null) {
-            msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_APP;
-            mime = "app";
-        } else if (mime.startsWith("image/")) {
-            msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_IMAGE;
-        } else if (mime.startsWith("video/")) {
-            msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_VIDEO;
+        if (i != -1) {
+            String mime = MimeTypeUtil.getMime(uploadFilename.substring(i));
+            if (mime == null) {
+                msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_APP;
+            } else if (mime.startsWith("image/")) {
+                msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_IMAGE;
+            } else if (mime.startsWith("video/")) {
+                msgType = WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_VIDEO;
+            }
         }
+
         //新增消息项
         Message message = null;
         // 发送的是图片

@@ -9,6 +9,7 @@ import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.MessageResourceListener;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
+import cn.shu.wechat.utils.MediaUtil;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -71,6 +72,7 @@ public class VideoMessage extends Message implements MessageResourceListener {
         setImgHeight(msg.getImgHeight());
         setImgWidth(msg.getImgWidth());
         setPlayLength(msg.getPlayLength());
+        setPlaintext("[视频]"+ MediaUtil.getSecString(msg.getPlayLength()));
     }
 
 

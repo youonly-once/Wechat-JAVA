@@ -192,7 +192,7 @@ public class DownloadManager {
     public static BlockingQueue<Long> getProcessLinkedBlockingDeque(String taskId) {
         return Optional.ofNullable(taskMap.get(taskId))
                 .map(DownloadTask::getProcessBlockingQueue)
-                .orElseThrow(() -> new IllegalArgumentException("任务不存在，taskId=" + taskId));
+                .orElse( null);
     }
 
     /**

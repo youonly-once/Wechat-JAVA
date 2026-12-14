@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -37,6 +38,7 @@ import java.util.regex.Pattern;
  */
 @Log4j2
 public final class AvatarUtil {
+    private static Pattern pattern = Pattern.compile("webwxgeticon\\?[^#]*?\\bseq=(\\d+)\\b");
     private static final Color[] colorArr= new Color[]{
             new Color(244, 67, 54),
             new Color(233, 30, 99),
@@ -146,22 +148,22 @@ public final class AvatarUtil {
             CompletableFuture<ImageIcon> future =  avatarCache.computeIfAbsent(user.getUsername(), userName -> {
                     return CompletableFuture.supplyAsync(() -> {
 
-                        //获取模糊头像
+                        //配置后 获取模糊头像
                         if (WechatConfiguration.getInstance().getFuzzUpAvatar()) {
                             return getFuzzUpAvatar(user);
                         }
-                        Pattern pattern = Pattern.compile("webwxgeticon\\?[^#]*?\\bseq=(\\d+)\\b");
                         if (StringUtils.isEmpty(user.getHeadimgurl())){
                             return null;
                         }
-                        Matcher matcher = pattern.matcher(user.getHeadimgurl());
-                        if (matcher.find()) {
-                            String seqValue = matcher.group(1); // 捕获组1是seq值
-                            if (Integer.parseInt(seqValue) == 0) {
-                                //seq为0 通常下载失败 节约资源
-                                return null;
-                            }
-                        }
+
+//                        Matcher matcher = pattern.matcher(user.getHeadimgurl());
+//                        if (matcher.find()) {
+//                            String seqValue = matcher.group(1); // 捕获组1是seq值
+//                            if (Integer.parseInt(seqValue) == 0) {
+//                                //seq为0 通常下载失败 节约资源,有些能成功
+//                              //  return null;
+//                            }
+//                        }
                         //下载头像
                         DownloadTask<Image> downloadTask = new DownloadTask<>();
                         if (StringUtils.isNotEmpty((user.getHeadimgurl()))) {
@@ -171,8 +173,12 @@ public final class AvatarUtil {
                             downloadTask.setUserName(user.getUsername());
                             downloadTask.setType(DownloadType.HEAD_IMAGE_SMALL);
                         }
-                        Image avatar = DownloadManager.submitAwait(downloadTask);
+                        Image avatar = DownloadManager.submitAwait(downloadTask,10, TimeUnit.SECONDS);
                         if (avatar == null) {
+                            //通常情况下，只有本人好友加载头像才能成功，非好友直接返回兜底头像缓存
+                            if (!Core.getMemberMap().containsKey(userName)) {
+                                  return getFuzzUpAvatar(user);
+                            }
                             return null;
                         }
                         try {
@@ -260,7 +266,7 @@ public final class AvatarUtil {
                             DownloadTask<String> downloadTask = new DownloadTask<>(url, userName, null);
                             downloadTask.setTaskId("bigAvatar："+url);
                             downloadTask.setType(DownloadType.HEAD_IMAGE_BIG);
-                            filePath = DownloadManager.submitAwait(downloadTask);
+                            filePath = DownloadManager.submitAwait(downloadTask,10, TimeUnit.SECONDS);
 
                             if (filePath != null) {
                                 bufferedImage = getBufferedImageByPath(filePath);

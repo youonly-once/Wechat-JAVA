@@ -19,6 +19,7 @@ import cn.shu.wechat.utils.HttpUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.ThreadUtils;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -30,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -133,9 +135,16 @@ public class DownloadTools {
 
 
 
-    public static String inputStreamToFile(InputStream inputStream, String destPath, BlockingQueue<Long> process) throws IOException {
+    public static String inputStreamToFile(InputStream inputStream, String destPath, BlockingQueue<Long> process) throws Exception {
         Path path = Path.of(destPath);
-        Files.createDirectories(path.getParent());
+        if (path.getParent()!=null) {
+            try {
+                Files.createDirectories(path.getParent());
+            } catch (IOException e) {
+                pushSignal(process,-1L);
+                throw e;
+            }
+        }
         try (
                 OutputStream out = Files.newOutputStream(
                         path,
@@ -143,21 +152,34 @@ public class DownloadTools {
                         StandardOpenOption.TRUNCATE_EXISTING
                 )
         ) {
-            byte[] buffer = new byte[1024 * 1024];
+            byte[] buffer = new byte[ 1024];
             long totalBytes = 0;
             int bytesRead;
 
             while ((bytesRead = inputStream.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedIOException("download interrupted");
+                }
                 out.write(buffer, 0, bytesRead);
                 totalBytes += bytesRead;
                 if (process != null) {
                     process.offer(totalBytes); // 推送已下载字节数
                 }
             }
-            process.offer(0L);
+            pushSignal(process,-2L);
 
+        }catch (Exception e) {
+            pushSignal(process,-1L);
+            throw e;
         }
         return destPath;
+    }
+    public static void pushSignal(BlockingQueue<Long> q, long signal) {
+        if (q == null) return;
+        while(!q.offer(signal)){
+            // 队列满时挤掉一个最旧的进度值，保证失败、成功标志被消费者感知
+            q.poll();
+        }
     }
     /**
      * 下载缩略图

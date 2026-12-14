@@ -14,6 +14,7 @@ import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -88,13 +89,14 @@ public class ChatMessageViewerPanel extends ParentAvailablePanel {
                         message.setToUsername(Core.getUserName());
                         if (ContactsTools.isRoomContact(roomId)) {
                             java.util.List<Contacts> members = contacts.getMemberlist();
-                            if (members == null || members.isEmpty()) {
-                                resetLoadStateOnEdt();
-                                return;
+                            if (StringUtils.isNotEmpty(message.getFromMemberOfGroupUsername())
+                                    && Core.getMemberMap().containsKey(message.getFromMemberOfGroupUsername())) {
+                                message.setFromMemberOfGroupUsername(Core.getMemberMap().get(message.getFromMemberOfGroupUsername()).getUsername());
+                            }else if (members != null && !members.isEmpty()) {
+                                ContactsTools.findGroupMember(members, message).ifPresent(member ->
+                                        message.setFromMemberOfGroupUsername(member.getUsername())
+                                );
                             }
-                            ContactsTools.findGroupMember(members, message).ifPresent(member ->
-                                    message.setFromMemberOfGroupUsername(member.getUsername())
-                            );
                         }
                     }
                     if (i + 1 < messageList.size()) {
