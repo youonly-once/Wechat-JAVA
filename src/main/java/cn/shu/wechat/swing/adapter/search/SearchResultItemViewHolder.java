@@ -7,4 +7,5 @@ import cn.shu.wechat.swing.adapter.ViewHolder;
  */
 public class SearchResultItemViewHolder extends ViewHolder {
     protected SearchResultItemsAdapter.SearchResultItemAbstractMouseListener mouseListener;
+
 }

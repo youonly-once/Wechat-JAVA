@@ -134,12 +134,14 @@ public class SearchPanel extends ParentAvailablePanel {
         });
 
     }
-
+    private void search() {
+        search(searchTextField.getText());
+    }
     /**
      * 搜索
      */
-    private void search() {
-        final String keyword = searchTextField.getText();
+    private void search(String keyword) {
+
         if (StringUtils.isEmpty(keyword)) {
             searchResultPanel.showPreviousTab();
             searchResultPanel.setData(new ArrayList<>());
@@ -223,6 +225,12 @@ public class SearchPanel extends ParentAvailablePanel {
                 public void onSearchFile() {
                     searchAndListFile(searchTextField.getText());
                 }
+
+                @Override
+                public void onSearchContacts() {
+                    search(key);
+                }
+
             });
 
             setSearchMessageOrFileListener = true;
@@ -271,7 +279,8 @@ public class SearchPanel extends ParentAvailablePanel {
                 }else{
                     searchResultPanel.getTipLabel().setVisible(false);
                 }
-
+                searchResultItems.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
+                searchResultItems.addFirst(new SearchResultItem("searchFile", "搜索 \"" + key + "\" 相关文件", SearchResultType.SEARCH_FILE));
                 //渲染搜索结果Panel
                 searchResultPanel.setData(searchResultItems);
                 searchResultPanel.setKeyWord(key);
@@ -320,6 +329,8 @@ public class SearchPanel extends ParentAvailablePanel {
                 }else{
                     searchResultPanel.getTipLabel().setVisible(false);
                 }
+                searchResultItems.addFirst(new SearchResultItem("searchAndListMessage", "搜索 \"" + key + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
+                searchResultItems.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
                 //渲染搜索结果Panel
                 searchResultPanel.setData(searchResultItems);
                 searchResultPanel.setKeyWord(key);

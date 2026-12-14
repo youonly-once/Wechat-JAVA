@@ -15,7 +15,8 @@ public enum SearchResultType {
     FILE(2),
     MESSAGE(3),
     SEARCH_MESSAGE(4),
-    SEARCH_FILE(5);
+    SEARCH_FILE(5),
+    SEARCH_CONTACTS(6);
     public final int CODE;
     SearchResultType(int type) {
        this.CODE = type;

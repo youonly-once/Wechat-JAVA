@@ -743,6 +743,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                     holder.progressBar.setVisible(false);
                     holder.sizeLabel.setText(fileSizeString);
                 }
+                holder.revalidate();
                 holder.repaint();
 
             }
@@ -804,10 +805,12 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                     if (finalImageIcon == null) {
                         imageLabel.setIcon(null);
                         imageLabel.setText("[不支持的表情消息，请在手机上查看]");
-                        return;
+                    }else{
+                        imageLabel.setPreferredSize(new Dimension(finalImageIcon.getIconWidth(), finalImageIcon.getIconHeight()));
+                        imageLabel.setIcon(finalImageIcon);
                     }
-                    imageLabel.setPreferredSize(new Dimension(finalImageIcon.getIconWidth(), finalImageIcon.getIconHeight()));
-                    imageLabel.setIcon(finalImageIcon);
+                    viewHolder.revalidate();
+                    viewHolder.repaint();
                 });
 
             }
@@ -1071,6 +1074,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
                 SwingUtilities.invokeLater(() -> {
                     holder.playImgLabel.setIcon(playImg);
+                    holder.revalidate();
+                    holder.repaint();
                 });
 
 

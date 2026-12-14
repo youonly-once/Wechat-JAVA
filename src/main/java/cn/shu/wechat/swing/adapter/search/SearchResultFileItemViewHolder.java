@@ -30,14 +30,14 @@ public class SearchResultFileItemViewHolder extends SearchResultItemViewHolder {
         setBorder(new RCBorder(RCBorder.BOTTOM,Color.WHITE));
         setForeground(Colors.DARK);
 
-        name.setFont(FontUtil.getDefaultFont(12));
+        name.setFont(FontUtil.getDefaultFont(14));
         name.setForeground(Colors.DARK);
         name.setVerticalAlignment(SwingConstants.TOP);
         name.setPreferredSize(new Dimension(100, 35));
 
         dateTime.setForeground(Colors.FONT_GRAY);
         dateTime.setVisible(true);
-        dateTime.setFont(FontUtil.getDefaultFont(10));
+        dateTime.setFont(FontUtil.getDefaultFont(12));
 
         size.setForeground(Colors.FONT_GRAY);
         size.setFont(FontUtil.getDefaultFont(12));

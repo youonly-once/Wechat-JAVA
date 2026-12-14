@@ -43,6 +43,7 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
     public static final int VIEW_TYPE_CONTACTS_ROOM = 0;
     public static final int VIEW_TYPE_MESSAGE = 1;
     public static final int VIEW_TYPE_FILE = 2;
+    private String searchViewType= "CONTACTS";;
 
     private final List<WeakReference<SearchResultFileItemViewHolder>> fileItemViewHolders = new ArrayList<>();
     @Setter
@@ -62,6 +63,19 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
     @Override
     public int getItemViewType(int position) {
         SearchResultType byCode = SearchResultType.getByCode(searchResultItems.get(position).getType());
+        if (searchViewType.equals("FILE") && (byCode == SearchResultType.SEARCH_FILE || byCode == SearchResultType.SEARCH_MESSAGE
+        || byCode == SearchResultType.SEARCH_CONTACTS)) {
+            return VIEW_TYPE_FILE;
+        }
+        if (searchViewType.equals("MESSAGE") && (byCode == SearchResultType.SEARCH_FILE || byCode == SearchResultType.SEARCH_MESSAGE
+                || byCode == SearchResultType.SEARCH_CONTACTS)) {
+            return VIEW_TYPE_MESSAGE;
+        }
+        if (searchViewType.equals("CONTACTS") && (byCode == SearchResultType.SEARCH_FILE || byCode == SearchResultType.SEARCH_MESSAGE
+                || byCode == SearchResultType.SEARCH_CONTACTS)) {
+            return VIEW_TYPE_CONTACTS_ROOM;
+        }
+
         return switch (byCode) {
             case SEARCH_MESSAGE, SEARCH_FILE, CONTACTS, ROOM -> VIEW_TYPE_CONTACTS_ROOM;
             case FILE -> VIEW_TYPE_FILE;
@@ -149,7 +163,7 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         ImageIcon attachmentTypeIcon = AttachmentIconHelper.getImageIcon(item.getName(), 40, 40);
         holder.avatar.setIcon(attachmentTypeIcon);
         holder.name.setKeyWord(keyWord);
-        holder.dateTime.setText(item.getDateTime().format(DateTimeFormatter.ofPattern(DateUtils.YYYY_MM_DD_HH_MM_SS)));
+        holder.dateTime.setText(item.getDateTime()!=null?item.getDateTime().format(DateTimeFormatter.ofPattern(DateUtils.YYYY_MM_DD_HH_MM_SS)):null);
         String filename = item.getName();
         if (item.getName().length() > 20) {
             String suffix = filename.substring(filename.lastIndexOf("."));
@@ -270,6 +284,9 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
             case SEARCH_MESSAGE:
                 holder.avatar.setIcon(IconUtil.getIcon(this, "/image/message.png", 25, 25));
                 break;
+            case SEARCH_CONTACTS:
+                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/default_head  .png", 25, 25));
+                break;
             case MESSAGE:
                 new HeadLoadingSwingWorker(holder.avatar, item.getTag()).loadAvatar();
                 break;
@@ -340,12 +357,56 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
                         break;
                     case SEARCH_FILE:
                         if (searchMessageOrFileListener != null) {
+                            switch (holder){
+                                case SearchResultFileItemViewHolder x -> {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                case SearchResultMessageViewHolder x->  {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                case SearchResultUserItemViewHolder x->  {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                default -> throw new IllegalStateException("Unexpected value: " + holder);
+                            };
                             searchMessageOrFileListener.onSearchFile();
+                            searchViewType = "FILE";
                         }
                         break;
                     case SEARCH_MESSAGE:
                         if (searchMessageOrFileListener != null) {
+                           switch (holder){
+                                case SearchResultFileItemViewHolder x -> {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                case SearchResultMessageViewHolder x->  {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                case SearchResultUserItemViewHolder x->  {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                default -> throw new IllegalStateException("Unexpected value: " + holder);
+                            };
                             searchMessageOrFileListener.onSearchMessage();
+                            searchViewType = "MESSAGE";
+                        }
+                        break;
+                    case SEARCH_CONTACTS:
+                        if (searchMessageOrFileListener != null) {
+                            switch (holder){
+                                case SearchResultFileItemViewHolder x -> {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                case SearchResultMessageViewHolder x->  {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                case SearchResultUserItemViewHolder x->  {
+                                    x.avatar.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
+                                }
+                                default -> throw new IllegalStateException("Unexpected value: " + holder);
+                            };
+                            searchMessageOrFileListener.onSearchContacts();
+                            searchViewType = "CONTACTS";
                         }
                         break;
                     case MESSAGE: {
@@ -439,6 +500,8 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         void onSearchMessage();
 
         void onSearchFile();
+
+        void onSearchContacts();
     }
 
     @Override
