@@ -670,10 +670,12 @@ public class MessageTools {
         String fileMd5 = "";
         if (StringUtils.isEmpty(content)) {
             String title = new File(filePath).getName();
-            String fileext = title.split("\\.")[1];
-            if (fileext == null) {
-                fileext = "";
+            String[] split = title.split("\\.");
+            String fileext = "";
+            if (split.length > 1) {
+                 fileext = title.split("\\.")[1];
             }
+
             WebWXUploadMediaResponse webWXUploadMediaResponse = webWxUploadMedia(filePath, Core.getUserName(), userId, callback);
             long totallen = webWXUploadMediaResponse.getStartPos();
             attachid_ = webWXUploadMediaResponse.getMediaId();

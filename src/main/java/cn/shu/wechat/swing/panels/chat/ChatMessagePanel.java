@@ -415,15 +415,17 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
                     fileChooser.setCurrentDirectory(new File(lastOpenDir));
                 }
 
-                fileChooser.showDialog(MainFrame.getContext(), "上传");
-                File selectedFile = fileChooser.getSelectedFile();
-                if (selectedFile != null) {
-                    String path = selectedFile.getAbsolutePath();
-                    lastOpenDir = path;
-                    sendFileMessage(path);
-                    showSendingMessage();
-                }
+                int i = fileChooser.showDialog(MainFrame.getContext(), "上传");
+                if (i == JFileChooser.APPROVE_OPTION) {
+                    File selectedFile = fileChooser.getSelectedFile();
+                    if (selectedFile != null) {
+                        String path = selectedFile.getAbsolutePath();
+                        lastOpenDir = path;
+                        sendFileMessage(path);
+                        showSendingMessage();
+                    }
 
+                }
                 super.mouseClicked(e);
             }
         });

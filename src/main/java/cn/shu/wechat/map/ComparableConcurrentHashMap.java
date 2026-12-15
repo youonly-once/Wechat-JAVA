@@ -27,13 +27,13 @@ public class ComparableConcurrentHashMap<K, V> extends ConcurrentHashMap<K, V> {
                 return super.compute(key, (k, oldVal) -> {
                     if (oldVal != null) {
                         Contacts old = (Contacts) oldVal;
-                        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+                       // ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
                             try {
                                 ContactsTools.compare(old, contacts);
                             } catch (Exception e) {
                                 log.error("异步比较联系人属性异常：{}，key={}", e.getMessage(), key, e);
                             }
-                        });
+                       // });
                     }
                     return newVal;
                 });
