@@ -128,7 +128,13 @@ public class MessageTools {
                     case FileOfAppMessage m-> sendAppMsgByUserId(toUserName, m.getFilePath(), content, callback);
                     default -> throw new IllegalStateException("Unexpected value: " + message);
                 };
-                //log.info(LogUtil.printToMeg(byCode.getDesc(), toUserName, StringUtils.isEmpty(message.getFilePath()) ? content : message.getFilePath()));
+                String filePath = switch (message){
+                    case FileOfAppMessage m->m.getFilePath();
+                    case ImageMessage m->m.getFilePath();
+                    case VideoMessage m->m.getFilePath();
+                    default -> null;
+                };
+                log.info(LogUtil.printToMeg(byCode.getDesc(), toUserName, StringUtils.isEmpty(filePath) ? content : filePath));
 
                 if (sendMsgResponse == null) {
                     log.error("发送消息失败：{}", message);
