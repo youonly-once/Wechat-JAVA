@@ -154,7 +154,12 @@ public class RoomsPanel extends ParentAvailablePanel {
      */
     private void addRoomFirst(RoomItem item) {
         roomItemList.addFirst(item);
-        roomItemsListView.notifyDataSetChanged(false);
+        //首项局部插入：仅创建并绑定新条目插入视图头部，不做整表重建
+        //(整表重建会重绑全部会话并为每个会话派发一次头像加载任务)
+        RoomItemsAdapter adapter = roomItemsListView.getAdapter();
+        RoomItemViewHolder holder = adapter.createViewHolder();
+
+        roomItemsListView.notifyItemInserted(holder, 0);
         roomItemsListView.scrollToPosition(0);
     }
 

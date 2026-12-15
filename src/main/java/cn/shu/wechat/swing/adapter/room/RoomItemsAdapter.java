@@ -72,6 +72,20 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
         return roomItemViewHolder;
     }
 
+    /**
+     * 首项局部插入专用：创建全新的 ViewHolder 并写入缓存头部，原有缓存项整体后移一位，
+     * 使缓存索引与插入首项后的数据索引保持对齐。
+     * 不能复用 onCreateViewHolder 的位置缓存——0 号位缓存的是原首项组件，仍挂在视图中，
+     * 复用会导致该组件被移位重绑、原首项失去对应视图。
+     *
+     * @return 全新的、尚未绑定的 ViewHolder
+     */
+    public RoomItemViewHolder createViewHolder() {
+        RoomItemViewHolder roomItemViewHolder = new RoomItemViewHolder();
+        viewHolders.add(0, roomItemViewHolder);
+        return roomItemViewHolder;
+    }
+
     @Override
     public void onBindViewHolder(RoomItemViewHolder viewHolder, int position) {
         RoomItem roomItem = roomItems.get(position);

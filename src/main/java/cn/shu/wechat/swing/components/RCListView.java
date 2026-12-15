@@ -494,6 +494,25 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
     }
 
     /**
+     * 局部插入：将一个已创建并绑定完成的组件插入视图指定位置。
+     * 不重建、不重绑其它组件，也不做视口位置补偿（区别于 notifyItemInserted(int, boolean)）。
+     * 适用于新会话置顶等高频头部插入场景；数据层的插入须由调用方先行完成，
+     * 且传入的组件不能是当前已挂在视图中的实例，否则会被移位而非插入。
+     *
+     * @param holder   已绑定数据的组件
+     * @param position 视图插入位置
+     */
+    public void notifyItemInserted(T holder, int position) {
+        if (position < 0 || position > contentPanel.getComponentCount()) {
+            position = contentPanel.getComponentCount();
+        }
+        adapter.onBindViewHolder(holder, position);
+        contentPanel.add(holder, position);
+        contentPanel.revalidate();
+        contentPanel.repaint();
+    }
+
+    /**
      * 移除某一项
      * @param position 位置
      */
