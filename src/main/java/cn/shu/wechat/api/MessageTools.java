@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Path;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.*;
@@ -61,6 +62,39 @@ public class MessageTools {
     @Getter
     private static final Map<String,Boolean> mapPasue = new ConcurrentHashMap<>();
 
+    private static String findMediaIdByPath(String filePath, String fileMd5) {
+
+        if (StringUtils.isEmpty(filePath)){
+            return null;
+        }
+        try {
+
+            if (StringUtils.isEmpty(fileMd5)) {
+                return null;
+            }
+                List<Message> hisMes = messageMapper.selectMediaIdByPath(new HashMap<>() {
+                    {
+                        put("fileMd5", fileMd5);
+                        put("startTime", LocalDate.now().minusDays(7).atStartOfDay());
+                        put("endTime", LocalDate.now().atTime(23, 59, 59, 999_000_000));
+                    }
+                });
+                if (!hisMes.isEmpty()){
+                    Message hisMesOne = hisMes.getFirst();
+                    return switch (hisMesOne){
+                        case FileOfAppMessage m1->m1.getMediaId();
+                        case ImageMessage m1->m1.getMediaId();
+                        case VideoMessage m1->m1.getMediaId();
+                        default -> null;
+                    };
+                }
+
+        } catch (Exception e) {
+            return null;
+        }
+
+        return null;
+    }
     /**
      * 根据指定类型发送消息
      *
@@ -108,7 +142,6 @@ public class MessageTools {
 
 
             } catch (Exception e) {
-                e.printStackTrace();
                 log.error("发送消息失败：{}", e.getMessage(),e);
                 return WebWXSendMsgResponse.error(e.getMessage());
 
@@ -169,6 +202,21 @@ public class MessageTools {
                 message.setPlaintext(message.getContent());
             }
             message.setMessageTime(LocalDateTime.now());
+            switch (message){
+                case FileOfAppMessage m->{
+                    m.setMediaId(sendMsgResponse.getMediaId());
+                    m.setFileMd5(sendMsgResponse.getFileMd5());
+                }
+                case ImageMessage m->{
+                    m.setMediaId(sendMsgResponse.getMediaId());
+                    m.setFileMd5(sendMsgResponse.getFileMd5());
+                }
+                case VideoMessage m->{
+                    m.setMediaId(sendMsgResponse.getMediaId());
+                    m.setFileMd5(sendMsgResponse.getFileMd5());
+                }
+                default -> {}
+            }
         }
         try {
             for (Message result : results) {
@@ -176,7 +224,7 @@ public class MessageTools {
             }
             return results;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error(e.getMessage(),e);
         }
         return new ArrayList<>();
     }
@@ -214,11 +262,6 @@ public class MessageTools {
      * @return {@link WebWXSendMsgResponse}
      */
     private static WebWXUploadMediaResponse webWxUploadMedia(String filePath, String fromUserName, String toUserName, UploadTaskCallback callback) throws WebWXException, IOException, InterruptedException {
-
-        //一次上传的文件最大1M
-        long singleFileMaxSize = 1024 * 1024;
-
-
         //如果是上传之前下载或正在下载的资源，则等待下载完成
         if (DownloadManager.containsTask(filePath)) {
             DownloadManager.awaitDownload(filePath, 10 * 60 * 1000L);
@@ -227,6 +270,34 @@ public class MessageTools {
         if (!file.exists()) {
             throw new WebWXException("待上传文件不存在：" + filePath);
         }
+
+
+        //一次上传的文件最大1M
+        long singleFileMaxSize = 1024 * 1024;
+        String md5 = "";
+        //if (file.length() > singleFileMaxSize){
+            try {
+                md5 = MD5Util.fastMD5(file);
+            } catch (NoSuchAlgorithmException e) {
+                throw new RuntimeException(e);
+            }
+        //}
+        if (file.length() <= singleFileMaxSize) {
+            String mediaIdByPath = findMediaIdByPath(filePath, md5);
+            if (StringUtils.isNotEmpty(mediaIdByPath)) {
+                WebWXUploadMediaResponse webWXUploadMediaResponse = new WebWXUploadMediaResponse();
+                webWXUploadMediaResponse.setMediaId(mediaIdByPath);
+                WebWXUploadMediaResponse.BaseResponse baseResponse = new WebWXUploadMediaResponse.BaseResponse();
+                webWXUploadMediaResponse.setFileMd5(md5);
+                baseResponse.setRet(0);
+                baseResponse.setErrMsg("本地获取mediaId");
+                webWXUploadMediaResponse.setBaseResponse(baseResponse);
+                webWXUploadMediaResponse.setStartPos(file.length());
+                return webWXUploadMediaResponse;
+            }
+        }
+
+
 
         String fileType = WeChatTool.getFileType(file);
 
@@ -250,6 +321,7 @@ public class MessageTools {
         String url = String.format(WxURLEnum.WEB_WX_UPLOAD_MEDIA.getUrl(), Core.getLoginResultData().getFileUrl());
         WebWXUploadMediaResponse webWXUploadMediaResponse = new WebWXUploadMediaResponse();
         if (file.length() <= singleFileMaxSize) {
+
             //小于1M发送方式
             MultipartBodyPublisher multipart = new MultipartBodyPublisher()
                     .addText("name", filePath)
@@ -270,12 +342,6 @@ public class MessageTools {
             //大于1M发送方式
             //最后一个分片上传后返回Msgid
             //检查服务器是否存在该文件
-            String md5 = null;
-            try {
-                md5 = MD5Util.fastMD5(file);
-            } catch (NoSuchAlgorithmException e) {
-                throw new RuntimeException(e);
-            }
             WebWXUploadMediaResponse checkResponse = MessageTools.webWXCheckUpload(md5, filePath, fileSize, fromUserName, toUserName);
             if (checkResponse == null || !checkResponse.isSuccess()) {
                 throw new WebWXException("checkResponse is null");
@@ -360,6 +426,7 @@ public class MessageTools {
                 || StringUtils.isEmpty(webWXUploadMediaResponse.getMediaId())) {
             throw new WebWXException("上传文件返回MediaId为空");
         }
+        webWXUploadMediaResponse.setFileMd5(md5);
         return webWXUploadMediaResponse;
     }
 
@@ -438,9 +505,11 @@ public class MessageTools {
      */
     private static WebWXSendMsgResponse sendPicMsgByUserId(String userId, String filePath, String content, UploadTaskCallback callback) throws WebWXException, IOException, InterruptedException {
         String mediaId = "";
+        String fileMd5 = "";
         if (StringUtils.isEmpty(content) || !content.startsWith("@")) {
             WebWXUploadMediaResponse resp = webWxUploadMedia(filePath, Core.getUserName(), userId, callback);
             mediaId = resp.getMediaId();
+            fileMd5 = resp.getFileMd5();
             content = "";
         }
         String url = String.format(WxURLEnum.WEB_WX_SEND_PIC_MSG.getUrl(), Core.getLoginResultData().getUrl(),
@@ -456,7 +525,8 @@ public class MessageTools {
         if (callback != null) {
             callback.onTaskSuccess(100, 100);
         }
-
+        webWXSendMsgResponse.setMediaId(mediaId);
+        webWXSendMsgResponse.setFileMd5(fileMd5);
         return webWXSendMsgResponse;
 
     }
@@ -546,9 +616,11 @@ public class MessageTools {
      */
     private static WebWXSendMsgResponse sendVideoMsgByUserId(String userId, String filePath, String content, UploadTaskCallback callback) throws WebWXException, IOException, InterruptedException {
         String mediaId = "";
+        String fileMd5 = "";
         if (StringUtils.isEmpty(content) || !content.startsWith("@")) {
             WebWXUploadMediaResponse resp = webWxUploadMedia(filePath, Core.getUserName(), userId, callback);
             mediaId = resp.getMediaId();
+            fileMd5 = resp.getFileMd5();
             content = "";
         }
         String url = String.format(WxURLEnum.WEB_WX_SEND_VIDEO_MSG.getUrl(), Core.getLoginResultData().getUrl(),
@@ -564,6 +636,8 @@ public class MessageTools {
         if (callback != null) {
             callback.onTaskSuccess(100, 100);
         }
+        webWXSendMsgResponse.setMediaId(mediaId);
+        webWXSendMsgResponse.setFileMd5(fileMd5);
         return webWXSendMsgResponse;
 
 
@@ -586,6 +660,8 @@ public class MessageTools {
                 Core.getLoginResultData().getPassTicket());
         WebWXSendMsgRequest msgRequest = new WebWXSendMsgRequest();
         WebWXSendingAppMsg textMsg = new WebWXSendingAppMsg();
+        Object attachid_=null;
+        String fileMd5 = "";
         if (StringUtils.isEmpty(content)) {
             String title = new File(filePath).getName();
             String fileext = title.split("\\.")[1];
@@ -594,7 +670,8 @@ public class MessageTools {
             }
             WebWXUploadMediaResponse webWXUploadMediaResponse = webWxUploadMedia(filePath, Core.getUserName(), userId, callback);
             long totallen = webWXUploadMediaResponse.getStartPos();
-            String attachid = webWXUploadMediaResponse.getMediaId();
+            attachid_ = webWXUploadMediaResponse.getMediaId();
+            fileMd5 = webWXUploadMediaResponse.getFileMd5();
             content = "<appmsg appid='wxeb7ec651dd0aefa9' sdkver=''>" +
                     "<title>" + title + "</title>" +
                     "<des></des>" +
@@ -605,7 +682,7 @@ public class MessageTools {
                     "<lowurl></lowurl>" +
                     "<appattach>" +
                     "<totallen>" + totallen + "</totallen>" +
-                    "<attachid>" + attachid + "</attachid>" +
+                    "<attachid>" + attachid_ + "</attachid>" +
                     "<fileext>" + fileext + "</fileext>" +
                     "</appattach>" +
                     "<extinfo></extinfo>" +
@@ -615,7 +692,7 @@ public class MessageTools {
         } else {
             //发送服务器上的文件 通过attachid
             Map<String, Object> stringObjectMap = XmlStreamUtil.toMap(content);
-            Object attachid_ = stringObjectMap.get("msg.appmsg.appattach.attachid");
+            attachid_ = stringObjectMap.get("msg.appmsg.appattach.attachid");
             Object totallen = stringObjectMap.get("msg.appmsg.appattach.totallen");
             Object fileext = stringObjectMap.get("msg.appmsg.appattach.fileext");
             Object title = stringObjectMap.get("msg.appmsg.title");
@@ -641,6 +718,9 @@ public class MessageTools {
         if (callback != null) {
             callback.onTaskSuccess(100, 100);
         }
+
+        webWXSendMsgResponse.setFileMd5(fileMd5);
+        webWXSendMsgResponse.setMediaId(attachid_.toString());
         return webWXSendMsgResponse;
     }
 

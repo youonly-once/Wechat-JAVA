@@ -51,7 +51,11 @@ public class ImageMessage extends Message implements MessageResourceListener {
     @TableField("file_path")
     private String filePath;
 
+    private String mediaId;
+
     private String desc;
+
+    private String fileMd5;
 
     @Override
     public void prepareIncoming(AddMsgList msg) {
@@ -74,5 +78,6 @@ public class ImageMessage extends Message implements MessageResourceListener {
     public String getExt() {
         return ".gif";
     }
+
 
 }

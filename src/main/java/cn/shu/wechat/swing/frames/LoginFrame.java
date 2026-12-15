@@ -383,57 +383,40 @@ public final class LoginFrame extends JFrame {
                         org.bytedeco.ffmpeg.global.swscale.class);
             });
 
+            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+                log.info("获取联系人信息");
+                DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
+                objectDownloadTask.setTaskId("webWxGetContact");
+                objectDownloadTask.setType(DownloadType.GetContacts);
+                DownloadManager.submitAwait(objectDownloadTask);
 
-            new SwingWorker<Object, Object>() {
+                List<RoomItem> roomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
+                        .filter(e -> !Core.getRecentContacts().contains(e))
+                        .map(userId -> Core.getMemberMap().get(userId))
+                        .filter(Objects::nonNull)
+                        .map(e -> new RoomItem(e, "", 0, false))
+                        .collect(Collectors.toList());
+                for (RoomItem roomItem : roomItems) {
+                    Core.getRecentContacts().add(roomItem.getRoomId());
+                }
+                SwingUtilities.invokeLater(() -> {
+                    RoomsPanel.getContext().addRoom(roomItems);
+                });
+                ContactsPanel.getContext().notifyDataSetChanged();
 
-                @Override
-                protected Object doInBackground() throws Exception {
-                    log.info("获取联系人信息");
-                    DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-                    objectDownloadTask.setTaskId("webWxGetContact");
-                    objectDownloadTask.setType(DownloadType.GetContacts);
-                    DownloadManager.submitAwait(objectDownloadTask);
-                    return null;
+                log.info("获取群好友及群好友列表");
+                objectDownloadTask.setType(DownloadType.GetBatchContacts);
+                DownloadManager.submitAwait(objectDownloadTask);
+
+                log.info(" 开始接收消息");
+                loginService.startReceiving();
+
+                Core.setCompare(true);
+                if (dHImg) {
+                    downloadHeadImage();
                 }
 
-                @Override
-                protected void done() {
-
-                    ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-
-                        List<RoomItem> roomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
-                                .filter(e -> !Core.getRecentContacts().contains(e))
-                                .map(userId -> Core.getMemberMap().get(userId))
-                                .filter(Objects::nonNull)
-                                .map(e -> new RoomItem(e, "", 0, false))
-                                .collect(Collectors.toList());
-                        for (RoomItem roomItem : roomItems) {
-                            Core.getRecentContacts().add(roomItem.getRoomId());
-                        }
-                        SwingUtilities.invokeLater(() -> {
-                            RoomsPanel.getContext().addRoom(roomItems);
-                        });
-                        ContactsPanel.getContext().notifyDataSetChanged();
-
-
-                        log.info("获取群好友及群好友列表");
-                        DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-                        objectDownloadTask.setTaskId("WebWxBatchGetContact");
-                        objectDownloadTask.setType(DownloadType.GetBatchContacts);
-                        DownloadManager.submitAwait(objectDownloadTask);
-
-                        log.info(" 开始接收消息");
-                        loginService.startReceiving();
-
-                        Core.setCompare(true);
-                        if (dHImg) {
-                            downloadHeadImage();
-                        }
-                    });
-                }
-            }.execute();
-
-
+            });
         } catch (Exception e) {
             log.error(e.getMessage(),e);
             showMessage(e.getMessage());

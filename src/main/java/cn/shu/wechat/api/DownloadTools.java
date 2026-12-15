@@ -161,6 +161,7 @@ public class DownloadTools {
                     throw new InterruptedIOException("download interrupted");
                 }
                 out.write(buffer, 0, bytesRead);
+                out.flush();
                 totalBytes += bytesRead;
                 if (process != null) {
                     process.offer(totalBytes); // 推送已下载字节数

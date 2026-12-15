@@ -65,6 +65,10 @@ public class VideoMessage extends Message implements MessageResourceListener {
 
     private Long fileSize;
 
+    private String mediaId;
+
+    private String fileMd5;
+
 
     @Override
     public void prepareIncoming(AddMsgList msg) {

@@ -28,6 +28,10 @@ public class FileOfAppMessage extends AppMessage implements MessageResourceListe
     @TableField("plain_name")
     private String plainName;
 
+    private String mediaId;
+
+    private String fileMd5;
+
     @Override
     public void prepareIncoming(AddMsgList msg) {
         super.prepareIncoming(msg);

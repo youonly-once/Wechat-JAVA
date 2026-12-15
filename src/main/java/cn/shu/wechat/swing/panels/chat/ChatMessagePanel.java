@@ -480,37 +480,33 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
                 .build();
         //绘制消息项
         BaseMessageViewHolder viewHolder = addMessageToEnd(message);
-        new SwingWorker<WebWXSendMsgResponse, WebWXSendMsgResponse>() {
-            private WebWXSendMsgResponse wxSendMsgResponse;
-
-            @Override
-            protected WebWXSendMsgResponse doInBackground() throws Exception {
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            WebWXSendMsgResponse wxSendMsgResponse = null;
+            try {
                 //后台发送消息
-                wxSendMsgResponse = MessageTools.sendMsgByUserId(message);
-                return null;
+                 wxSendMsgResponse = MessageTools.sendMsgByUserId(message);
+            } catch (Exception e) {
+                log.error(e.getMessage(), e);
+            }finally {
+                WebWXSendMsgResponse finalWxSendMsgResponse = wxSendMsgResponse;
+                SwingUtilities.invokeLater(() -> {
+
+                    message.setProgress(100);
+                    if (finalWxSendMsgResponse == null
+                            || finalWxSendMsgResponse.getBaseResponse().getRet() != 0) {
+                        message.setNeedToResend(true);
+                        RoomsPanel.getContext().updateRoomItem(roomId, 0, content+"[发送失败]", LocalDateTime.now(),ContactsTools.isMute(roomId),false);
+
+                    } else {
+                        message.setNeedToResend(false);
+                        RoomsPanel.getContext().updateRoomItem(roomId, 0, content, LocalDateTime.now(),ContactsTools.isMute(roomId),false);
+
+                    }
+                    updateMessage(viewHolder, message);
+                });
             }
 
-            @Override
-            protected void process(List<WebWXSendMsgResponse> chunks) {
-                super.process(chunks);
-            }
-
-            @Override
-            protected void done() {
-                message.setProgress(100);
-                if (wxSendMsgResponse == null
-                        || wxSendMsgResponse.getBaseResponse().getRet() != 0) {
-                    message.setNeedToResend(true);
-                    RoomsPanel.getContext().updateRoomItem(roomId, 0, content+"[发送失败]", LocalDateTime.now(),ContactsTools.isMute(roomId),false);
-
-                } else {
-                    message.setNeedToResend(false);
-                    RoomsPanel.getContext().updateRoomItem(roomId, 0, content, LocalDateTime.now(),ContactsTools.isMute(roomId),false);
-
-                }
-                updateMessage(viewHolder, message);
-            }
-        }.execute();
+        });
     }
     /**
      * 发送文本消息
@@ -549,11 +545,10 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
                 .build();
 
         BaseMessageViewHolder viewHolder = addMessageToEnd(messageView);
-        new SwingWorker<WebWXSendMsgResponse, WebWXSendMsgResponse>() {
-            private WebWXSendMsgResponse wxSendMsgResponse;
 
-            @Override
-            protected WebWXSendMsgResponse doInBackground() throws Exception {
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            WebWXSendMsgResponse wxSendMsgResponse = null;
+            try{
                 //后台发送消息
                 wxSendMsgResponse = MessageTools.sendMsgByUserId(TextMessage.builder().isSend(false)
                         .id(msgId)
@@ -570,30 +565,26 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
                         .isSend(true)
                         .isNeedToResend(false)
                         .build());
-                return null;
+            }catch (Exception e){
+                log.error(e.getMessage(), e);
+            }finally {
+                WebWXSendMsgResponse finalWxSendMsgResponse = wxSendMsgResponse;
+                SwingUtilities.invokeLater(() -> {
+                    messageView.setProgress(100);
+                    if (finalWxSendMsgResponse == null
+                            || finalWxSendMsgResponse.getBaseResponse().getRet() != 0) {
+                        messageView.setNeedToResend(true);
+                        RoomsPanel.getContext().updateRoomItem(roomId, 0, "[发送失败]", LocalDateTime.now(),ContactsTools.isMute(roomId),false);
+
+                    } else {
+                        messageView.setNeedToResend(false);
+                        RoomsPanel.getContext().updateRoomItem(roomId, 0, "[表情]", LocalDateTime.now(),ContactsTools.isMute(roomId),false);
+
+                    }
+                    updateMessage(viewHolder, messageView);
+                });
             }
-
-            @Override
-            protected void process(List<WebWXSendMsgResponse> chunks) {
-                super.process(chunks);
-            }
-
-            @Override
-            protected void done() {
-                messageView.setProgress(100);
-                if (wxSendMsgResponse == null
-                        || wxSendMsgResponse.getBaseResponse().getRet() != 0) {
-                    messageView.setNeedToResend(true);
-                    RoomsPanel.getContext().updateRoomItem(roomId, 0, "[发送失败]", LocalDateTime.now(),ContactsTools.isMute(roomId),false);
-
-                } else {
-                    messageView.setNeedToResend(false);
-                    RoomsPanel.getContext().updateRoomItem(roomId, 0, "[表情]", LocalDateTime.now(),ContactsTools.isMute(roomId),false);
-
-                }
-                updateMessage(viewHolder, messageView);
-            }
-        }.execute();
+        });
     }
     private void showSendingMessage() {
         RoomsPanel.getContext().updateRoomItem(roomId, 0, "[发送中...]", LocalDateTime.now(),ContactsTools.isMute(roomId),false);
@@ -734,9 +725,9 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
                 //文件上传回调函数
                 UploadTaskCallback callback = new UploadTaskCallback() {
                     @Override
-                    public void onTaskSuccess(int curr, int size) {
+                    public void onTaskSuccess(long curr, long size) {
 
-                        publish((long)curr,(long)size);
+                        publish(curr, size);
                     }
 
                     @Override

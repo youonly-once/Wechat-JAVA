@@ -668,7 +668,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item   文件类 APP 消息
      */
     private void updateFileDownloadProgress(MessageAttachmentViewHolder holder, FileOfAppMessage item) {
-        holder.sizeLabel.setText("0/" + FileUtil.fileSizeString(item.getFileSize()));
+        String fileSizeString = FileUtil.fileSizeString(item.getFileSize());
+        holder.sizeLabel.setText("0/" + fileSizeString);
         String filePath = item.getFilePath();
 
         ImageIcon attachmentTypeIcon = AttachmentIconHelper.getImageIcon(filePath);
@@ -683,33 +684,32 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             } else if (DownloadManager.getStatus(item.getFilePath()) == DownloadStatus.SUCCESS){
                 holder.progressBar.setValue(100);
                 holder.progressBar.setVisible(false);
-                holder.sizeLabel.setText(FileUtil.fileSizeString(item.getFileSize()));
+                holder.sizeLabel.setText(fileSizeString);
                 return;
             }
         }else{
-             holder.sizeLabel.setText(FileUtil.fileSizeString(item.getFileSize()));
+             holder.sizeLabel.setText(fileSizeString);
              return;
         }
 
         holder.progressBar.setValue(1);
         holder.progressBar.setVisible(true);
-        holder.sizeLabel.setText("0/" + FileUtil.fileSizeString(item.getFileSize()));
+        holder.sizeLabel.setText("0/" + fileSizeString);
 
         BlockingQueue<Long> progress = DownloadManager.getProcessLinkedBlockingDeque(item.getFilePath());
         if (progress == null) {return;}
         new SwingWorker<Object, Long>() {
             long p;
-            final String fileSizeString = FileUtil.fileSizeString(item.getFileSize());
             @Override
             protected Object doInBackground() throws Exception {
                 //已下载字节数
-                List<Long> batch = new ArrayList<>(10);
+                List<Long> batch = new ArrayList<>(50);
                 while (true) {
                     batch.clear();
                     // 先阻塞式获取一个，确保有数据
                     batch.add(progress.take());
                     // 总共最多获取10个
-                    progress.drainTo(batch, 50);
+                    progress.drainTo(batch, 49);
                     p = batch.getLast();
                     //完成
                     if (p == -2) { break;}

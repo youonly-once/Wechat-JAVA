@@ -190,7 +190,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
         if (e.getComponent() == chatLabel) {
             switchToChatLabel();
         } else if (e.getComponent() == contactsLabel) {
-            ContactsPanel.getContext().notifyDataSetChanged();
+            ContactsPanel.getContext().notifyDataSetChangedEdt();
             RightPanel.getContext().show(RightPanel.USER_INFO);
             chatLabel.setIcon(chatIconNormal);
             contactsLabel.setIcon(contactIconActive);

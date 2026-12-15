@@ -16,6 +16,7 @@ import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.collections4.CollectionUtils;
 
@@ -115,28 +116,41 @@ public class ChatMembersPanel extends ParentAvailablePanel {
             return;
         }
         isUpdatingUI = true;
-        new SwingWorker<Object, Object>() {
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
             List<Contacts> memberlist = new ArrayList<>();
-
-            @Override
-            protected Object doInBackground() throws Exception {
+            try {
                 DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
                 objectDownloadTask.setTaskId("WebWxBatchGetContact:" + roomId);
                 objectDownloadTask.setType(DownloadType.GetBatchContacts);
                 objectDownloadTask.setGroupName(roomId);
                 DownloadManager.submitAwait(objectDownloadTask);
                 memberlist = Core.getMemberMap().get(roomId).getMemberlist();
+            } catch (Exception e) {
+                log.error(e.getMessage(), e);
+                List<Contacts> finalMemberlist = memberlist;
+                SwingUtilities.invokeLater(() -> {
+                    try {
+                        processGroupExtra(  finalMemberlist);
+                    } finally {
+                        isUpdatingUI = false;
+                    }
+                    members.addAll(finalMemberlist);
+                });
+            }
+
+        });
+        new SwingWorker() {
+
+
+            @Override
+            protected Object doInBackground() throws Exception {
+
                 return null;
             }
 
             @Override
             protected void done() {
-                try {
-                    processGroupExtra(memberlist);
-                } finally {
-                    isUpdatingUI = false;
-                }
-                members.addAll(memberlist);
+
 
             }
         }.execute();

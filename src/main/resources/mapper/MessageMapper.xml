@@ -57,6 +57,8 @@
     <result column="img_width" jdbcType="INTEGER" property="imgWidth" />
     <result column="thumb_url" jdbcType="VARCHAR" property="thumbUrl" />
     <result column="desc" jdbcType="VARCHAR" property="desc" />
+    <result column="media_id" jdbcType="VARCHAR" property="mediaId"/>
+    <result column="file_md5" jdbcType="VARCHAR" property="fileMd5"/>
   </resultMap>
   <resultMap id="VideoResultMap"        type="cn.shu.wechat.entity.subtype.VideoMessage"        extends="BaseResultMap">
     <result column="file_path" jdbcType="VARCHAR" property="filePath" />
@@ -66,6 +68,8 @@
     <result column="thumb_url" jdbcType="VARCHAR" property="thumbUrl" />
     <result column="play_length" jdbcType="BIGINT" property="playLength" />
     <result column="file_size" jdbcType="BIGINT" property="fileSize" />
+    <result column="media_id" jdbcType="VARCHAR" property="mediaId"/>
+    <result column="file_md5" jdbcType="VARCHAR" property="fileMd5"/>
   </resultMap>
   <resultMap id="VoiceResultMap"        type="cn.shu.wechat.entity.subtype.VoiceMessage"        extends="BaseResultMap">
     <result column="file_path" jdbcType="VARCHAR" property="filePath" />
@@ -112,6 +116,8 @@
   <!-- AppMessage 继承链的公共字段已在 AppResultMap 中映射，此处仅补充 FileMessage 自身新增字段 -->
   <resultMap id="FileResultMap" type="cn.shu.wechat.entity.subtype.app.FileOfAppMessage" extends="AppResultMap">
     <result column="plain_name" jdbcType="VARCHAR" property="plainName"/>
+    <result column="media_id" jdbcType="VARCHAR" property="mediaId"/>
+    <result column="file_md5" jdbcType="VARCHAR" property="fileMd5"/>
   </resultMap>
   <resultMap id="ProgramResultMap" type="cn.shu.wechat.entity.subtype.app.ProgramOfAppMessage" extends="AppResultMap">
     <result column="plain_name" jdbcType="VARCHAR" property="plainName"/>
@@ -262,7 +268,9 @@
     contacts_province,
     contacts_city,
     contacts_head_img_url,
-    contacts_ticket
+    contacts_ticket,
+    media_id,
+    file_md5
   </sql>
 
   <select id="selectByPrimaryKey" parameterType="java.lang.String" resultMap="BaseResultMap">
@@ -342,6 +350,8 @@
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and desc != null">desc,</if>
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and url != null">url,</if>
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and title != null">title,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.FileOfAppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and mediaId != null">media_id,</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.FileOfAppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and fileMd5 != null">file_md5,</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceIconUrl != null">source_icon_url,</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceName != null">source_name,</if>
       <!-- 多媒体共享列（FileMessage 经 AppMessage 覆盖 filePath） -->
@@ -400,6 +410,8 @@
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and desc != null">#{desc,jdbcType=LONGVARCHAR},</if>
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and url != null">#{url,jdbcType=VARCHAR},</if>
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and title != null">#{title,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.FileOfAppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and mediaId != null">#{mediaId,jdbcType=VARCHAR},</if>
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.FileOfAppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage) and fileMd5 != null">#{fileMd5,jdbcType=VARCHAR},</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceIconUrl != null">#{sourceIconUrl,jdbcType=VARCHAR},</if>
       <if test="_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage and sourceName != null">#{sourceName,jdbcType=VARCHAR},</if>
       <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.app.AppMessage or _parameter instanceof cn.shu.wechat.entity.subtype.ImageMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VideoMessage or _parameter instanceof cn.shu.wechat.entity.subtype.VoiceMessage or _parameter instanceof cn.shu.wechat.entity.subtype.EmoticonMessage  or _parameter instanceof cn.shu.wechat.entity.subtype.MapMessage) and filePath != null">#{filePath,jdbcType=VARCHAR},</if>
@@ -1229,6 +1241,51 @@
         and app_msg_type = 6
         and plaintext like '%${key}%'
 order by create_time desc
+  </select>
+  <!-- 按多个可选参数查询消息：参数在 params Map 中，不存在/为 null/空串时自动忽略，按 message_time 倒序 -->
+  <select id="selectByParams" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from message
+    <where>
+      <if test="params != null and params['filePath'] != null and params['filePath'] != ''">
+        and file_path = #{params['filePath'],jdbcType=VARCHAR}
+      </if>
+      <if test="params != null and params['startTime'] != null">
+        and message_time &gt;= #{params['startTime'],jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler}
+      </if>
+      <if test="params != null and params['endTime'] != null">
+        and message_time &lt;= #{params['endTime'],jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler}
+      </if>
+    </where>
+    order by message_time desc
+  </select>
+  <!-- 按文件 MD5 + 时间范围查询历史上带 mediaId 的消息，用于复用 mediaId 免重复上传 -->
+  <!-- 可选 key：fileMd5 / filePath（精确匹配）、startTime、endTime（闭区间，LocalDateTime） -->
+  <select id="selectMediaIdByPath" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from message
+    <where>
+      media_id is not null
+
+      <if test="params != null and params.fileMd5 != null and params.fileMd5 != ''">
+        and file_md5 = #{params.fileMd5,jdbcType=VARCHAR}
+      </if>
+
+      <if test="params != null and params.filePath != null and params.filePath != ''">
+        and file_path = #{params.filePath,jdbcType=VARCHAR}
+      </if>
+
+      <if test="params != null and params.startTime != null">
+        and message_time &gt;= #{params.startTime,jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler}
+      </if>
+
+      <if test="params != null and params.endTime != null">
+        and message_time &lt;= #{params.endTime,jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler}
+      </if>
+    </where>
+    order by message_time desc
   </select>
 
   <select id="selectGroupUserMessageCount"  resultType="map">

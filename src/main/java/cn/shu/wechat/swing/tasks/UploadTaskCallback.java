@@ -6,7 +6,7 @@ package cn.shu.wechat.swing.tasks;
 public interface UploadTaskCallback {
 
 
-    void onTaskSuccess(int curr, int size);
+    void onTaskSuccess(long curr, long size);
 
     void onTaskError();
 }

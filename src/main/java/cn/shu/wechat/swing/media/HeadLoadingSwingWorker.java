@@ -3,10 +3,13 @@ package cn.shu.wechat.swing.media;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.AvatarUtil;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.IconUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
 /**
@@ -16,7 +19,8 @@ import java.util.function.Consumer;
  * 使用方式示例：
  * new HeadLoadingSwingWorker(label, user).onAvatarReady(icon -> { ... }).big().executeEx();
  */
-public class HeadLoadingSwingWorker extends SwingWorker<Object, Object> {
+@Slf4j
+public class HeadLoadingSwingWorker implements Callable<Object> {
 
     // UI 组件引用，用于设置头像
     private final JLabel avatarLabel;
@@ -100,18 +104,24 @@ public class HeadLoadingSwingWorker extends SwingWorker<Object, Object> {
      * 后台线程执行：加载或下载头像（可能从本地或远程）
      */
     @Override
-    protected Object doInBackground() throws Exception {
-        if (big){
+    public Object call() throws Exception {
+        try {
+            if (big) {
                 //加载用户大大头像
-            avatar =
-                    new ImageIcon(AvatarUtil.createOrLoadBigAvatar(bigContacts)
-                            .getScaledInstance(bigAvatarWidth,bigAvatarHeight, Image.SCALE_SMOOTH));
+                avatar =
+                        new ImageIcon(AvatarUtil.createOrLoadBigAvatar(bigContacts)
+                                .getScaledInstance(bigAvatarWidth, bigAvatarHeight, Image.SCALE_SMOOTH));
 
+            } else if (memberName == null) {
+                avatar = AvatarUtil.createOrLoadUserAvatar(userName);
+            } else {
+                avatar = AvatarUtil.createOrLoadMemberAvatar(userName, memberName);
+            }
+        }catch (Exception e){
+            log.error(e.getMessage(),e);
         }
-        else if (memberName == null) {
-            avatar = AvatarUtil.createOrLoadUserAvatar(userName);
-        } else {
-            avatar = AvatarUtil.createOrLoadMemberAvatar(userName, memberName);
+        finally {
+            SwingUtilities.invokeLater(this::done);
         }
         return null;
     }
@@ -120,8 +130,8 @@ public class HeadLoadingSwingWorker extends SwingWorker<Object, Object> {
      * 任务完成后回到 EDT（事件派发线程）执行
      * 安全地更新 UI 并触发回调
      */
-    @Override
-    protected void done() {
+
+    private void done() {
         if (avatar != null) {
             if (avatarLabel != null) {
                 avatarLabel.setIcon(avatar);
@@ -141,7 +151,8 @@ public class HeadLoadingSwingWorker extends SwingWorker<Object, Object> {
             if (tryLoadFromCache()) return; // 本地存在头像，立即设置
             avatarLabel.setIcon(getDefaultIcon()); // 设置默认图占位
         }
-        this.execute(); // 启动 SwingWorker 异步加载
+        ExecutorServiceUtil.getGlobalExecutorService().submit(this);
+
 
     }
 

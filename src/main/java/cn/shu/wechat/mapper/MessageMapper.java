@@ -65,6 +65,24 @@ public interface MessageMapper extends BaseMapper<Message> {
     List<Message> searchFileByName(String key);
 
     /**
+     * 按多个可选参数查询消息
+     * <p>
+     * 条件以 Map 传入，key 不存在或 value 为 null/空串时自动忽略，便于后续扩充。
+     * 支持的 key：
+     * <ul>
+     *   <li>filePath    — 精确匹配 file_path</li>
+     *   <li>startTime   — message_time 下界（含，LocalDateTime）</li>
+     *   <li>endTime     — message_time 上界（含，LocalDateTime）</li>
+     * </ul>
+     * 结果按 message_time 倒序；走 BaseResultMap + discriminator 多态映射。
+     *
+     * @param params 查询参数 Map
+     * @return 消息列表
+     */
+    List<Message> selectByParams(@Param("params") Map<String, Object> params);
+    List<Message> selectMediaIdByPath(@Param("params") Map<String, Object> params);
+
+    /**
      * 查询群成员消息数量
      * @param fromUserName 群Username
      * @param fromNickName 群昵称

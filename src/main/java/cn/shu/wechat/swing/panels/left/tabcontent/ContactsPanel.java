@@ -120,6 +120,19 @@ public class ContactsPanel extends ParentAvailablePanel {
      * 联系人数据刷新
      */
     public void notifyDataSetChanged() {
+            loadedCount.set(0);
+            initData();
+            SwingUtilities.invokeLater(() -> {
+                int count = Math.min(initialCount, contactsItemList.size());
+                contactsListView.getContentPanel().removeAll();
+                contactsListView.notifyItemAppend(loadedCount.getAndAdd(count), count);
+            });
+
+    }
+    /**
+     * 联系人数据刷新
+     */
+    public void notifyDataSetChangedEdt() {
         ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
             loadedCount.set(0);
             initData();
@@ -129,7 +142,6 @@ public class ContactsPanel extends ParentAvailablePanel {
                 contactsListView.notifyItemAppend(loadedCount.getAndAdd(count), count);
             });
         });
-
 
     }
 
