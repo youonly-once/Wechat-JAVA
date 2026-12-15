@@ -151,10 +151,9 @@ public class MsgCenter {
     /**
      * 更新UI
      *  @param message
-     * @param msg
      * @param contacts
      */
-    private void updateUI(Message message, AddMsgList msg, Contacts contacts) {
+    private void updateUI(Message message, Contacts contacts) {
         if (message == null){
             return;
         }
@@ -169,11 +168,11 @@ public class MsgCenter {
         //是否消息有新消息
         boolean newMsgLabel = true;
         //新增消息列表
-        String userName = msg.getFromUserName();
+        String userName = message.getFromUsername();
 
         if (userName.startsWith("@@")) {
             //群消息
-            if (Core.getUserName().equals(msg.getMemberName())) {
+            if (Core.getUserName().equals(message.getFromMemberOfGroupUsername())) {
                 //自己在群里发的消息
                 msgUnReadCount = 0;
                 isFlashingTray = false;
@@ -186,7 +185,7 @@ public class MsgCenter {
                     isFlashingTray = !MainFrame.getContext().isActive();
                     newMsgLabel  = false;
                 }
-                previewLastMsg = ContactsTools.getMemberDisplayNameOfGroup(userName, msg.getMemberName()) + ": "+message.getPlaintext();
+                previewLastMsg = ContactsTools.getMemberDisplayNameOfGroup(userName, message.getFromMemberOfGroupDisplayname()) + ": "+message.getPlaintext();
             }
         } else{
             //自己的消息，默认已读
@@ -195,7 +194,7 @@ public class MsgCenter {
                 isFlashingTray = false;
                 newMsgLabel =false;
                 previewLastMsg =  message.getPlaintext();
-                userName = msg.getToUserName();
+                userName = message.getToUsername();
 
             } else {
                 //其他人的消息
@@ -217,7 +216,7 @@ public class MsgCenter {
         }
 
         if (isFlashingTray){
-            MainFrame.getContext().setTrayFlashing(true,ContactsTools.getContactDisplayNameByUserName(contacts),msg.getPlainText());
+            MainFrame.getContext().setTrayFlashing(true,ContactsTools.getContactDisplayNameByUserName(contacts),message.getPlaintext());
             msgUnReadCount = 1;
         }
 
@@ -376,7 +375,7 @@ public class MsgCenter {
                 //聊天界面
                 if (contacts != null) {
                     //联系人修改
-                    updateUI(message, msg, contacts);
+                    updateUI(message, contacts);
                 }
 
                 messageMapper.insertSelective(message);
