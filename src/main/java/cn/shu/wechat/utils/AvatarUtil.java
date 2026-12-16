@@ -324,15 +324,17 @@ public final class AvatarUtil {
     }
 
     /**
-     * 判断头像是否加载
-     * @param userName
-     * @return
+     * 仅查看头像缓存中的 future，不等待、不注册任务
+     * 供 EDT 场景判断任务是否已完成，避免 future.get() 阻塞事件派发线程
+     *
+     * @param userName 用户名
+     * @return 缓存中的 future；缓存中不存在该头像时返回 null，是否已完成由调用方检查 isDone
      */
-    public static boolean avatarExists(String userName){
+    public static CompletableFuture<ImageIcon> peekAvatarFuture(String userName) {
         if (userName == null) {
-            return false;
+            return null;
         }
-        return avatarCache.containsKey(userName);
+        return avatarCache.get(userName);
     }
 
     public static ImageIcon getIconByImage(Image image) throws IOException {

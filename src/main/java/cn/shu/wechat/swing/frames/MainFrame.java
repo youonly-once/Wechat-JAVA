@@ -88,6 +88,8 @@ public class MainFrame extends JFrame {
             throw new RuntimeException(e);
         }
         initTrayFlashingThread();
+        // 后台预热高频图标缓存，避免首次渲染消息组件时在 EDT 上同步解码
+        IconUtil.preloadCommonIcons();
     }
 
 

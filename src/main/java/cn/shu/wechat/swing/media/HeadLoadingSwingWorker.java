@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import javax.swing.*;
 import java.awt.*;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
@@ -157,20 +158,25 @@ public class HeadLoadingSwingWorker implements Callable<Object> {
     }
 
     /**
-     * 判断头像是否已存在于本地缓存并加载
-     * @return true 表示缓存命中，false 表示需异步加载
+     * 尝试从缓存立即取已加载完成的头像
+     * 只接受已完成任务，进行中的任务绝不在此等待，避免阻塞 EDT
+     *
+     * @return true 表示已用缓存头像设置图标；false 表示走默认图+后台加载
      */
     private boolean tryLoadFromCache() {
-        if (memberName == null) {
-            if (AvatarUtil.avatarExists(userName)) {
-                avatarLabel.setIcon(AvatarUtil.createOrLoadUserAvatar(userName));
+        String cacheKey = memberName == null ? userName : memberName;
+        CompletableFuture<ImageIcon> future = AvatarUtil.peekAvatarFuture(cacheKey);
+        if (future == null || !future.isDone()) {
+            return false;
+        }
+        try {
+            ImageIcon icon = future.getNow(null);
+            if (icon != null) {
+                avatarLabel.setIcon(icon);
                 return true;
             }
-        } else {
-            if (AvatarUtil.avatarExists(memberName)) {
-                avatarLabel.setIcon(AvatarUtil.createOrLoadMemberAvatar(userName, memberName));
-                return true;
-            }
+        } catch (Exception e) {
+            log.warn("头像缓存读取失败，转为后台加载：{}", cacheKey, e);
         }
         return false;
     }

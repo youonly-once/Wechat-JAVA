@@ -40,6 +40,29 @@ public class IconUtil {
         ICON_CACHE.clear();       // 释放 Entry 对象
         BUFFERED_IMAGE_CACHE.clear();       // 释放 Entry 对象
     }
+
+    /**
+     * 启动时后台预热高频图标与九宫格气泡背景，
+     * 使 EDT 上的 getIcon/getBufferedImage 命中已完成 future，避免首次解码阻塞事件派发线程。
+     * 注意：带尺寸的预热参数必须与实际调用点一致，否则缓存键不同无法命中
+     */
+    public static void preloadCommonIcons() {
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            // 消息占位与状态图标
+            getIcon(IconUtil.class, "/image/image_loading.gif");
+            getIcon(IconUtil.class, "/image/sending.gif");
+            getIcon(IconUtil.class, "/image/resend.png", 20, 20);
+            getIcon(IconUtil.class, "/image/play48.png");
+            getIcon(IconUtil.class, "/image/default_head.png", AvatarUtil.NORMAL_AVATAR_SIZE, AvatarUtil.NORMAL_AVATAR_SIZE);
+            // 九宫格气泡背景
+            getBufferedImage(IconUtil.class, "/image/left.9.png");
+            getBufferedImage(IconUtil.class, "/image/left_active.9.png");
+            getBufferedImage(IconUtil.class, "/image/right.9.png");
+            getBufferedImage(IconUtil.class, "/image/right_active.9.png");
+            getBufferedImage(IconUtil.class, "/image/right_white.9.png");
+            getBufferedImage(IconUtil.class, "/image/right_white_active.9.png");
+        });
+    }
     /**
      * 图片设置圆角
      *
