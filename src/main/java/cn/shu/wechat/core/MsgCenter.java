@@ -216,7 +216,7 @@ public class MsgCenter {
         }
 
         if (isFlashingTray){
-            MainFrame.getContext().setTrayFlashing(true,message.getFromMemberOfGroupDisplayname(),message.getPlaintext());
+            MainFrame.getContext().setTrayFlashing(true,ContactsTools.getContactDisplayNameByUserName(contacts),message.getPlaintext());
             msgUnReadCount = 1;
         }
 
