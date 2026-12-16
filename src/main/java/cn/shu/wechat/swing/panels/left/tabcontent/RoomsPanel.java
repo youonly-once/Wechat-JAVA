@@ -197,7 +197,7 @@ public class RoomsPanel extends ParentAvailablePanel {
      */
     public void addRoom(List<RoomItem> items) {
         roomItemList.addAll(items);
-        roomItemsListView.notifyDataSetChanged(false);
+        roomItemsListView.notifyItemAppend(roomItemsListView.getContentPanel().getComponentCount(), items.size());
     }
 
 
@@ -223,7 +223,7 @@ public class RoomsPanel extends ParentAvailablePanel {
         ChatPanelContainer.getContext().removeCard(roomId);
         roomItemsListView.getAdapter().setSelectedViewHolder(null);
         roomItemList.remove(pos);
-        roomItemsListView.notifyDataSetChanged(false);
+        roomItemsListView.notifyItemRemoved(pos);
 
     }
 
@@ -233,8 +233,8 @@ public class RoomsPanel extends ParentAvailablePanel {
      */
     public void removeItem(String roomId){
         int pos = -1;
-        roomItemsListView.notifyDataSetChanged(false);
-        roomItemsListView.scrollToPosition(0);
+      //  roomItemsListView.notifyDataSetChanged(false);
+       // roomItemsListView.scrollToPosition(0);
         for (int i = 0; i < roomItemList.size(); i++) {
             if (roomItemList.get(i).getRoomId() .equals(roomId)){
                 pos = i;
@@ -297,7 +297,7 @@ public class RoomsPanel extends ParentAvailablePanel {
      */
     public void updateRoomItem(String roomId, int newReadCount, String lastMsg, LocalDateTime time, Boolean isMute, Boolean hasNewMsg,boolean atMe) {
         if (roomId == null || roomId.isEmpty()) {
-            notifyDataSetChanged(true);
+          //  notifyDataSetChanged(true);
             return;
         }
 
