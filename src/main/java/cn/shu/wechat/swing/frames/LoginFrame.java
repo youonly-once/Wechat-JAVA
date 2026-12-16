@@ -394,16 +394,11 @@ public final class LoginFrame extends JFrame {
                         .filter(e -> !Core.getRecentContacts().contains(e))
                         .map(userId -> Core.getMemberMap().get(userId))
                         .filter(Objects::nonNull)
+                        .peek(e-> Core.getRecentContacts().add(e.getUsername()))
                         .map(e -> new RoomItem(e, "", 0, false))
                         .toList();
-                List<RoomItem> diffRooms = roomItems.stream()
-                        .filter(x -> !Core.getRecentContacts().contains(x.getRoomId()))
-                        .toList();
-                for (RoomItem roomItem : diffRooms) {
-                    Core.getRecentContacts().add(roomItem.getRoomId());
-                }
                 SwingUtilities.invokeLater(() -> {
-                    RoomsPanel.getContext().addRoom(diffRooms);
+                    RoomsPanel.getContext().addRoom(roomItems);
                 });
                 ContactsPanel.getContext().notifyDataSetChanged();
 
