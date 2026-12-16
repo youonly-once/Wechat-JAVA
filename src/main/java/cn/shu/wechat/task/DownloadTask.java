@@ -8,6 +8,7 @@ import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.MapMessage;
 import cn.shu.wechat.service.impl.LoginServiceImpl;
 import cn.shu.wechat.swing.frames.MainFrame;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.MediaUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
@@ -352,7 +353,10 @@ public class DownloadTask<R> implements Callable<R> {
                     throw new IllegalArgumentException("未知下载类型: " + type);
             }
             if (callback != null) {
-                callback.accept(this);
+                ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
+                    callback.accept(this);
+                });
+
             }
             if (result == null
                     && type != DownloadType.GetContacts

@@ -3,23 +3,25 @@ package cn.shu.wechat.api;
 import cn.shu.wechat.configuration.WechatConfiguration;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.ResourceExtType;
-import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
-import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.entity.subtype.ResourceMessageInterface;
 import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.entity.subtype.app.AppMessage;
+import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
+import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.DateUtils;
 import cn.shu.wechat.utils.HttpUtil;
+import cn.shu.wechat.utils.MD5Util;
 import cn.shu.wechat.utils.SpringContextHolder;
+import com.sun.jna.platform.FileUtils;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.ThreadUtils;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -31,12 +33,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
-import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import static cn.shu.wechat.utils.HttpUtil.getProgressBytesBodyHandler;
 
@@ -474,19 +477,215 @@ public class DownloadTools {
     }
 
     /**
+     * 按文件 MD5 复用本地已存在的资源文件，避免重复下载
+     * <p>
+     * 命中条件：历史消息中存在同 MD5、同类型、且 file_path 指向的文件当前仍然存在的记录。
+     * 命中后把本地路径回填到当前消息（图片/视频连缩略图一起回填），调用方直接返回即可跳过下载。
+     *
+     * @param msg     当前入站消息（图片/视频/文件）
+     * @param fileMd5 文件 MD5，为空直接视为未命中
+     * @return {@code true} 表示已复用本地文件，无需再下载
+     */
+    public static boolean reuseDownloadedByMd5(Message msg, String fileMd5) {
+        if (StringUtils.isEmpty(fileMd5)) {
+            return false;
+        }
+        List<Message> histories = SpringContextHolder.getBean(MessageMapper.class)
+                .selectMediaIdByPath(Map.of("fileMd5", fileMd5));
+        for (Message history : histories) {
+            String historyPath = "";
+            if (history instanceof ResourceMessageInterface resourceInterface){
+                historyPath = resourceInterface.getFilePath();
+            }
+            //同 MD5 只在同类型间复用；本地文件被手动删除时继续尝试下一条历史记录
+            if (!history.getClass().equals(msg.getClass())
+                    || StringUtils.isEmpty(historyPath)
+                    || Files.notExists(Path.of(historyPath)
+            )
+            ) {
+                continue;
+            }
+
+            return applyResourcePath(msg, history);
+
+        }
+        return false;
+    }
+
+    /**
+     * 取消息的资源文件本地路径（图片/视频/文件子类各自持有 file_path）
+     *
+     * @param msg 消息
+     * @return 本地路径，非资源类消息返回 {@code null}
+     */
+    private static String getResourceFilePath(Message msg) {
+        return switch (msg) {
+            case ImageMessage m -> m.getFilePath();
+            case VideoMessage m -> m.getFilePath();
+            case FileOfAppMessage m -> m.getFilePath();
+            default -> null;
+        };
+    }
+
+    /**
+     * 把已下载资源的本地路径回填到当前消息
+     *
+     * @param target 当前入站消息
+     * @param source 命中 MD5 的历史消息（与 target 同类型）
+     * @return
+     */
+    private static boolean applyResourcePath(Message target, Message source) {
+        switch (target) {
+            case ImageMessage t -> {
+                ImageMessage s = (ImageMessage) source;
+                t.setFilePath(s.getFilePath());
+                t.setSlavePath(s.getSlavePath());
+            }
+            case VideoMessage t -> {
+                VideoMessage s = (VideoMessage) source;
+                t.setFilePath(s.getFilePath());
+                t.setSlavePath(s.getSlavePath());
+            }
+            case FileOfAppMessage t -> {
+                FileOfAppMessage s = (FileOfAppMessage) source;
+                try {
+                    if ( Files.size(Path.of(s.getFilePath()))!=s.getFileSize()){
+                        return false;
+                    }
+                } catch (IOException e) {
+                    log.error(e.getMessage(),e);
+                }
+                t.setFilePath(((FileOfAppMessage) source).getFilePath());
+            }
+            default -> {
+            }
+        }
+        log.info("命中历史文件MD5，复用本地资源免下载：msgId={}",source.getId());
+        return true;
+    }
+
+    /**
      * 下载主资源文件（图片/视频/语音等）
      * 内部会自动调用 DownloadManager 提交异步下载任务
      *
      * @param msg      原始消息（会被写入 filePath）
-     * @param ext      扩展名（如 ".gif"、".mp3"、".mp4"）
      */
-    public static String downloadFile(Message msg, String ext) {
-        String path = DownloadTools.getDownloadFilePath(msg ,msg.getMsgId(), ext);
-        DownloadTask<AddMsgList> downloadTask = new DownloadTask<>(msg, null);
+    public static <R> String downloadFile(Message msg, Consumer<DownloadTask<R>> callback,String path) {
+
+        //下载完成后回写文件 MD5，供后续同内容资源直接复用本地文件
+        DownloadTask<R> downloadTask = null;
+        if (callback!=null){
+             downloadTask = new DownloadTask<>(msg,callback);
+        }else{
+             downloadTask = new DownloadTask<>(msg,null);
+        }
         downloadTask.setType(DownloadType.FN);
         downloadTask.setDestPath(path);
         DownloadManager.submit(downloadTask);
         return path;
+    }
+
+    public static <R> String downloadFile(Message msg, String ext, Consumer<DownloadTask<R>> callback) {
+        String path = DownloadTools.getDownloadFilePath(msg ,msg.getMsgId(), ext);
+        return downloadFile(msg,callback,path);
+    }
+    public static <R> String downloadFile(Message msg, String ext) {
+        String path = DownloadTools.getDownloadFilePath(msg ,msg.getMsgId(), ext);
+        return downloadFile(msg,null,path);
+    }
+
+    /**
+     * 下载完成后把文件 MD5 写入数据库
+     * <p>
+     * 协议已携带 md5 时不重复计算，未携带时才对落盘文件流式计算
+     * （用逐块读取的 {@link MD5Util#getMD5(File)}，避免大文件整块映射进内存）。
+     * <p>
+     * 文件下载是异步的，与消息入库的先后不确定，故走两条幂等路径：
+     * 先写内存对象（覆盖「下载先完成」——随后的 insert 会带上该值），
+     * 再按主键更新（覆盖「入库先完成」——补写已落库的历史行）。
+     *
+     * @param msg      消息（与下载任务、入库共用同一实例）
+     * @param destPath 下载文件落盘路径
+     */
+    public static void writeBackFileMd5(Message msg, String destPath) {
+        if (!(msg instanceof ResourceMessageInterface mi) || StringUtils.isEmpty(destPath)) {
+            return;
+        }
+        //协议已提供 md5，不再重复计算
+        if (StringUtils.isNotEmpty(mi.getFileMd5())) {
+            return;
+        }
+        File file = new File(destPath);
+        long fileSize = file.length();
+        String md5 = MD5Util.getMD5(file);
+        if (StringUtils.isEmpty(md5)) {
+            return;
+        }
+        mi.setFileMd5(md5);
+        try {
+            Message update = msg.getClass().getDeclaredConstructor().newInstance();
+            update.setId(msg.getId());
+            ((ResourceMessageInterface)update).setFileMd5(md5);
+            ((ResourceMessageInterface)update).setFileSize(fileSize);
+            SpringContextHolder.getBean(MessageMapper.class).updateByPrimaryKeySelective(update);
+            log.info("下载完成，回写文件MD5：id={}, md5={}, path={}", msg.getId(), md5, destPath);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("无法实例化 " + msg.getClass(), e);
+        }
+
+    }
+
+
+    /**
+     * 取消息上已有的文件 MD5（协议解析结果）
+     */
+    private static String getFileMd5(Message msg) {
+        return switch (msg) {
+            case ImageMessage m -> m.getFileMd5();
+            case VideoMessage m -> m.getFileMd5();
+            case FileOfAppMessage m -> m.getFileMd5();
+            default -> null;
+        };
+    }
+
+    /**
+     * 把 MD5 写回内存中的消息对象
+     */
+    private static void setFileMd5(Message msg, String md5) {
+        switch (msg) {
+            case ImageMessage m -> m.setFileMd5(md5);
+            case VideoMessage m -> m.setFileMd5(md5);
+            case FileOfAppMessage m -> m.setFileMd5(md5);
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * 构造只带主键与 MD5 的最小实体，避免 updateByPrimaryKeySelective 顺带重写其它列
+     */
+    private static Message buildMd5Update(Message msg, String md5) {
+        return switch (msg) {
+            case ImageMessage m -> {
+                ImageMessage update = new ImageMessage();
+                update.setId(m.getId());
+                update.setFileMd5(md5);
+                yield update;
+            }
+            case VideoMessage m -> {
+                VideoMessage update = new VideoMessage();
+                update.setId(m.getId());
+                update.setFileMd5(md5);
+                yield update;
+            }
+            case FileOfAppMessage m -> {
+                FileOfAppMessage update = new FileOfAppMessage();
+                update.setId(m.getId());
+                update.setFileMd5(md5);
+                yield update;
+            }
+            default -> null;
+        };
     }
 
 

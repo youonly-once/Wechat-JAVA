@@ -565,9 +565,6 @@
       <if test="msgType != null">
         msg_type = #{msgType,jdbcType=INTEGER},
       </if>
-      <if test="appMsgType != null">
-        app_msg_type = #{appMsgType,jdbcType=INTEGER},
-      </if>
       <if test="msgDesc != null">
         msg_desc = #{msgDesc,jdbcType=VARCHAR},
       </if>
@@ -580,9 +577,7 @@
       <if test="content != null">
         content = #{content,jdbcType=LONGVARCHAR},
       </if>
-      <if test="filePath != null">
-        file_path = #{filePath,jdbcType=VARCHAR},
-      </if>
+
       <if test="msgJson != null">
         msg_json = #{msgJson,jdbcType=LONGVARCHAR},
       </if>
@@ -616,26 +611,12 @@
       <if test="isSend != null">
         is_send = #{isSend,jdbcType=BOOLEAN},
       </if>
-      <if test="slavePath != null">
-        slave_path = #{slavePath,jdbcType=VARCHAR},
+      <!-- file_md5 只存在于资源类子类：必须先用 instanceof 判断，避免在 Message 上求值该属性 -->
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.ResourceMessageInterface ) and fileMd5 != null">
+        file_md5 = #{fileMd5,jdbcType=VARCHAR},
       </if>
-      <if test="response != null">
-        response = #{response,jdbcType=VARCHAR},
-      </if>
-      <if test="playLength != null">
-        play_length = #{playLength,jdbcType=BIGINT},
-      </if>
-      <if test="imgHeight != null">
-        img_height = #{imgHeight,jdbcType=INTEGER},
-      </if>
-      <if test="imgWidth != null">
-        img_width = #{imgWidth,jdbcType=INTEGER},
-      </if>
-      <if test="voiceLength != null">
-        voice_length = #{voiceLength,jdbcType=BIGINT},
-      </if>
-      <if test="voiceText != null">
-        voice_text = #{voiceText,jdbcType=LONGVARCHAR},
+      <if test="(_parameter instanceof cn.shu.wechat.entity.subtype.ResourceMessageInterface ) and fileSize != null">
+        file_size = #{fileSize},
       </if>
     </set>
     where id = #{id,jdbcType=CHAR}
@@ -1260,15 +1241,15 @@ order by create_time desc
     </where>
     order by message_time desc
   </select>
-  <!-- 按文件 MD5 + 时间范围查询历史上带 mediaId 的消息，用于复用 mediaId 免重复上传 -->
+  <!-- 按文件 MD5 + 时间范围查询历史消息：既用于复用 mediaId 免重复上传，也用于复用已下载的本地文件 -->
   <!-- 可选 key：fileMd5 / filePath（精确匹配）、startTime、endTime（闭区间，LocalDateTime） -->
+  <!-- 不能限制 media_id is not null：入站消息普遍没有 media_id（图片 14.7 万行全为空），
+       该条件会让"复用本地文件"完全失效；改为排序时优先带 media_id 的行，保持复用 mediaId 的原有行为 -->
   <select id="selectMediaIdByPath" resultMap="BaseResultMap">
     select
     <include refid="Base_Column_List"/>
     from message
     <where>
-      media_id is not null
-
       <if test="params != null and params.fileMd5 != null and params.fileMd5 != ''">
         and file_md5 = #{params.fileMd5,jdbcType=VARCHAR}
       </if>
@@ -1285,11 +1266,11 @@ order by create_time desc
         and message_time &lt;= #{params.endTime,jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler}
       </if>
     </where>
-    order by message_time desc
+    <!-- 优先返回带 media_id 的行，保证 findMediaIdByPath 取到仍可用于免上传的 mediaId -->
+    order by case when media_id is not null and media_id != '' then 0 else 1 end, message_time desc
   </select>
 
   <select id="selectGroupUserMessageCount"  resultType="map">
-
     SELECT
       *
     FROM

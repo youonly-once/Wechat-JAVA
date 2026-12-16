@@ -2,7 +2,7 @@ package cn.shu.wechat.entity.subtype.app;
 
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
-import cn.shu.wechat.entity.MessageResourceListener;
+import cn.shu.wechat.entity.subtype.ResourceMessageInterface;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,7 +18,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProgramOfAppMessage extends AppMessage implements MessageResourceListener {
+public class ProgramOfAppMessage extends AppMessage implements ResourceMessageInterface {
 
 
     @TableField("plain_name")

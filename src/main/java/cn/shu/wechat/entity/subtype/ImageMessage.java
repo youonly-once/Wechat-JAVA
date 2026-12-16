@@ -3,7 +3,6 @@ package cn.shu.wechat.entity.subtype;
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
-import cn.shu.wechat.entity.MessageResourceListener;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -18,7 +17,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ImageMessage extends Message implements MessageResourceListener {
+public class ImageMessage extends Message implements ResourceMessageInterface {
     /**
      * 资源文件本地保存路径
      * 图片/视频/语音/表情等下载后的本地绝对路径
@@ -71,6 +70,11 @@ public class ImageMessage extends Message implements MessageResourceListener {
         String filePath = DownloadTools.downloadFile(this, getExt());
         this.setFilePath(filePath);
         this.setSlavePath(slavePath);
+    }
+
+    @Override
+    public Long getFileSize() {
+        return 0L;
     }
 
 

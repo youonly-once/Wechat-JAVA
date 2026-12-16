@@ -1,7 +1,9 @@
 package cn.shu.wechat.entity.subtype.app;
 
+import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
-import cn.shu.wechat.entity.MessageResourceListener;
+import cn.shu.wechat.entity.subtype.ResourceMessageInterface;
+import cn.shu.wechat.entity.subtype.MessageFactory;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -14,7 +16,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class FileOfAppMessage extends AppMessage implements MessageResourceListener {
+public class FileOfAppMessage extends AppMessage implements ResourceMessageInterface {
 
     @TableField("file_path")
     private String filePath;
@@ -50,6 +52,8 @@ public class FileOfAppMessage extends AppMessage implements MessageResourceListe
         }
         setPlaintext(msg.getPlainText());
         setMsgId(msg.getMsgId());
+        //附件 XML 中的 md5，用于入库后按内容去重复用本地文件
+        setFileMd5(MessageFactory.parseFileMd5(msg,"msg.appmsg.md5"));
     }
 
 
@@ -60,5 +64,16 @@ public class FileOfAppMessage extends AppMessage implements MessageResourceListe
             return this.getFileName().substring(i);
         }
         return "";
+    }
+    @Override
+    public void downloadResource() {
+        //命中历史下载记录时复用本地文件，避免同一份文件重复下载
+        if (DownloadTools.reuseDownloadedByMd5(this, getFileMd5())) {
+            return;
+        }
+        String path = DownloadTools.getDownloadFilePath(this ,this.getMsgId(), getExt());
+        setFilePath(path);
+        setFilePath(DownloadTools.downloadFile(this, getExt(),
+                task -> DownloadTools.writeBackFileMd5(this, this.getFilePath())));
     }
 }

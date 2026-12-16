@@ -5,7 +5,6 @@ import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
-import cn.shu.wechat.entity.MessageResourceListener;
 import cn.shu.wechat.swing.adapter.message.map.MessageMapViewHolder;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
@@ -17,7 +16,6 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import lombok.extern.slf4j.Slf4j;
 
-import javax.swing.*;
 import java.util.Map;
 
 /**
@@ -30,7 +28,7 @@ import java.util.Map;
 @NoArgsConstructor
 @SuperBuilder
 @Data
-public class MapMessage extends Message implements MessageResourceListener {
+public class MapMessage extends Message implements ResourceMessageInterface {
     @TableField("desc")
     private String desc;
 

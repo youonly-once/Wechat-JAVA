@@ -2,7 +2,7 @@ package cn.shu.wechat.entity.subtype.app;
 
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
-import cn.shu.wechat.entity.MessageResourceListener;
+import cn.shu.wechat.entity.subtype.ResourceMessageInterface;
 import cn.shu.wechat.utils.XmlStreamUtil;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.AllArgsConstructor;
@@ -24,7 +24,7 @@ import java.util.Map;
 @Data
 @SuperBuilder
 @AllArgsConstructor
-public class AppMessage extends cn.shu.wechat.entity.Message implements MessageResourceListener {
+public class AppMessage extends cn.shu.wechat.entity.Message implements ResourceMessageInterface {
 
     protected AppMessage(){
 
@@ -107,6 +107,11 @@ public class AppMessage extends cn.shu.wechat.entity.Message implements MessageR
         String path = DownloadTools.downloadFile(this, this.getExt());
         this.setFilePath(path);
 
+    }
+
+    @Override
+    public String getSlavePath() {
+        return "";
     }
 
     @Override

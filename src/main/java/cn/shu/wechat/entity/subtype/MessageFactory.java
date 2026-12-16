@@ -7,10 +7,15 @@ import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.app.*;
+import cn.shu.wechat.utils.XmlStreamUtil;
 import com.alibaba.fastjson.JSON;
+import org.apache.commons.lang3.StringUtils;
 
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -24,6 +29,121 @@ import java.util.UUID;
 public class MessageFactory {
 
     private MessageFactory() {}
+
+    /**
+     * 媒体文件 MD5 在消息内容 XML 中可能出现的位置（依据库中真实报文归纳）。
+     * <p>
+     * 图片：{@code <img md5="..">} 为节点属性；
+     * 视频：{@code <videomsg md5="..">} 为节点属性；
+     * 文件：{@code <appmsg><md5>..</md5></appmsg>} 多为 appmsg 的节点文本，少数版本放在 appattach 下。
+     * 同一语义字段在不同版本可能是「节点文本」或「节点属性」，故两种形式都纳入尝试。
+     * <p>
+     * 注意：该值是微信侧的「内容指纹」，实测与本地落盘文件哈希并不一致
+     * （图片 1/30、视频 md5 4/25、文件 26/30 相符），因此不能当作本地文件哈希使用；
+     * 但复用判断的查询发生在下载之前，此时只有协议值可得，故入库统一以协议值为准。
+     * 视频另有 newmd5 / rawmd5 两个字段，实测与落盘内容 0/25 相符，不采用。
+     */
+    private static final List<String> FILE_MD5_KEYS = List.of(
+            "msg.img.attr.md5", "msg.img.md5",
+            "msg.videomsg.attr.md5", "msg.videomsg.md5",
+            "msg.appmsg.md5", "msg.appmsg.attr.md5",
+            "msg.appmsg.appattach.md5", "msg.appmsg.appattach.attr.md5",
+            "msg.appmsg.appattach.filemd5", "msg.appmsg.appattach.attr.filemd5");
+
+    /**
+     * 消息内容中 XML 的起始标记。
+     * <p>
+     * 群消息的 content 会带 "<发送者>:<br/>" 前缀（{@code groupMsgFormat} 只处理 {@code @@} 开头的会话，
+     * {@code @chatroom} 的群不剥离），必须裁到 XML 起点才能解析。
+     */
+    private static final List<String> XML_START_MARKERS = List.of(
+            "<?xml", "&lt;?xml", "<msg>", "&lt;msg&gt;", "<msg ", "&lt;msg ");
+    public static String parseFileMd5(AddMsgList msg,String key) {
+
+        Map<String, Object> contentMap = msg.getContentMap();
+        if (contentMap == null) {
+            String content = msg.getContent();
+            if (StringUtils.isEmpty(content)) {
+                return null;
+            }
+            String xml = stripToXml(content);
+            //内容可能是原始 XML，也可能是入库形态的转义文本（&lt;msg&gt;），两种都要接受
+            if (!xml.startsWith("<") && !xml.startsWith("&lt;")) {
+                return null;
+            }
+            contentMap = XmlStreamUtil.toMap(xml);
+            msg.setContentMap(contentMap);
+        }
+
+
+        if (StringUtils.isNotEmpty(key)) {
+            return contentMap.get(key).toString();
+        }
+        for (String keyTemp : FILE_MD5_KEYS) {
+            Object value = contentMap.get(keyTemp);
+            if (value != null && !value.toString().isBlank()) {
+                //MD5 十六进制大小写不承载语义，统一小写，避免同一文件因大小写不同而无法命中
+                return value.toString().toLowerCase(Locale.ROOT);
+            }
+        }
+        return null;
+    }
+    /**
+     * 从消息内容 XML 中提取媒体文件 MD5
+     * <p>
+     * 提取结果同时写回 msg.contentMap，供后续处理复用，避免重复解析。
+     *
+     * @param msg 原始消息
+     * @return 文件 MD5；内容不是 XML 或未携带 md5 时返回 {@code null}
+     */
+    public static String parseFileMd5(AddMsgList msg) {
+
+        Map<String, Object> contentMap = msg.getContentMap();
+        if (contentMap == null) {
+            String content = msg.getContent();
+            if (StringUtils.isEmpty(content)) {
+                return null;
+            }
+            String xml = stripToXml(content);
+            //内容可能是原始 XML，也可能是入库形态的转义文本（&lt;msg&gt;），两种都要接受
+            if (!xml.startsWith("<") && !xml.startsWith("&lt;")) {
+                return null;
+            }
+            contentMap = XmlStreamUtil.toMap(xml);
+            msg.setContentMap(contentMap);
+        }
+
+
+
+        for (String key : FILE_MD5_KEYS) {
+            Object value = contentMap.get(key);
+            if (value != null && !value.toString().isBlank()) {
+                //MD5 十六进制大小写不承载语义，统一小写，避免同一文件因大小写不同而无法命中
+                return value.toString().toLowerCase(Locale.ROOT);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 裁掉 XML 起始标记之前的前缀噪音
+     *
+     * @param content 消息内容
+     * @return 以 XML 起始标记开头的内容；未找到标记时原样返回
+     */
+    private static String stripToXml(String content) {
+        String trimmed = content.trim();
+        for (String marker : XML_START_MARKERS) {
+            int idx = trimmed.indexOf(marker);
+            if (idx == 0) {
+                return trimmed;
+            }
+            if (idx > 0) {
+                return trimmed.substring(idx);
+            }
+        }
+        return trimmed;
+    }
 
     /**
      * 入站消息预处理入口

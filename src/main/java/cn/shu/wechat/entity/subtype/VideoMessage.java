@@ -1,14 +1,8 @@
 package cn.shu.wechat.entity.subtype;
 
 import cn.shu.wechat.api.DownloadTools;
-import cn.shu.wechat.constant.DownloadType;
-import cn.shu.wechat.constant.WxRespConstant;
-import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
-import cn.shu.wechat.entity.MessageResourceListener;
-import cn.shu.wechat.task.DownloadManager;
-import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.MediaUtil;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
@@ -24,7 +18,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class VideoMessage extends Message implements MessageResourceListener {
+public class VideoMessage extends Message implements ResourceMessageInterface {
     /**
      * 资源文件本地保存路径
      * 图片/视频/语音/表情等下载后的本地绝对路径
@@ -87,10 +81,20 @@ public class VideoMessage extends Message implements MessageResourceListener {
 
     @Override
     public void downloadResource() {
-        String filePath = DownloadTools.downloadFile(this, getExt());
+        //命中历史下载记录时复用本地文件，避免同一份文件重复下载
+
         String slavePath = DownloadTools.downloadThumImg(this, ".gif");
-        setFilePath(filePath);
         setSlavePath(slavePath);
+
+        if (DownloadTools.reuseDownloadedByMd5(this, getFileMd5())) {
+            return;
+        }
+        setFilePath(DownloadTools.downloadFile(this, getExt(),
+                task -> DownloadTools.writeBackFileMd5(this, this.getFilePath())));
+
+        String filePath = DownloadTools.downloadFile(this, getExt());
+
+
 
     }
 }
