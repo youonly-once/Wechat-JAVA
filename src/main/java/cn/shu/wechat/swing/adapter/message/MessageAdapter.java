@@ -810,8 +810,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                         imageLabel.setPreferredSize(new Dimension(finalImageIcon.getIconWidth(), finalImageIcon.getIconHeight()));
                         imageLabel.setIcon(finalImageIcon);
                     }
-                    viewHolder.revalidate();
-                    viewHolder.repaint();
+                    repaintAfterValidate(viewHolder);
                 });
 
             }
@@ -982,6 +981,24 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     }
 
     /**
+     * 重验后延后一拍再重绘：revalidate 校验完成前组件 bounds 仍是旧值，
+     * 立即 repaint 的脏区域按旧尺寸计算，尺寸变大的图标会出现空白或残缺，
+     * 只能靠滚动等全量重绘恢复；延后到校验完成后按新 bounds 重绘可消除该问题
+     *
+     * @param holder 图标发生变化的组件
+     */
+    private void repaintAfterValidate(JComponent holder) {
+        holder.revalidate();
+        SwingUtilities.invokeLater(() -> {
+            Container parent = holder.getParent();
+            if (parent != null) {
+                parent.repaint();
+            }
+            holder.repaint();
+        });
+    }
+
+    /**
      * 将语音转文字结果存入数据库的 voice_text 字段
      *
      * @param item 语音消息
@@ -1060,6 +1077,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
                     IconUtil.preferredImageSize(imageIcon, MessageRightVideoViewHolder.maxWidth, MessageRightVideoViewHolder.maxHeight);
                     SwingUtilities.invokeLater(() -> {
                         holder.slaveImgLabel.setIcon(imageIcon);
+                        repaintAfterValidate(holder);
                     });
                 } catch (IOException e) {
                     log.error(e.getMessage(), e);
@@ -1075,8 +1093,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
                 SwingUtilities.invokeLater(() -> {
                     holder.playImgLabel.setIcon(playImg);
-                    holder.revalidate();
-                    holder.repaint();
+                    repaintAfterValidate(holder);
                 });
 
 

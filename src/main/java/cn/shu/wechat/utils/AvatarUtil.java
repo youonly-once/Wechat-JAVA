@@ -217,7 +217,66 @@ public final class AvatarUtil {
      */
     public static ImageIcon createOrLoadMemberAvatar(String groupName, String userName) {
         Contacts member = ContactsTools.getMemberOfGroup(groupName, userName);
+        if (member == null && isGroupMemberListNotReady(groupName)) {
+            // 刚启动首次打开群聊时成员列表可能尚未拉取完成：
+            // 等待批量拉取任务结束后重试，避免直接返回默认头像造成"头像一直不更新"
+            waitGroupMemberListReady(groupName);
+            member = ContactsTools.getMemberOfGroup(groupName, userName);
+        }
         return getOrDownloadUserAvatar(member);
+    }
+
+    /**
+     * 群成员列表是否尚未就绪（群不存在或成员列表为空）
+     */
+    private static boolean isGroupMemberListNotReady(String groupId) {
+        Contacts group = Core.getMemberMap().get(groupId);
+        return group == null || group.getMemberlist() == null || group.getMemberlist().isEmpty();
+    }
+
+    /**
+     * 等待群成员批量拉取任务完成
+     * 任务注册存在短暂竞态（提交线程尚未执行到 taskMap 写入），故轮询等待注册或列表就绪；
+     * 没有任何调用方触发该任务时主动提交一次（submit 内部 putIfAbsent 去重，与其它调用方合并为同一次下载），
+     * 成员列表已就绪或成员确实不存在时立即返回，不引入额外等待
+     *
+     * @param groupId 群 id
+     */
+    private static void waitGroupMemberListReady(String groupId) {
+        // key 必须经 buildTaskId 派生：getTaskId() 对 GetBatchContacts 强制按类型派生，
+        // 显式 setTaskId("WebWxBatchGetContact:...") 不生效，直接拼字符串会查不到任务
+        String groupTaskId = DownloadTask.buildTaskId(DownloadType.GetBatchContacts, groupId);
+        // 不带组名的全局任务（定时器触发，一次拉取所有群信息），执行中可直接搭车等待
+        String globalTaskId = DownloadTask.buildTaskId(DownloadType.GetBatchContacts);
+        long deadline = System.currentTimeMillis() + 15_000;
+        while (System.currentTimeMillis() < deadline) {
+            if (!isGroupMemberListNotReady(groupId)) {
+                return;
+            }
+            // 优先等按群任务（更快更精准），其次搭车正在执行的全量任务，都没有则自己提交按群任务
+            if (DownloadManager.containsTask(groupTaskId)) {
+                long remaining = deadline - System.currentTimeMillis();
+                DownloadManager.awaitDownload(groupTaskId, Math.max(1, remaining));
+                return;
+            }
+            if (DownloadManager.containsTask(globalTaskId)) {
+                long remaining = deadline - System.currentTimeMillis();
+                DownloadManager.awaitDownload(globalTaskId, Math.max(1, remaining));
+                return;
+            }
+            // 当前没有任何触发方（如群尚未进入 memberMap 时 ChatPanel.initData 会提前返回），
+            // 主动提交一次按群拉取任务，避免干等超时
+            DownloadTask<Void> task = new DownloadTask<>();
+            task.setType(DownloadType.GetBatchContacts);
+            task.setGroupName(groupId);
+            DownloadManager.submit(task);
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     }
 
     /**
