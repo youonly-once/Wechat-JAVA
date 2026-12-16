@@ -353,10 +353,7 @@ public class DownloadTask<R> implements Callable<R> {
                     throw new IllegalArgumentException("未知下载类型: " + type);
             }
             if (callback != null) {
-                ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
                     callback.accept(this);
-                });
-
             }
             if (result == null
                     && type != DownloadType.GetContacts

@@ -17,4 +17,9 @@ public interface ResourceMessageInterface {
     default void setFileMd5(String md5){
 
     }
+    default String getMediaId(){
+        return null;
+    }
+    default void setMediaId(String mediaId){
+    }
 }

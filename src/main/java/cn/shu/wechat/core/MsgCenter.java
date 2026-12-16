@@ -185,7 +185,7 @@ public class MsgCenter {
                     isFlashingTray = !MainFrame.getContext().isActive();
                     newMsgLabel  = false;
                 }
-                previewLastMsg = ContactsTools.getMemberDisplayNameOfGroup(userName, message.getFromMemberOfGroupDisplayname()) + ": "+message.getPlaintext();
+                previewLastMsg = message.getFromMemberOfGroupDisplayname() + ": "+message.getPlaintext();
             }
         } else{
             //自己的消息，默认已读
@@ -207,7 +207,7 @@ public class MsgCenter {
             }
 
         }
-        if (Boolean.TRUE.equals(ChatUtil.isAtMe(userName, previewLastMsg))){
+        if (ChatUtil.isAtMe(userName, previewLastMsg)){
             isFlashingTray = true;
         }
         if(ContactsTools.isMute(contacts)){
@@ -216,7 +216,7 @@ public class MsgCenter {
         }
 
         if (isFlashingTray){
-            MainFrame.getContext().setTrayFlashing(true,ContactsTools.getContactDisplayNameByUserName(contacts),message.getPlaintext());
+            MainFrame.getContext().setTrayFlashing(true,message.getFromMemberOfGroupDisplayname(),message.getPlaintext());
             msgUnReadCount = 1;
         }
 

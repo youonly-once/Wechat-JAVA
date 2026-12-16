@@ -62,7 +62,7 @@ public class MessageTools {
     @Getter
     private static final Map<String,Boolean> mapPasue = new ConcurrentHashMap<>();
 
-    private static String findMediaIdByPath(String filePath, String fileMd5) {
+    private static Message findHistoryMsgByMd5(String filePath, String fileMd5) {
 
         if (StringUtils.isEmpty(filePath)){
             return null;
@@ -80,13 +80,7 @@ public class MessageTools {
                     }
                 });
                 if (!hisMes.isEmpty()){
-                    Message hisMesOne = hisMes.getFirst();
-                    return switch (hisMesOne){
-                        case FileOfAppMessage m1->m1.getMediaId();
-                        case ImageMessage m1->m1.getMediaId();
-                        case VideoMessage m1->m1.getMediaId();
-                        default -> null;
-                    };
+                    return hisMes.getFirst();
                 }
 
         } catch (Exception e) {
@@ -289,11 +283,13 @@ public class MessageTools {
             }
         //}
         if (file.length() <= singleFileMaxSize) {
-            String mediaIdByPath = findMediaIdByPath(filePath, md5);
-            if (StringUtils.isNotEmpty(mediaIdByPath)) {
+            Message historyMsgByMd5 = findHistoryMsgByMd5(filePath, md5);
+            if (historyMsgByMd5 instanceof ResourceMessageInterface mi
+                    && (StringUtils.isNotEmpty(mi.getMediaId()) || StringUtils.isNotEmpty(historyMsgByMd5.getContent()))) {
                 WebWXUploadMediaResponse webWXUploadMediaResponse = new WebWXUploadMediaResponse();
-                webWXUploadMediaResponse.setMediaId(mediaIdByPath);
+                webWXUploadMediaResponse.setMediaId(mi.getMediaId());
                 WebWXUploadMediaResponse.BaseResponse baseResponse = new WebWXUploadMediaResponse.BaseResponse();
+                webWXUploadMediaResponse.setContent(historyMsgByMd5.getContent());
                 webWXUploadMediaResponse.setFileMd5(md5);
                 baseResponse.setRet(0);
                 baseResponse.setErrMsg("本地获取mediaId");
@@ -627,7 +623,7 @@ public class MessageTools {
             WebWXUploadMediaResponse resp = webWxUploadMedia(filePath, Core.getUserName(), userId, callback);
             mediaId = resp.getMediaId();
             fileMd5 = resp.getFileMd5();
-            content = "";
+            content = resp.getContent();
         }
         String url = String.format(WxURLEnum.WEB_WX_SEND_VIDEO_MSG.getUrl(), Core.getLoginResultData().getUrl(),
                 Core.getLoginResultData().getPassTicket());

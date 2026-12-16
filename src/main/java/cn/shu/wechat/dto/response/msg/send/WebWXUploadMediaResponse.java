@@ -15,6 +15,7 @@ public class WebWXUploadMediaResponse {
     private BaseResponse BaseResponse;
     private String MediaId;
     private String fileMd5;
+    private String content;
     private long StartPos;
     private int CDNThumbImgHeight;
     private int CDNThumbImgWidth;

@@ -3,6 +3,7 @@ package cn.shu.wechat.api;
 import cn.shu.wechat.configuration.WechatConfiguration;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.constant.ResourceExtType;
+import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.request.msg.url.WXMsgUrl;
@@ -449,7 +450,7 @@ public class DownloadTools {
         }
         groupUsername = groupUsername == null ? "" : replace(groupUsername);
         //basePath/消息类型/用户或群名/群成员名称/日期/文件名-日期.类型
-        String path = WECHAT_CONFIGURATION.getBasePath() + File.separator + msg.getMsgType()
+        String path = WECHAT_CONFIGURATION.getBasePath() + File.separator + WxRespConstant.WXReceiveMsgCodeEnum.getByCode(msg.getMsgType())
                 + File.separator + username
                 + File.separator + groupUsername
                 + File.separator + DateUtils.format(System.currentTimeMillis(), "yyyy-MM-dd")

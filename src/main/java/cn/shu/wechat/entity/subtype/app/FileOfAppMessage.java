@@ -4,6 +4,7 @@ import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.subtype.ResourceMessageInterface;
 import cn.shu.wechat.entity.subtype.MessageFactory;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -74,6 +75,6 @@ public class FileOfAppMessage extends AppMessage implements ResourceMessageInter
         String path = DownloadTools.getDownloadFilePath(this ,this.getMsgId(), getExt());
         setFilePath(path);
         setFilePath(DownloadTools.downloadFile(this, getExt(),
-                task -> DownloadTools.writeBackFileMd5(this, this.getFilePath())));
+                task -> ExecutorServiceUtil.getGlobalExecutorService().execute(() -> DownloadTools.writeBackFileMd5(this, this.getFilePath()))));
     }
 }

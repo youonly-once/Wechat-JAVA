@@ -3,6 +3,7 @@ package cn.shu.wechat.entity.subtype;
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.Message;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.MediaUtil;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
@@ -89,11 +90,9 @@ public class VideoMessage extends Message implements ResourceMessageInterface {
         if (DownloadTools.reuseDownloadedByMd5(this, getFileMd5())) {
             return;
         }
-        setFilePath(DownloadTools.downloadFile(this, getExt(),
-                task -> DownloadTools.writeBackFileMd5(this, this.getFilePath())));
-
-        String filePath = DownloadTools.downloadFile(this, getExt());
-
+        setFilePath(DownloadTools.getDownloadFilePath(this ,this.getMsgId(), getExt()));
+        DownloadTools.downloadFile(this, getExt(),
+                task -> ExecutorServiceUtil.getGlobalExecutorService().execute(() -> DownloadTools.writeBackFileMd5(this, this.getFilePath())));
 
 
     }
