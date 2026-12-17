@@ -405,15 +405,15 @@ public final class LoginFrame extends JFrame {
                 log.info("获取群好友及群好友列表");
                 objectDownloadTask.setType(DownloadType.GetBatchContacts);
                 DownloadManager.submitAwait(objectDownloadTask);
-
+                log.info(" 开始接收消息");
+                loginService.startReceiving();
                 Core.setCompare(true);
                 if (dHImg) {
                     downloadHeadImage();
                 }
 
             });
-            log.info(" 开始接收消息");
-            loginService.startReceiving();
+
         } catch (Exception e) {
             log.error(e.getMessage(),e);
             showMessage(e.getMessage());
