@@ -488,29 +488,34 @@ public class DownloadTools {
      * @return {@code true} 表示已复用本地文件，无需再下载
      */
     public static boolean reuseDownloadedByMd5(Message msg, String fileMd5) {
-        if (StringUtils.isEmpty(fileMd5)) {
+        try {
+            if (StringUtils.isEmpty(fileMd5)) {
+                return false;
+            }
+            List<Message> histories = SpringContextHolder.getBean(MessageMapper.class)
+                    .selectMediaIdByPath(Map.of("fileMd5", fileMd5));
+            for (Message history : histories) {
+                String historyPath = "";
+                if (history instanceof ResourceMessageInterface resourceInterface) {
+                    historyPath = resourceInterface.getFilePath();
+                }
+                //同 MD5 只在同类型间复用；本地文件被手动删除时继续尝试下一条历史记录
+                if (!history.getClass().equals(msg.getClass())
+                        || StringUtils.isEmpty(historyPath)
+                        || Files.notExists(Path.of(historyPath)
+                )
+                ) {
+                    continue;
+                }
+
+                return applyResourcePath(msg, history);
+
+            }
+            return false;
+        }catch (Exception e){
+            log.error(e.getMessage(),e);
             return false;
         }
-        List<Message> histories = SpringContextHolder.getBean(MessageMapper.class)
-                .selectMediaIdByPath(Map.of("fileMd5", fileMd5));
-        for (Message history : histories) {
-            String historyPath = "";
-            if (history instanceof ResourceMessageInterface resourceInterface){
-                historyPath = resourceInterface.getFilePath();
-            }
-            //同 MD5 只在同类型间复用；本地文件被手动删除时继续尝试下一条历史记录
-            if (!history.getClass().equals(msg.getClass())
-                    || StringUtils.isEmpty(historyPath)
-                    || Files.notExists(Path.of(historyPath)
-            )
-            ) {
-                continue;
-            }
-
-            return applyResourcePath(msg, history);
-
-        }
-        return false;
     }
 
     /**

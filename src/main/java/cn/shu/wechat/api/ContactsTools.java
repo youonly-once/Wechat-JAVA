@@ -855,11 +855,13 @@ public class ContactsTools {
             compareContacts(oldV, newV);
         }
     }
-
+    public static void addContacts(Contacts contacts) {
+        addContacts(contacts,false);
+    }
     /**
      * 添加联系人
      */
-    public static void addContacts(Contacts contacts) {
+    public static void addContacts(Contacts contacts,boolean compare) {
 
         contacts.setIscontacts(true);
         String userName = contacts.getUsername();

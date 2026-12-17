@@ -34,6 +34,8 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.Map.Entry;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
@@ -270,39 +272,39 @@ public class LoginServiceImpl implements LoginService {
 //            header.put("extspam", "Go8FCIkFEokFCggwMDAwMDAwMRAGGvAESySibk50w5Wb3uTl2c2h64jVVrV7gNs06GFlWplHQbY/5FfiO++1yH4ykCyNPWKXmco+wfQzK5R98D3so7rJ5LmGFvBLjGceleySrc3SOf2Pc1gVehzJgODeS0lDL3/I/0S2SSE98YgKleq6Uqx6ndTy9yaL9qFxJL7eiA/R3SEfTaW1SBoSITIu+EEkXff+Pv8NHOk7N57rcGk1w0ZzRrQDkXTOXFN2iHYIzAAZPIOY45Lsh+A4slpgnDiaOvRtlQYCt97nmPLuTipOJ8Qc5pM7ZsOsAPPrCQL7nK0I7aPrFDF0q4ziUUKettzW8MrAaiVfmbD1/VkmLNVqqZVvBCtRblXb5FHmtS8FxnqCzYP4WFvz3T0TcrOqwLX1M/DQvcHaGGw0B0y4bZMs7lVScGBFxMj3vbFi2SRKbKhaitxHfYHAOAa0X7/MSS0RNAjdwoyGHeOepXOKY+h3iHeqCvgOH6LOifdHf/1aaZNwSkGotYnYScW8Yx63LnSwba7+hESrtPa/huRmB9KWvMCKbDThL/nne14hnL277EDCSocPu3rOSYjuB9gKSOdVmWsj9Dxb/iZIe+S6AiG29Esm+/eUacSba0k8wn5HhHg9d4tIcixrxveflc8vi2/wNQGVFNsGO6tB5WF0xf/plngOvQ1/ivGV/C1Qpdhzznh0ExAVJ6dwzNg7qIEBaw+BzTJTUuRcPk92Sn6QDn2Pu3mpONaEumacjW4w6ipPnPw+g2TfywJjeEcpSZaP4Q3YV5HG8D6UjWA4GSkBKculWpdCMadx0usMomsSS/74QgpYqcPkmamB4nVv1JxczYITIqItIKjD35IGKAUwAA==");
 //
 //            HttpEntity entity = HttpUtil.doGet(url, null, false, header);
-            //结果格式：
-            //<error>
-            // <ret>0</ret>
-            // <message></message>
-            // <skey>@crypt_acc90d00_30f16e0f14fbf5bb094e7542866de58c</skey>
-            // <wxsid>9fP/G/y4Ggnr4G2v</wxsid>
-            // <wxuin>2955965517</wxuin>
-            // <pass_ticket>KHZtdahInDUwtz486wGnaLKVAWJoVDZ6cxNJWs5KfWQ0qUW7F%2Ffqf1JebBG77B98</pass_ticket>
-            // <isgrayscale>1</isgrayscale>
-            // </error>
-            String resultOfXml = HttpUtil.doGet("https://wx2.qq.com/cgi-bin/mmwebwx-bin/webwxpushloginurl?uin="+uin, null, null,false, HttpResponse.BodyHandlers.ofString());
+        //结果格式：
+        //<error>
+        // <ret>0</ret>
+        // <message></message>
+        // <skey>@crypt_acc90d00_30f16e0f14fbf5bb094e7542866de58c</skey>
+        // <wxsid>9fP/G/y4Ggnr4G2v</wxsid>
+        // <wxuin>2955965517</wxuin>
+        // <pass_ticket>KHZtdahInDUwtz486wGnaLKVAWJoVDZ6cxNJWs5KfWQ0qUW7F%2Ffqf1JebBG77B98</pass_ticket>
+        // <isgrayscale>1</isgrayscale>
+        // </error>
+        String resultOfXml = HttpUtil.doGet("https://wx2.qq.com/cgi-bin/mmwebwx-bin/webwxpushloginurl?uin="+uin, null, null,false, HttpResponse.BodyHandlers.ofString());
 
-            //如果登录被禁止时，则登录返回的message内容不为空，下面代码则判断登录内容是否为空，不为空则退出程序
-            String msg = getLoginMessage(resultOfXml);
-            if (!"".equals(msg)) {
-                throw new Exception(msg);
-            }
-            //解析XML
+        //如果登录被禁止时，则登录返回的message内容不为空，下面代码则判断登录内容是否为空，不为空则退出程序
+        String msg = getLoginMessage(resultOfXml);
+        if (!"".equals(msg)) {
+            throw new Exception(msg);
+        }
+        //解析XML
         Document doc = XmlStreamUtil.xmlParser(resultOfXml);
-            if (doc != null) {
-                Core.getLoginResultData().getBaseRequest().setSKey(
-                        doc.getElementsByTagName(StorageLoginInfoEnum.skey.getKey()).item(0).getFirstChild()
-                                .getNodeValue());
-                Core.getLoginResultData().getBaseRequest().setWxSid(
-                        doc.getElementsByTagName(StorageLoginInfoEnum.wxsid.getKey()).item(0).getFirstChild()
-                                .getNodeValue());
-                Core.getLoginResultData().getBaseRequest().setWxUin(
-                        doc.getElementsByTagName(StorageLoginInfoEnum.wxuin.getKey()).item(0).getFirstChild()
-                                .getNodeValue());
-                Core.getLoginResultData().setPassTicket(
-                        doc.getElementsByTagName(StorageLoginInfoEnum.pass_ticket.getKey()).item(0).getFirstChild()
-                                .getNodeValue());
-            }
+        if (doc != null) {
+            Core.getLoginResultData().getBaseRequest().setSKey(
+                    doc.getElementsByTagName(StorageLoginInfoEnum.skey.getKey()).item(0).getFirstChild()
+                            .getNodeValue());
+            Core.getLoginResultData().getBaseRequest().setWxSid(
+                    doc.getElementsByTagName(StorageLoginInfoEnum.wxsid.getKey()).item(0).getFirstChild()
+                            .getNodeValue());
+            Core.getLoginResultData().getBaseRequest().setWxUin(
+                    doc.getElementsByTagName(StorageLoginInfoEnum.wxuin.getKey()).item(0).getFirstChild()
+                            .getNodeValue());
+            Core.getLoginResultData().setPassTicket(
+                    doc.getElementsByTagName(StorageLoginInfoEnum.pass_ticket.getKey()).item(0).getFirstChild()
+                            .getNodeValue());
+        }
 
 
     }
@@ -316,18 +318,18 @@ public class LoginServiceImpl implements LoginService {
         params.put (WxReqParamsConstant.UUIDParaEnum.LANG.para(), WxReqParamsConstant.UUIDParaEnum.LANG.value());
         params.put (WxReqParamsConstant.UUIDParaEnum.LINE.para(), String.valueOf(System.currentTimeMillis()));
 
-            String result = HttpUtil.doGet(WxURLEnum.UUID_URL.getUrl(), params,null,true, HttpResponse.BodyHandlers.ofString());
-            String regEx = "window.QRLogin.code = (\\d+); window.QRLogin.uuid = \"(\\S+?)\";";
+        String result = HttpUtil.doGet(WxURLEnum.UUID_URL.getUrl(), params,null,true, HttpResponse.BodyHandlers.ofString());
+        String regEx = "window.QRLogin.code = (\\d+); window.QRLogin.uuid = \"(\\S+?)\";";
         Matcher matcher = EmojiUtil.getMatcher(regEx, result);
-            if (matcher.find()) {
-                if (("200".equals(matcher.group(1)))) {
-                    Core.setUuid(matcher.group(2));
-                }else{
-                    throw new WebWXException("get uuid return code {}"+matcher.group(1));
-                }
+        if (matcher.find()) {
+            if (("200".equals(matcher.group(1)))) {
+                Core.setUuid(matcher.group(2));
             }else{
-                throw new WebWXException("matcher not find.");
+                throw new WebWXException("get uuid return code {}"+matcher.group(1));
             }
+        }else{
+            throw new WebWXException("matcher not find.");
+        }
 
         return Core.getUuid();
     }
@@ -336,8 +338,8 @@ public class LoginServiceImpl implements LoginService {
     public void getQR(String qrPath) throws IOException, InterruptedException {
 
         String qrUrl = WxURLEnum.QRCODE_URL.getUrl() + Core.getUuid();
-         HttpUtil.doGet(qrUrl, null,null, true, HttpResponse.BodyHandlers.ofFile(Path.of(qrPath)));
-            //二维码地址
+        HttpUtil.doGet(qrUrl, null,null, true, HttpResponse.BodyHandlers.ofFile(Path.of(qrPath)));
+        //二维码地址
         String qrUrl2 = WxURLEnum.cAPI_qrcode.getUrl() + Core.getUuid();
 
     }
@@ -362,30 +364,26 @@ public class LoginServiceImpl implements LoginService {
         // 请求初始化接口
         WxInitReq wxInitReq = new WxInitReq();
         wxInitReq.setBaseRequest(Core.getLoginResultData().getBaseRequest());
-            WxInitResponse wxInitResponse = HttpUtil.doPost(url, JSON.toJSONString(wxInitReq),HttpUtil.getJsonEntityBodyHandler(WxInitResponse.class));
-            Contacts me = wxInitResponse.getUser();
+        WxInitResponse wxInitResponse = HttpUtil.doPost(url, JSON.toJSONString(wxInitReq),HttpUtil.getJsonEntityBodyHandler(WxInitResponse.class));
+        Contacts me = wxInitResponse.getUser();
 
 
-            Core.getLoginResultData().setInviteStartCount(wxInitResponse.getInviteStartCount());
-            Core.getLoginResultData().setSyncKeyObject(wxInitResponse.getSyncKey());
+        Core.getLoginResultData().setInviteStartCount(wxInitResponse.getInviteStartCount());
+        Core.getLoginResultData().setSyncKeyObject(wxInitResponse.getSyncKey());
 
 
-            Core.setUserName(me.getUsername());
-            Core.setNickName(me.getNickname());
-            Core.setUserSelf(me);
-            ContactsTools.addContacts(me);
-            //初始化列表的联系人
-            //最近聊天的联系人
+        Core.setUserName(me.getUsername());
+        Core.setNickName(me.getNickname());
+        Core.setUserSelf(me);
+        ContactsTools.addContacts(me);
+        //初始化列表的联系人
+        //最近聊天的联系人
 
         Set<String> recentContacts = Core.getRecentContacts();
         for (Contacts contacts : wxInitResponse.getContactList()) {
-                //下载头像
-                ExecutorServiceUtil.getHeadImageDownloadExecutorService().submit(() -> {
-                    AvatarUtil.createOrLoadUserAvatar(contacts.getUsername());
-                });
-                ContactsTools.addContacts(contacts);
-                recentContacts.add(contacts.getUsername());
-            }
+            ContactsTools.addContacts(contacts);
+            recentContacts.add(contacts.getUsername());
+        }
         return wxInitResponse;
     }
 
@@ -518,49 +516,49 @@ public class LoginServiceImpl implements LoginService {
         String url = String.format(WxURLEnum.WEB_WX_GET_CONTACT.getUrl(),
                 Core.getLoginResultData().getUrl());
 
-            JSONObject fullFriendsJsonList = HttpUtil.doPost(url, JSON.toJSONString(Core.getLoginResultData().getBaseRequest()),HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
-            // 查看seq是否为0，0表示好友列表已全部获取完毕，若大于0，则表示好友列表未获取完毕，当前的字节数（断点续传）
-            long seq = 0;
-            long currentTime = 0L;
+        JSONObject fullFriendsJsonList = HttpUtil.doPost(url, JSON.toJSONString(Core.getLoginResultData().getBaseRequest()),HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
+        // 查看seq是否为0，0表示好友列表已全部获取完毕，若大于0，则表示好友列表未获取完毕，当前的字节数（断点续传）
+        long seq = 0;
+        long currentTime = 0L;
         HashMap<String, String> params = new HashMap<>();
         if (fullFriendsJsonList.get("Seq") != null) {
+            seq = fullFriendsJsonList.getLong("Seq");
+            currentTime = System.currentTimeMillis();
+        }
+        JSONArray member = fullFriendsJsonList.getJSONArray(StorageLoginInfoEnum.MemberList.getKey());
+        // 循环获取seq直到为0，即获取全部好友列表
+        // ==0：好友获取完毕
+        // >0：好友未获取完毕，此时seq为已获取的字节数
+        while (seq > 0) {
+            // 设置seq传参
+            params.put("r", String.valueOf(currentTime));
+            params.put("seq", String.valueOf(seq));
+
+            fullFriendsJsonList = HttpUtil.doGet(url, params, null,false, HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
+
+            if (fullFriendsJsonList.get("Seq") != null) {
                 seq = fullFriendsJsonList.getLong("Seq");
                 currentTime = System.currentTimeMillis();
             }
-            JSONArray member = fullFriendsJsonList.getJSONArray(StorageLoginInfoEnum.MemberList.getKey());
-            // 循环获取seq直到为0，即获取全部好友列表
-            // ==0：好友获取完毕
-            // >0：好友未获取完毕，此时seq为已获取的字节数
-            while (seq > 0) {
-                // 设置seq传参
-                params.put("r", String.valueOf(currentTime));
-                params.put("seq", String.valueOf(seq));
 
-                fullFriendsJsonList = HttpUtil.doGet(url, params, null,false, HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
-
-                if (fullFriendsJsonList.get("Seq") != null) {
-                    seq = fullFriendsJsonList.getLong("Seq");
-                    currentTime = System.currentTimeMillis();
-                }
-
-                // 累加好友列表
-                member.addAll(fullFriendsJsonList.getJSONArray(StorageLoginInfoEnum.MemberList.getKey()));
-            }
+            // 累加好友列表
+            member.addAll(fullFriendsJsonList.getJSONArray(StorageLoginInfoEnum.MemberList.getKey()));
+        }
         member.forEach(value -> {
 
-                JSONObject o = (JSONObject) value;
-                Contacts contacts = JSON.parseObject(JSON.toJSONString(o), Contacts.class);
+            JSONObject o = (JSONObject) value;
+            Contacts contacts = JSON.parseObject(JSON.toJSONString(o), Contacts.class);
             //这里获取到的群成员MemberList是空的
             if (ContactsTools.isRoomContact(contacts) && Core.getMemberMap().containsKey(contacts.getUsername())) {
                 contacts.setMemberlist(Core.getMemberMap().get(contacts.getUsername()).getMemberlist());
             }
             ContactsTools.addContacts(contacts);
 
-            });
-            if (!Core.getMemberMap().containsKey("filehelper")) {
-                ContactsTools.addContacts(Contacts.builder().username("filehelper").displayname("文件传输助手")
-                        .type(Contacts.ContactsType.ORDINARY_USER).build());
-            }
+        });
+        if (!Core.getMemberMap().containsKey("filehelper")) {
+            ContactsTools.addContacts(Contacts.builder().username("filehelper").displayname("文件传输助手")
+                    .type(Contacts.ContactsType.ORDINARY_USER).build());
+        }
 
 
     }
@@ -602,72 +600,89 @@ public class LoginServiceImpl implements LoginService {
             log.error("获取群信息失败：{}", obj.getJSONObject("BaseResponse"));
             return;
         }
+        JSONArray contactList = obj.getJSONArray("ContactList");
+        if (contactList.size() <= 1) {
+            // 只有一个群（或为空），直接在调用线程处理，省去线程调度和同步开销
+            contactList.forEach(this::handleBatchGetContactGroup);
+            return;
+        }
 
-        //群列表
-        obj.getJSONArray("ContactList").forEach(groupObject -> {
+        CountDownLatch latch = new CountDownLatch(contactList.size());
+        contactList.forEach(groupObject ->
+                ExecutorServiceUtil.getReceivingExecutorService().execute(() -> {
+                    try {
+                        handleBatchGetContactGroup(groupObject);
+                    } finally {
+                        latch.countDown();   // 即使抛出 Error 也能保证计数递减
+                    }
+                }));
+        latch.await();
 
-            try {  // 群好友
+    }
+    /**
+     * 处理批量获取到的单个群：拉取成员详情、补齐 DisplayName，并写入内存联系人表。
+     *
+     * @param groupObject 微信接口返回的群对象
+     */
+    private void handleBatchGetContactGroup(Object groupObject) {
+        try {  // 群好友
+             // 群好友
                 Contacts group = JSON.parseObject(JSON.toJSONString(groupObject), Contacts.class);
                 String userName = group.getUsername();
 
                 if (ContactsTools.isRoomContact(userName)) {
 
-                        Map<String, Contacts> newMemberMap = new HashMap<>();
-                        if (group.getMemberlist()!=null) {
-                            for (Contacts c : group.getMemberlist()) {
-                                newMemberMap.put(c.getUsername(), c); // 后值覆盖前值
-                            }
+                    Map<String, Contacts> newMemberMap = new HashMap<>();
+                    if (group.getMemberlist()!=null) {
+                        for (Contacts c : group.getMemberlist()) {
+                            newMemberMap.put(c.getUsername(), c); // 后值覆盖前值
                         }
+                    }
 
-                        Map<String, Contacts> oldMemberMap = new HashMap<>();
-                        Contacts cached = Core.getMemberMap().get(userName);
-                        if (cached!=null && cached.getMemberlist()!=null) {
-                            for (Contacts c : cached.getMemberlist()) {
-                                oldMemberMap.put(c.getUsername(), c); // 后值覆盖前值
-                            }
+                    Map<String, Contacts> oldMemberMap = new HashMap<>();
+                    Contacts cached = Core.getMemberMap().get(userName);
+                    if (cached!=null && cached.getMemberlist()!=null) {
+                        for (Contacts c : cached.getMemberlist()) {
+                            oldMemberMap.put(c.getUsername(), c); // 后值覆盖前值
                         }
+                    }
 
-                        JSONArray memberArray = WebWxBatchGetContactGroupMemberDetail(group);
-                        List<Contacts> memberList = JSON.parseArray(JSON.toJSONString(memberArray), Contacts.class);
+                    JSONArray memberArray = WebWxBatchGetContactGroupMemberDetail(group);
+                    List<Contacts> memberList = JSON.parseArray(JSON.toJSONString(memberArray), Contacts.class);
 
-                        if (memberList!=null  && !memberList.isEmpty()) {
-                            for (Contacts contacts : memberList) {
-                                contacts.setGroupName(userName);
-                                //详情接口不返回DisplayName,手动设置每个群成员的DisplayName
-                                if (StringUtils.isEmpty(contacts.getDisplayname())) {
-                                    Contacts newC = newMemberMap.get(contacts.getUsername());
-                                    Contacts oldC = oldMemberMap.get(contacts.getUsername());
-                                    if (newC != null && StringUtils.isNotEmpty(newC.getDisplayname())) {
-                                        contacts.setDisplayname(newC.getDisplayname());
-                                    }else if (oldC != null && StringUtils.isNotEmpty(oldC.getDisplayname())) {
-                                        contacts.setDisplayname(oldC.getDisplayname());
-                                    }
+                    if (memberList!=null  && !memberList.isEmpty()) {
+                        for (Contacts contacts : memberList) {
+                            contacts.setGroupName(userName);
+                            //详情接口不返回DisplayName,手动设置每个群成员的DisplayName
+                            if (StringUtils.isEmpty(contacts.getDisplayname())) {
+                                Contacts newC = newMemberMap.get(contacts.getUsername());
+                                Contacts oldC = oldMemberMap.get(contacts.getUsername());
+                                if (newC != null && StringUtils.isNotEmpty(newC.getDisplayname())) {
+                                    contacts.setDisplayname(newC.getDisplayname());
+                                }else if (oldC != null && StringUtils.isNotEmpty(oldC.getDisplayname())) {
+                                    contacts.setDisplayname(oldC.getDisplayname());
                                 }
-
                             }
-                            group.setMemberlist(memberList);
-                        }
 
-                        if (group.getMemberlist() == null || group.getMemberlist().isEmpty()) {
-
-                            if (cached != null && cached.getMemberlist() != null) {
-                                group.setMemberlist(cached.getMemberlist());
-                            }
                         }
-                        ContactsTools.addContacts(group);
+                        group.setMemberlist(memberList);
+                    }
+
+                    if (group.getMemberlist() == null || group.getMemberlist().isEmpty()) {
+
+                        if (cached != null && cached.getMemberlist() != null) {
+                            group.setMemberlist(cached.getMemberlist());
+                        }
+                    }
+                    ContactsTools.addContacts(group);
 
 
                 }
-            }
-            catch (Exception e) {
-                 log.error("获取群成员信息失败：{}", groupObject,e);
-            }
 
-        });
-
-
+        } catch (Exception e) {
+            log.error("获取群成员信息失败：{}", groupObject, e);
+        }
     }
-
     /**
      * 是否处于1205限流冷却期
      */
@@ -718,12 +733,12 @@ public class LoginServiceImpl implements LoginService {
             list.add(map);
         }
 
-        return splitIntoGroups(list, 50).parallelStream().map(subList -> {
+        List<CompletableFuture<JSONArray>> futures = splitIntoGroups(list, 50).stream().map(subList -> CompletableFuture.supplyAsync(() -> {
             try {
                 if (isBatchGetContactBlocked()) {
                     log.error("微信接口1205频繁异常信息，剩余冷却{}秒，暂时停止访问",
                             (batchGetContactBlockedUntil.get() - System.currentTimeMillis()) / 1000);
-                    throw new RuntimeException("微信接口1205频繁异常信息，剩余冷却"+(batchGetContactBlockedUntil.get() - System.currentTimeMillis()) / 1000+"秒，暂时停止访问");
+                    throw new RuntimeException("微信接口1205频繁异常信息，剩余冷却" + (batchGetContactBlockedUntil.get() - System.currentTimeMillis()) / 1000 + "秒，暂时停止访问");
                 }
                 Map<String, Object> paramMap = new HashMap<>();
                 paramMap.put("BaseRequest", Core.getLoginResultData().getBaseRequest());
@@ -742,8 +757,13 @@ public class LoginServiceImpl implements LoginService {
                 throw new RuntimeException(e);
             }
 
-        }).flatMap(Collection::stream).collect(Collectors.toCollection(JSONArray::new));
-
+        },ExecutorServiceUtil.getGlobalExecutorService())).toList();
+        // 按提交顺序 join 合并，顺序语义与原来 parallelStream + collect 完全一致
+        JSONArray merged = new JSONArray();
+        for (CompletableFuture<JSONArray> future : futures) {
+            merged.addAll(future.join());
+        }
+        return merged;
     }
 
 

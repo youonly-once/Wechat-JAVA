@@ -265,8 +265,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             case MessageProgramOfAppViewHolder messageProgramOfAppViewHolder when item instanceof ProgramOfAppMessage appMessage ->
                     processProgramOfAppMessage(messageProgramOfAppViewHolder, appMessage);
 
-            default -> log.warn("未匹配到绑定逻辑, holder={}, msgType={}",
-                    viewHolder.getClass().getSimpleName(), item.getMsgType());
+            default -> log.warn("未匹配到绑定逻辑, holder={}, msgType={},subMsgType={}",
+                    viewHolder.getClass().getSimpleName(), item.getMsgType(),getItemSubViewType(position));
         }
     }
 
