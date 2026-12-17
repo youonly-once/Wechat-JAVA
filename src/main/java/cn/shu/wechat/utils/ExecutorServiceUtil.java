@@ -36,7 +36,16 @@ public class ExecutorServiceUtil {
      */
     @Getter
     private static final ExecutorService receivingExecutorService =
-            Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("Receiving-VirtualThread-", 0).factory());
+            Executors.newSingleThreadExecutor(new MyThreadFactory("Receiving-Thread-", false, Thread.NORM_PRIORITY));
+
+    /**
+     * 联系人属性比较线程池
+     * 单线程串行执行：与联系人获取线程隔离，避免头像下载、数据库写入阻塞联系人刷新；
+     * 同时保证同一联系人的多次变更按发生顺序比较，不会出现新旧值错乱。
+     */
+    @Getter
+    private static final ExecutorService contactCompareExecutorService =
+            Executors.newSingleThreadExecutor(new MyThreadFactory("ContactCompare-Thread-", false, Thread.NORM_PRIORITY));
 
 
     static class MyThreadFactory implements ThreadFactory {

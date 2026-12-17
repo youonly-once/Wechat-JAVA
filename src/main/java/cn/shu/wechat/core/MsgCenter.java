@@ -250,7 +250,7 @@ public class MsgCenter {
                 objectDownloadTask.setType(DownloadType.GetBatchContacts);
                 DownloadManager.submit(objectDownloadTask);
             }else{
-                ContactsTools.addContacts(contacts);
+                ContactsTools.addContacts(contacts, true);
             }
 
         }

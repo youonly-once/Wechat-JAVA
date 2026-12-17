@@ -169,7 +169,7 @@ public class CreateGroupDialog extends JDialog {
                     Contacts group = Contacts.builder().username(wxCreateRoomResp.getChatRoomName())
                             .memberlist(wxCreateRoomResp.getMemberList()).build();
 
-                    ContactsTools.addContacts(group);
+                    ContactsTools.addContacts(group,false);
 
                     SwingUtilities.invokeLater(() -> {
                         ChatUtil.openOrCreateDirectChat(wxCreateRoomResp.getChatRoomName());

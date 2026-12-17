@@ -552,7 +552,7 @@ public class LoginServiceImpl implements LoginService {
             if (ContactsTools.isRoomContact(contacts) && Core.getMemberMap().containsKey(contacts.getUsername())) {
                 contacts.setMemberlist(Core.getMemberMap().get(contacts.getUsername()).getMemberlist());
             }
-            ContactsTools.addContacts(contacts);
+            ContactsTools.addContacts(contacts, true);
 
         });
         if (!Core.getMemberMap().containsKey("filehelper")) {
@@ -674,7 +674,7 @@ public class LoginServiceImpl implements LoginService {
                             group.setMemberlist(cached.getMemberlist());
                         }
                     }
-                    ContactsTools.addContacts(group);
+                    ContactsTools.addContacts(group,true);
 
 
                 }

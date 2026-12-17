@@ -2,7 +2,6 @@ package cn.shu.wechat.core;
 
 import cn.shu.wechat.dto.response.wxinit.WxInitResponse;
 import cn.shu.wechat.entity.Contacts;
-import cn.shu.wechat.map.ComparableConcurrentHashMap;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -43,7 +42,7 @@ public class Core {
      * 好友+群聊+公众号+特殊账号
      */
 
-    @Getter @Setter static private Map<String, Contacts> memberMap = new ComparableConcurrentHashMap<>(700);
+    @Getter @Setter static private Map<String, Contacts> memberMap = new ConcurrentHashMap<>(700);
 
 
 

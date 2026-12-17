@@ -18,6 +18,7 @@ import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.AvatarUtil;
 import cn.shu.wechat.utils.EmojiUtil;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -856,12 +857,16 @@ public class ContactsTools {
         }
     }
     public static void addContacts(Contacts contacts) {
-        addContacts(contacts,false);
+        addContacts(contacts, false);
     }
+
     /**
      * 添加联系人
+     *
+     * @param contacts 联系人
+     * @param compare  是否在替换旧值后比较属性差异（差异统计放到独立线程串行执行，不阻塞当前线程）
      */
-    public static void addContacts(Contacts contacts,boolean compare) {
+    public static void addContacts(Contacts contacts, boolean compare) {
 
         contacts.setIscontacts(true);
         String userName = contacts.getUsername();
@@ -883,7 +888,29 @@ public class ContactsTools {
             contacts.setType(Contacts.ContactsType.ORDINARY_USER);
             // 普通联系人
         }
-        Core.getMemberMap().put(userName, contacts);
+        // 原子完成"取旧值 + 替换 + 提交比较"：保证比较任务的提交顺序与联系人替换顺序一致
+        // compute 内只做非阻塞的入队，不执行比较本身，因此不会长时间持有桶锁
+        Core.getMemberMap().compute(userName, (k, oldVal) -> {
+            // 仅普通联系人做属性比较；手动创建的占位联系人（信息不完整）不参与比较
+            if (Core.isCompare()&& compare && oldVal != null && !contacts.isManualCreate() && !oldVal.isManualCreate()
+                    && Contacts.ContactsType.ORDINARY_USER == contacts.getType()) {
+                submitContactCompare(oldVal, contacts);
+            }
+            return contacts;
+        });
+    }
+
+    /**
+     * 提交联系人属性比较任务：异步执行，避免比较过程的头像下载、数据库写入阻塞联系人获取线程
+     */
+    private static void submitContactCompare(Contacts oldVal, Contacts newVal) {
+        ExecutorServiceUtil.getContactCompareExecutorService().execute(() -> {
+            try {
+                compare(oldVal, newVal);
+            } catch (Exception e) {
+                log.error("联系人属性比较异常：{}", newVal.getUsername(), e);
+            }
+        });
     }
 
     public static Optional<Contacts> findGroupMember(List<Contacts> members, Message message) {
