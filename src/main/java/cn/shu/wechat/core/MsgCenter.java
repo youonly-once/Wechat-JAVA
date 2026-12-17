@@ -292,10 +292,15 @@ public class MsgCenter {
                 }
                 List<RoomItem> rooms = new ArrayList<>();
                 for (String userId : msg.getStatusNotifyUserName().split(",")) {
-                    Contacts roomContact = Core.getMemberMap().get(userId);
-                    if (roomContact != null) {
-                        rooms.add(new RoomItem(roomContact, "", 0, false));
+                    if (Core.getRecentContacts().add(userId)
+                            && Core.getMemberMap().containsKey(userId)
+                            && !Core.getMemberMap().get(userId).isManualCreate()) {
+                        Contacts roomContact = Core.getMemberMap().get(userId);
+                        if (roomContact != null) {
+                            rooms.add(new RoomItem(roomContact, "", 0, false));
+                        }
                     }
+
                 }
                 SwingUtilities.invokeLater(() -> RoomsPanel.getContext().addRoom(rooms));
             }
@@ -304,12 +309,11 @@ public class MsgCenter {
                 String toUserName = msg.getToUserName();
                 //更新聊天列表未读数量
                 RoomsPanel.getContext().hasRead(toUserName);
-                if (!Core.getRecentContacts().contains(toUserName)
+                if (Core.getRecentContacts().add(toUserName)
                         && Core.getMemberMap().containsKey(toUserName)
                         && !Core.getMemberMap().get(toUserName).isManualCreate()) {
                     SwingUtilities.invokeLater(() -> {
                         RoomsPanel.getContext().addRoomFirst(toUserName);
-                        Core.getRecentContacts().add(toUserName);
                     });
                 }
             }

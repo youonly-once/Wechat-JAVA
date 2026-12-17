@@ -180,10 +180,9 @@ public class RoomsPanel extends ParentAvailablePanel {
 
         //更新聊天列表
         Set<String> recentContacts = Core.getRecentContacts();
-        if (!recentContacts.contains(roomId)) {
+        if (recentContacts.add(roomId)) {
             //添加新房间并制定
             addRoomFirst(roomId, latestMsg, newReadCount, hasNewMsg, atMe);
-            recentContacts.add(roomId);
         } else {
             //更新消息 置顶
             updateRoomItem(roomId, newReadCount, latestMsg, LocalDateTime.now(), isMute, hasNewMsg, atMe);

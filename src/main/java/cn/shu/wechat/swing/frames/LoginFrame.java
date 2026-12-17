@@ -391,10 +391,9 @@ public final class LoginFrame extends JFrame {
                 DownloadManager.submitAwait(objectDownloadTask);
 
                 List<RoomItem> roomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
-                        .filter(e -> !Core.getRecentContacts().contains(e))
+                        .filter(e -> Core.getRecentContacts().add(e))
                         .map(userId -> Core.getMemberMap().get(userId))
                         .filter(Objects::nonNull)
-                        .peek(e-> Core.getRecentContacts().add(e.getUsername()))
                         .map(e -> new RoomItem(e, "", 0, false))
                         .toList();
                 SwingUtilities.invokeLater(() -> {

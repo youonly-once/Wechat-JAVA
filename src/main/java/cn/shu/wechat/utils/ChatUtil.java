@@ -31,7 +31,7 @@ public final class ChatUtil {
      */
     public static void openOrCreateDirectChat(String userId) {
         //注意先后顺序，否则可能不能激活
-        if (!Core.getRecentContacts().contains(userId)) {
+        if (Core.getRecentContacts().add(userId)) {
             //创建一层聊天面板
             ChatPanelContainer.getContext().createAndShow(userId);
             //房间不存在，创建左侧聊天房
@@ -57,7 +57,6 @@ public final class ChatUtil {
      */
     public static void createDirectChat(String userId) {
         RoomsPanel.getContext().addRoomFirst(userId);
-        Core.getRecentContacts().add(userId);
     }
 
     public static void main(String[] args) {
