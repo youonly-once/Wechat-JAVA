@@ -1143,6 +1143,7 @@ public class ContactsTools {
                         Map<String, String> valueDiff = new HashMap<>();
                         valueDiff.put(String.valueOf(oldV), String.valueOf(newV));
                         diffMap.put("头像URL", valueDiff);
+                        AvatarUtil.invalidateAvatarCache(oldO.getUsername());
                     }
                 }
                 continue;

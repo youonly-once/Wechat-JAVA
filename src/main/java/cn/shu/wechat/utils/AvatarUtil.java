@@ -78,7 +78,10 @@ public final class AvatarUtil {
     //只为消除重复加载的隐患 不做缓存 下载完成就清理
     private static final ConcurrentHashMap<String, CompletableFuture<Image>> bigAvatarCache = new ConcurrentHashMap<>();
 
-
+    public static void invalidateAvatarCache(String key){
+        avatarCache.remove(key);
+        bigAvatarCache.remove(key);
+    }
     public static void invalidateAvatarCache(){
         avatarCache.clear();
         bigAvatarCache.clear();

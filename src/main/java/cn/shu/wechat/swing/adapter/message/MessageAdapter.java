@@ -1264,7 +1264,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, LinkOfAppMessage item) {
         linkViewHolder.title.setText(item.getTitle());
         if (StringUtils.isNotEmpty(item.getDesc()) && !Objects.equals(item.getTitle(),item.getDesc())){
-            linkViewHolder.desc.setText(StringEscapeUtils.unescapeHtml4(item.getDesc()));
+            linkViewHolder.desc.setText(ellipsisText(linkViewHolder.desc, StringEscapeUtils.unescapeHtml4(item.getDesc())));
         }
 
         linkViewHolder.icon.setIcon(IconUtil.getIcon(this, "/image/image_loading.gif"));
@@ -1310,6 +1310,42 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
 
         // 绑定右键菜单
         attachPopupMenu(linkViewHolder.messageBubble, item, StringUtils.isNotEmpty(item.getUrl()) ? (e -> browseUrl(item.getUrl())) : null);
+    }
+
+    /**
+     * 按控件列宽截断文本，超出部分以省略号结尾，保证描述只显示一行
+     *
+     * @param area 显示文本的控件
+     * @param text 原始文本
+     * @return 截断后的文本
+     */
+    private static String ellipsisText(JTextArea area, String text) {
+        if (StringUtils.isEmpty(text)) {
+            return "";
+        }
+        // 换行和连续空白统一压成单个空格，避免出现多行
+        String plainText = text.replaceAll("\\s+", " ").trim();
+        FontMetrics metrics = area.getFontMetrics(area.getFont());
+        int maxWidth = area.getColumns() * metrics.charWidth('m');
+        String ellipsis = "...";
+        if (metrics.stringWidth(plainText) <= maxWidth) {
+            return plainText;
+        }
+        int ellipsisWidth = metrics.stringWidth(ellipsis);
+        int width = 0;
+        int end = 0;
+        // 按码点遍历，防止把 emoji 等代理对字符截成半个
+        while (end < plainText.length()) {
+            int codePoint = plainText.codePointAt(end);
+            String current = new String(Character.toChars(codePoint));
+            int currentWidth = metrics.stringWidth(current);
+            if (width + currentWidth + ellipsisWidth > maxWidth) {
+                break;
+            }
+            width += currentWidth;
+            end += Character.charCount(codePoint);
+        }
+        return plainText.substring(0, end) + ellipsis;
     }
 
     /**

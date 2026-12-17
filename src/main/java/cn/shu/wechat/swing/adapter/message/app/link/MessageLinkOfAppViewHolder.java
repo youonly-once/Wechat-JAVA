@@ -47,6 +47,8 @@ public abstract class MessageLinkOfAppViewHolder extends MessageAppViewHolder {
         desc.setWrapStyleWord(true);
         desc.setForeground(Color.GRAY);
         desc.setColumns(20);
+        // 固定为一行高度，避免描述过长把气泡撑高
+        desc.setRows(1);
         desc.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
     }
