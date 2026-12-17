@@ -48,7 +48,6 @@ public class ContactsTools {
 
 
     public static final Map<String, String> attributeMap = new HashMap<>();
-    public static final Map<String, String> attributeReverseMap;
     private static final Pattern pattern = Pattern.compile(".+\\?seq=(\\d+).+");
     private static final AttrHistoryMapper attrHistoryMapper = SpringContextHolder.getBean(AttrHistoryMapper.class);
 
@@ -92,12 +91,86 @@ public class ContactsTools {
         attributeMap.put("是否联系人", "iscontacts");
         attributeMap.put("头像图标", "avatarIcon");
         attributeMap.put("群名称", "groupName");
-        attributeReverseMap = attributeMap.entrySet()
-                .stream()
-                .collect(Collectors.toMap(
-                        Map.Entry::getValue,
-                        Map.Entry::getKey
-                ));
+    }
+
+    /**
+     * 参与差异比较的属性：中文属性名 + 取值函数
+     * 不写在此列表中的字段一律不参与比较（memberlist、拼音类、attrstatus、snsflag、uin、avatarIcon 等）
+     */
+    private static final List<DiffField> DIFF_FIELDS = List.of(
+            new DiffField("性别", Contacts::getSex),
+            new DiffField("城市", Contacts::getCity),
+            new DiffField("省份", Contacts::getProvince),
+            new DiffField("用户名", Contacts::getUsername),
+            new DiffField("昵称", Contacts::getNickname),
+            new DiffField("签名", Contacts::getSignature),
+            new DiffField("备注名", Contacts::getRemarkname),
+            new DiffField("群ID", Contacts::getChatroomid),
+            new DiffField("状态", Contacts::getStatus),
+            new DiffField("加密群ID", Contacts::getEncrychatroomid),
+            new DiffField("显示名", Contacts::getDisplayname),
+            new DiffField("验证标志", Contacts::getVerifyflag),
+            new DiffField("统一好友", Contacts::getUnifriend),
+            new DiffField("联系人标志", Contacts::getContactflag),
+            new DiffField("星标好友", Contacts::getStarfriend),
+            new DiffField("头像URL", Contacts::getHeadimgurl),
+            new DiffField("应用账号标志", Contacts::getAppaccountflag),
+            new DiffField("成员数", Contacts::getMembercount),
+            new DiffField("别名", Contacts::getAlias),
+            new DiffField("关键词", Contacts::getKeyword),
+            new DiffField("隐藏输入栏标志", Contacts::getHideinputbarflag),
+            new DiffField("群主ID", Contacts::getOwneruin),
+            new DiffField("是否群主", Contacts::getIsowner),
+            new DiffField("票据", Contacts::getTicket),
+            new DiffField("类型", Contacts::getType),
+            new DiffField("是否联系人", Contacts::getIscontacts),
+            new DiffField("群名称", Contacts::getGroupName)
+    );
+
+    /**
+     * 属性英文名 -> 取值函数，供按属性统计使用，替代反射
+     */
+    private static final Map<String, Function<Contacts, Object>> ATTR_GETTERS = Map.ofEntries(
+            Map.entry("username", Contacts::getUsername),
+            Map.entry("nickname", Contacts::getNickname),
+            Map.entry("signature", Contacts::getSignature),
+            Map.entry("sex", Contacts::getSex),
+            Map.entry("remarkname", Contacts::getRemarkname),
+            Map.entry("province", Contacts::getProvince),
+            Map.entry("city", Contacts::getCity),
+            Map.entry("chatroomid", Contacts::getChatroomid),
+            Map.entry("attrstatus", Contacts::getAttrstatus),
+            Map.entry("status", Contacts::getStatus),
+            Map.entry("pyquanpin", Contacts::getPyquanpin),
+            Map.entry("encrychatroomid", Contacts::getEncrychatroomid),
+            Map.entry("displayname", Contacts::getDisplayname),
+            Map.entry("verifyflag", Contacts::getVerifyflag),
+            Map.entry("unifriend", Contacts::getUnifriend),
+            Map.entry("contactflag", Contacts::getContactflag),
+            Map.entry("memberlist", Contacts::getMemberlist),
+            Map.entry("starfriend", Contacts::getStarfriend),
+            Map.entry("headimgurl", Contacts::getHeadimgurl),
+            Map.entry("appaccountflag", Contacts::getAppaccountflag),
+            Map.entry("membercount", Contacts::getMembercount),
+            Map.entry("remarkpyinitial", Contacts::getRemarkpyinitial),
+            Map.entry("snsflag", Contacts::getSnsflag),
+            Map.entry("alias", Contacts::getAlias),
+            Map.entry("keyword", Contacts::getKeyword),
+            Map.entry("hideinputbarflag", Contacts::getHideinputbarflag),
+            Map.entry("remarkpyquanpin", Contacts::getRemarkpyquanpin),
+            Map.entry("uin", Contacts::getUin),
+            Map.entry("owneruin", Contacts::getOwneruin),
+            Map.entry("isowner", Contacts::getIsowner),
+            Map.entry("pyinitial", Contacts::getPyinitial),
+            Map.entry("ticket", Contacts::getTicket),
+            Map.entry("manualCreate", Contacts::isManualCreate),
+            Map.entry("type", Contacts::getType),
+            Map.entry("iscontacts", Contacts::getIscontacts),
+            Map.entry("avatarIcon", Contacts::getAvatarIcon),
+            Map.entry("groupName", Contacts::getGroupName)
+    );
+
+    private record DiffField(String attr, Function<Contacts, Object> getter) {
     }
     /**
      * 根据用户名获取用户信息
@@ -1022,96 +1095,54 @@ public class ContactsTools {
      */
     public static Map<String, Map<String, String>> getDifferenceMap(Contacts oldO, Contacts newO) {
 
-        Map<String, Map<String, String>> diffMap = new HashMap<>();
-
         if (oldO == null || newO == null) {
             throw new IllegalArgumentException("两个对象都不能为空");
         }
 
-        Field[] fields = oldO.getClass().getDeclaredFields();
-        for (Field field : fields) {
-            field.setAccessible(true);
-            try {
-                Object oldValue = field.get(oldO);
-                Object newValue = field.get(newO);
+        Map<String, Map<String, String>> diffMap = new HashMap<>();
+        for (DiffField field : DIFF_FIELDS) {
+            Object oldValue = field.getter().apply(oldO);
+            Object newValue = field.getter().apply(newO);
 
-                String fieldName = field.getName();
-
-                if ("memberlist".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                if ("remarkpyinitial".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                if ("remarkpyquanpin".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                if ("pyquanpin".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                if ("pyinitial".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                if ("attrstatus".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                if ("snsflag".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                if ("uin".equalsIgnoreCase(fieldName)) {
-                    continue;
-                }
-                // null 值规范化：
-                // - String 字段：null -> ""
-                // - 数值字段（Integer/Long/Byte/Short 等）：null -> 0，避免 null->0 的默认值填充被误报为差异
-                // - 其他类型保持原样
-                Object oldV;
-                Object newV;
-                if (oldValue instanceof String || newValue instanceof String) {
-                    oldV = oldValue == null ? "" : oldValue;
-                    newV = newValue == null ? "" : newValue;
-                } else if (oldValue instanceof Number || newValue instanceof Number) {
-                    oldV = oldValue == null ? 0 : oldValue;
-                    newV = newValue == null ? 0 : newValue;
-                } else {
-                    oldV = oldValue;
-                    newV = newValue;
-                }
-                if (Objects.equals(oldV, newV)) {
-                    continue;
-                }
-
-                if ("HeadImgUrl".equalsIgnoreCase(fieldName)) {
-                    if (StringUtils.isNotEmpty((String) newV) && StringUtils.isNotEmpty((String) oldV)) {
-                        Matcher matcherNew = pattern.matcher((String) newV);
-                        Matcher matcherOld = pattern.matcher((String) oldV);
-                        if (matcherNew.find() && matcherOld.find()) {
-                            //头像相同
-                            String groupNew = matcherNew.group(1);
-                            String groupOld = matcherOld.group(1);
-                            if (!groupNew.equals(groupOld)) {
-                                Map<String, String> valueDiff = new HashMap<>();
-                                valueDiff.put(String.valueOf(oldV), String.valueOf(newV));
-                                // 问题8：统一用中文 key "头像URL"
-                                String attrKey = attributeReverseMap.getOrDefault(fieldName, "头像URL");
-                                diffMap.put(attrKey, valueDiff);
-                            }
-                        }
-                    }
-                } else {
-                    String attrKey = attributeReverseMap.get(fieldName);
-                    // 问题17 兜底：未在 attributeMap 注册的字段，不产生差异，避免 null key
-                    if (attrKey == null) {
-                        continue;
-                    }
-                    Map<String, String> valueDiff = new HashMap<>();
-                    valueDiff.put(EmojiUtil.emojiFormatter(String.valueOf(oldV)),
-                            EmojiUtil.emojiFormatter(String.valueOf(newV)));
-                    diffMap.put(attrKey, valueDiff);
-                }
-            } catch (IllegalAccessException e) {
-                throw new RuntimeException("字段访问异常: " + field.getName(), e);
+            // null 值规范化：
+            // - String 字段：null -> ""
+            // - 数值字段（Integer/Long/Byte/Short 等）：null -> 0，避免 null->0 的默认值填充被误报为差异
+            // - 其他类型保持原样
+            Object oldV;
+            Object newV;
+            if (oldValue instanceof String || newValue instanceof String) {
+                oldV = oldValue == null ? "" : oldValue;
+                newV = newValue == null ? "" : newValue;
+            } else if (oldValue instanceof Number || newValue instanceof Number) {
+                oldV = oldValue == null ? 0 : oldValue;
+                newV = newValue == null ? 0 : newValue;
+            } else {
+                oldV = oldValue;
+                newV = newValue;
             }
+            if (Objects.equals(oldV, newV)) {
+                continue;
+            }
+
+            if ("头像URL".equals(field.attr())) {
+                // 头像 URL 带 seq，seq 相同视为头像未变化
+                if (StringUtils.isNotEmpty((String) newV) && StringUtils.isNotEmpty((String) oldV)) {
+                    Matcher matcherNew = pattern.matcher((String) newV);
+                    Matcher matcherOld = pattern.matcher((String) oldV);
+                    if (matcherNew.find() && matcherOld.find()
+                            && !matcherNew.group(1).equals(matcherOld.group(1))) {
+                        Map<String, String> valueDiff = new HashMap<>();
+                        valueDiff.put(String.valueOf(oldV), String.valueOf(newV));
+                        diffMap.put("头像URL", valueDiff);
+                    }
+                }
+                continue;
+            }
+
+            Map<String, String> valueDiff = new HashMap<>();
+            valueDiff.put(EmojiUtil.emojiFormatter(String.valueOf(oldV)),
+                    EmojiUtil.emojiFormatter(String.valueOf(newV)));
+            diffMap.put(field.attr(), valueDiff);
         }
 
         return diffMap;

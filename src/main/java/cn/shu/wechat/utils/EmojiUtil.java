@@ -9,6 +9,8 @@ import javax.swing.*;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,6 +19,8 @@ import java.util.regex.Pattern;
  */
 public final class EmojiUtil {
     static Pattern pattern = Pattern.compile("<span class=\"emoji emoji(.{1,10})\"></span>");
+    /** 正则表达式 Pattern 缓存，避免同一表达式被重复编译 */
+    private static final Map<String, Pattern> PATTERN_CACHE = new ConcurrentHashMap<>();
     private EmojiUtil(){}
     String[] codeList = new String[]{
             ":smile:", ":blush:", ":confused:", ":anguished:", ":cold_sweat:", ":astonished:", ":cry:", "[Lol]",
@@ -288,5 +292,13 @@ public final class EmojiUtil {
 
     }
 
+    /**
+     * 正则表达式处理工具，Pattern 复用避免每次调用重复编译
+     *
+     * @author SXS
+     */
+    public static Matcher getMatcher(String regEx, String text) {
+        return PATTERN_CACHE.computeIfAbsent(regEx, Pattern::compile).matcher(text);
+    }
 
 }
