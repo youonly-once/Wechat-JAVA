@@ -446,7 +446,7 @@ public class DownloadTools {
         //群成员名称
         String groupUsername = "";
         if (msg.isGroup() && msg.getFromMemberOfGroupUsername() != null) {
-            groupUsername = ContactsTools.getMemberDisplayNameOfGroup(msg.getFromUsername(),msg.getFromMemberOfGroupUsername());
+            groupUsername = msg.getFromMemberOfGroupDisplayname();
         }
         groupUsername = groupUsername == null ? "" : replace(groupUsername);
         //basePath/消息类型/用户或群名/群成员名称/日期/文件名-日期.类型

@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
  * Created by 舒新胜 on 2017/7/1.
  */
 public final class EmojiUtil {
+    static Pattern pattern = Pattern.compile("<span class=\"emoji emoji(.{1,10})\"></span>");
     private EmojiUtil(){}
     String[] codeList = new String[]{
             ":smile:", ":blush:", ":confused:", ":anguished:", ":cold_sweat:", ":astonished:", ":cry:", "[Lol]",
@@ -258,7 +259,7 @@ public final class EmojiUtil {
             return msg;
         }
         msg = msg.replace("<br/>", "\n");
-        Matcher matcher = getMatcher("<span class=\"emoji emoji(.{1,10})\"></span>", msg);
+        Matcher matcher =pattern.matcher(msg);
         StringBuilder sb = new StringBuilder();
         int lastStart = 0;
         while (matcher.find()) {
@@ -287,16 +288,5 @@ public final class EmojiUtil {
 
     }
 
-    /**
-     * 正则表达式处理工具
-     *
-     * @return
-     * @author SXS
-     * @date 2017年4月9日 上午12:27:10
-     */
-    public static Matcher getMatcher(String regEx, String text) {
-        Pattern pattern = Pattern.compile(regEx);
-        return pattern.matcher(text);
-    }
 
 }
