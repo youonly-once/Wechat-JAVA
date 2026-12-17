@@ -855,7 +855,6 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
                 String nickName = EmojiUtil.emojiFormatter(matcher.group(1));
                 Optional<Contacts> groupMemberByNickName = ContactsTools.findGroupMemberByNickName(Core.getMemberMap().get(msg.getFromUserName()).getMemberlist(), nickName);
                 if (groupMemberByNickName.isEmpty() || groupMemberByNickName.get().getSex() == null) {
-                    ThreadUtils.sleepQuietly(Duration.ofSeconds(10));
                     DownloadTask<Void> task = new DownloadTask<>();
                     task.setTaskId("WebWxBatchGetContact");
                     task.setGroupName(msg.getFromUserName());
