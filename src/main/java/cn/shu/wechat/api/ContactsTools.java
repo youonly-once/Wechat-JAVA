@@ -626,7 +626,7 @@ public class ContactsTools {
             for (String addedId : addedIds) {
                 String name = ContactsTools.getMemberDisplayNameOfGroup(newMap.get(addedId), addedId);
                 ArrayList<Message> messages = new ArrayList<>();
-                messages.add(TextMessage.builder().content("【" + groupName + "】（" + name + "）:加入群聊!")
+                messages.add(TextMessage.builder().content("【" + groupName + "】（" + name + "）:加入群聊!（"+oldMemberList.size()+"人变为"+newMemberList.size()+"人）")
                         .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .toUsername("filehelper")
                         .build());
@@ -642,7 +642,7 @@ public class ContactsTools {
             for (String removeId : removedIds) {
                 String name = ContactsTools.getMemberDisplayNameOfGroup(oldMap.get(removeId), removeId);
                 ArrayList<Message> messages = new ArrayList<>();
-                messages.add(TextMessage.builder().content("【" + groupName + "】（" + name + "）:退出群聊!")
+                messages.add(TextMessage.builder().content("【" + groupName + "】（" + name + "）:退出群聊!（"+oldMemberList.size()+"人变为"+newMemberList.size()+"人）")
                         .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
                         .toUsername("filehelper")
                         .build());
