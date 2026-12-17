@@ -1156,16 +1156,12 @@ public class ContactsTools {
     }
     public static Map<String, Long> getCountGroupByAttr(Collection<Contacts> sourceList, String attr) {
         try {
+
             Field declaredField = Contacts.class.getDeclaredField(attr);
             declaredField.setAccessible(true);
             Map<String, Long> map = sourceList.stream()
                     .collect(Collectors.groupingBy(contacts -> {
-                        Object value = null;
-                        try {
-                            value = declaredField.get(contacts);
-                        } catch (IllegalAccessException e) {
-                            e.printStackTrace();
-                        }
+                        Object value = ATTR_GETTERS.get(attr).apply(contacts);
                         if (value == null || "".equals(value.toString())) {
                             value = "未设置" + attr;
                         } else if (attr.equals("sex")) {
