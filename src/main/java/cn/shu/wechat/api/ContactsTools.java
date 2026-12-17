@@ -1065,6 +1065,15 @@ public class ContactsTools {
             }
             if (ContactsTools.getMemberOfGroup(userName, memberName) == null) {
                 Contacts memberContacts = Core.getMemberMap().get(memberName);
+                Contacts contacts1 = Core.getMemberMap().get(userName);
+                if (memberContacts != null) {
+                    if (contacts1.getMemberlist()==null){
+                        contacts1.setMemberlist(
+                                new ArrayList<>()
+                        );
+                    }
+                    contacts1.getMemberlist().add(memberContacts);
+                }
                 log.error("群用户或者群成员信息不完整，添加好友进去{}", memberContacts);
                 Core.getMemberMap().get(userName).getMemberlist().add(memberContacts);
 
