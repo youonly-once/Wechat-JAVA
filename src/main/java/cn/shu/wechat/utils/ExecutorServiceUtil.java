@@ -33,6 +33,7 @@ public class ExecutorServiceUtil {
 
     /**
      * 接收消息线程池
+     * 单线程被 startReceiving() 的轮询循环永久占用，只能提交接收循环本身，不能再提交其它任务
      */
     @Getter
     private static final ExecutorService receivingExecutorService =

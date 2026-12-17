@@ -1,7 +1,7 @@
 package cn.shu.wechat.swing.components.message;
 
 import cn.shu.wechat.swing.adapter.ViewHolder;
-import cn.shu.wechat.utils.AvatarUtil;
+import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import lombok.Setter;
 
 import javax.swing.*;
@@ -54,7 +54,8 @@ public class RemindUserPopup extends JPopupMenu {
                 //Image avatar = AvatarUtil.createOrLoadAvatar(user).getScaledInstance(15, 15, Image.SCALE_SMOOTH);
                 //item.setUI(new RCRemindUserMenuItemUI(80, 25, avatar));
                 //TODO 小头像 18 18
-                item.setIcon(AvatarUtil.createOrLoadUserAvatar(user));
+                // 头像加载可能触发网络下载，异步加载，避免阻塞 EDT
+                new HeadLoadingSwingWorker(null, user).onAvatarReady(item::setIcon).loadAvatar();
                 item.setIconTextGap(-2);
 
                 item.addActionListener(new ActionListener() {

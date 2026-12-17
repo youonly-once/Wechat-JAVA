@@ -3,7 +3,7 @@ package cn.shu.wechat.swing.adapter.selected;
 import cn.shu.wechat.entity.SelectUserData;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
-import cn.shu.wechat.utils.AvatarUtil;
+import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.utils.CharacterParser;
 
 import javax.swing.*;
@@ -44,8 +44,8 @@ public class SelectedUserItemsAdapter extends BaseAdapter<SelectedUserItemViewHo
         SelectUserData user = userList.get(position);
 
 
-        ImageIcon imageIcon = AvatarUtil.createOrLoadUserAvatar(user.getUserName());
-        viewHolder.avatar.setIcon(imageIcon);
+        // 头像加载可能触发网络下载，必须异步：绑定发生在 EDT 上，同步等待会冻结界面
+        new HeadLoadingSwingWorker(viewHolder.avatar, user.getUserName()).loadAvatar();
         viewHolder.username = user.getUserName();
         // 名字
         viewHolder.disPlayNameLabel.setText(user.getDisplayName());

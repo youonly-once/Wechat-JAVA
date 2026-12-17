@@ -10,7 +10,6 @@ import cn.shu.wechat.swing.frames.SystemConfigDialog;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.panels.ParentAvailablePanel;
-import cn.shu.wechat.utils.AvatarUtil;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
 import lombok.Getter;
@@ -109,7 +108,8 @@ public class MyInfoPanel extends ParentAvailablePanel {
         // currentUsername = currentUserService.findAll().get(0).getUsername();
         //Image image = AvatarUtil.createOrLoadAvatar(currentUsername);
         //avatar.setImage(image);
-        avatar.setIcon(AvatarUtil.createOrLoadUserAvatar(Core.getUserSelf().getUsername()));
+        // 头像可能触发网络下载，异步加载避免阻塞 EDT
+        new HeadLoadingSwingWorker(avatar, Core.getUserSelf().getUsername()).loadAvatar();
 
 
         avatar.revalidate();

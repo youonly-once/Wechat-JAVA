@@ -522,7 +522,7 @@ public class ContactsTools {
                 return;
             }
 
-            compareContacts(oldGroup, newGroup);
+           // compareContacts(oldGroup, newGroup);
             List<Contacts> oldMemberList = oldGroup.getMemberlist();
             List<Contacts> newMemberList = newGroup.getMemberlist();
             if (oldMemberList.isEmpty() || newMemberList.isEmpty()) {
@@ -891,9 +891,10 @@ public class ContactsTools {
         // 原子完成"取旧值 + 替换 + 提交比较"：保证比较任务的提交顺序与联系人替换顺序一致
         // compute 内只做非阻塞的入队，不执行比较本身，因此不会长时间持有桶锁
         Core.getMemberMap().compute(userName, (k, oldVal) -> {
-            // 仅普通联系人做属性比较；手动创建的占位联系人（信息不完整）不参与比较
+            // 普通联系人做属性比较；群聊走 compareGroup，额外对比成员列表以产生入群/退群通知；手动创建的占位联系人（信息不完整）不参与比较
             if (Core.isCompare()&& compare && oldVal != null && !contacts.isManualCreate() && !oldVal.isManualCreate()
-                    && Contacts.ContactsType.ORDINARY_USER == contacts.getType()) {
+                    && (Contacts.ContactsType.ORDINARY_USER == contacts.getType()
+                    || Contacts.ContactsType.GROUP_USER == contacts.getType())) {
                 submitContactCompare(oldVal, contacts);
             }
             return contacts;

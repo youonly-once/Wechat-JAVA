@@ -36,6 +36,7 @@ import java.util.*;
 import java.util.Map.Entry;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
@@ -608,15 +609,23 @@ public class LoginServiceImpl implements LoginService {
         }
 
         CountDownLatch latch = new CountDownLatch(contactList.size());
+        // 用独立的固定线程池：限制并发群数量，且绝不能复用被接收循环长期占用的接收线程池
         contactList.forEach(groupObject ->
-                ExecutorServiceUtil.getReceivingExecutorService().execute(() -> {
+                ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
                     try {
                         handleBatchGetContactGroup(groupObject);
                     } finally {
                         latch.countDown();   // 即使抛出 Error 也能保证计数递减
                     }
                 }));
-        latch.await();
+        try {
+            if (!latch.await(10, TimeUnit.MINUTES)) {
+                log.error("批量获取群成员等待超时，仍有{}个群未处理", latch.getCount());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("批量获取群成员等待被中断", e);
+        }
 
     }
     /**

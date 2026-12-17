@@ -636,77 +636,81 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
             }
         }
 
-        //新增消息项
-        Message message = null;
-        // 发送的是图片
-        Dimension imageSize;
         String fileName = uploadFilename.substring(uploadFilename.lastIndexOf(File.separator) + 1); // 文件名
+        final WxRespConstant.WXReceiveMsgCodeEnum finalMsgType = msgType;
 
         switch (msgType) {
-            case MSGTYPE_IMAGE:
-                imageSize = IconUtil.getImageSize(uploadFilename);
-                message = ImageMessage.builder()
+            case MSGTYPE_IMAGE: {
+                Dimension imageSize = IconUtil.getImageSize(uploadFilename);
+                Message imageMessage = ImageMessage.builder()
                         .desc(fileName)
                         .id(msgId)
                         .filePath(uploadFilename)
                         .slavePath(uploadFilename)
-                       // .title(fileName)
                         .imgWidth(imageSize.width)
-                        .msgType(msgType.getCode())
-                      //  .appMsgType(fileOfAppType.getType())
+                        .msgType(finalMsgType.getCode())
                         .imgHeight(imageSize.height).build();
+                sendFileMessage(imageMessage, msgId, uploadFilename, finalMsgType, file);
                 break;
-            case MSGTYPE_VIDEO:
-                MediaUtil.VideoInfo videoBaseInfo = MediaUtil.getVideoInfoSlow(file);
-                int maxHeight = MessageVideoViewHolder.maxHeight;
-                int maxWidth = MessageVideoViewHolder.maxWidth;
-                Dimension scaleDimen = IconUtil.getScaleDimension(videoBaseInfo.width(), videoBaseInfo.height(), maxWidth,maxHeight);
-                String picPath = WechatConfiguration.getInstance().getBasePath() + "/slave_path/" + msgId + ".pic.png";
-                message = VideoMessage.builder()
-                        .slavePath(uploadFilename)
+            }
+            case MSGTYPE_VIDEO: {
+                // 解析视频元数据会启动 FFmpeg 解码，文件越大耗时越久，放到后台线程，避免冻结界面
+                ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
+                    int maxHeight = MessageVideoViewHolder.maxHeight;
+                    int maxWidth = MessageVideoViewHolder.maxWidth;
+                    MediaUtil.VideoInfo videoBaseInfo = MediaUtil.getVideoInfoSlow(file);
+                    Dimension scaleDimen = IconUtil.getScaleDimension(videoBaseInfo.width(), videoBaseInfo.height(), maxWidth, maxHeight);
+                    String picPath = WechatConfiguration.getInstance().getBasePath() + "/slave_path/" + msgId + ".pic.png";
+                    Message videoMessage = VideoMessage.builder()
+                            .filePath(uploadFilename)
+                            .fileSize(file.length())
+                            .id(msgId)
+                            .imgWidth(scaleDimen.width)
+                            .imgHeight(scaleDimen.height)
+                            .playLength(videoBaseInfo.durationSeconds())
+                            .msgType(finalMsgType.getCode())
+                            .slavePath(picPath)
+                            .build();
+
+                    //异步下载
+                    DownloadTask<MediaUtil.VideoInfo> downloadTask = new DownloadTask<>();
+                    downloadTask.setTaskId(picPath);
+                    downloadTask.setType(DownloadType.GenerateVideoPic);
+                    downloadTask.setVideoPath(file.getAbsolutePath());
+                    downloadTask.setMaxHeight(maxHeight);
+                    downloadTask.setMaxWidth(maxWidth);
+                    downloadTask.setVideoPicPath(picPath);
+                    DownloadManager.submit(downloadTask);
+
+                    // 回到 EDT 插入消息并发起上传
+                    SwingUtilities.invokeLater(() -> sendFileMessage(videoMessage, msgId, uploadFilename, finalMsgType, file));
+                });
+                break;
+            }
+            case MSGTYPE_APP: {
+                Message appMessage = FileOfAppMessage.builder()
                         .filePath(uploadFilename)
                         .fileSize(file.length())
                         .id(msgId)
-                        .imgWidth( scaleDimen.width)
-                        .imgHeight(scaleDimen.height)
-                        .playLength(videoBaseInfo.durationSeconds())
-                        //.videoPic(videoPic)
-                        .msgType(msgType.getCode())
-                       // .appMsgType(fileOfAppType.getType())
-                       // .desc(fileName)
-                       // .fileName(fileName)
-                        .slavePath(picPath)
-                .build();
-
-                //异步下载
-                DownloadTask<MediaUtil.VideoInfo> downloadTask = new DownloadTask<>();
-                downloadTask.setTaskId(picPath);
-                downloadTask.setType(DownloadType.GenerateVideoPic);
-                downloadTask.setVideoPath(file.getAbsolutePath());
-                downloadTask.setMaxHeight(maxHeight);
-                downloadTask.setMaxWidth(maxWidth);
-                downloadTask.setVideoPicPath(picPath);
-                DownloadManager.submit(downloadTask);
-
-
-                break;
-            case MSGTYPE_APP:
-                message = FileOfAppMessage.builder()
-                        //.slavePath(uploadFilename)
-                        .filePath(uploadFilename)
-                        .fileSize(file.length())
-                        .id(msgId)
-                        .msgType(msgType.getCode())
+                        .msgType(finalMsgType.getCode())
                         .appMsgType(fileOfAppType.getType())
                         .desc(fileName)
                         .fileName(fileName).build();
+                sendFileMessage(appMessage, msgId, uploadFilename, finalMsgType, file);
                 break;
+            }
             default:
                 log.error("不支持的消息类型");
-                return;
         }
+    }
 
-
+    /**
+     * 消息对象构建完成后：填充公共字段、插入会话面板并异步上传
+     * 必须在 EDT 上调用（视频元数据解析已提前放到后台线程）
+     */
+    private void sendFileMessage(Message message, String msgId, String uploadFilename,
+                                 WxRespConstant.WXReceiveMsgCodeEnum msgType, File file) {
+        String fileName = uploadFilename.substring(uploadFilename.lastIndexOf(File.separator) + 1);
         message.setPlaintext("[文件]"+fileName);
         message.setPlainName(Core.getUserSelf().getNickname());
         message.setId(msgId);

@@ -6,6 +6,7 @@ import cn.shu.wechat.swing.components.RCButton;
 import cn.shu.wechat.swing.components.VerticalFlowLayout;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.AvatarUtil;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.IconUtil;
 import org.apache.commons.codec.binary.Base64;
 
@@ -68,10 +69,16 @@ public class ChangeAvatarPanel extends JPanel {
 
     private void initComponents() {
         // TODO 大头像
-        Image avatar = AvatarUtil.createOrLoadBigAvatar(Core.getUserSelf());
-        imageLabel = new ImageAdjustLabel(imageMaxWidth, imageMaxHeight, avatar);
+        // 大头像可能触发网络下载，先用占位方式创建，加载完成后再回填，避免阻塞 EDT
+        imageLabel = new ImageAdjustLabel(imageMaxWidth, imageMaxHeight, null);
         imageLabel.setHorizontalAlignment(SwingConstants.CENTER);
         imageLabel.setPreferredSize(new Dimension(360, 200));
+        ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
+            Image avatar = AvatarUtil.createOrLoadBigAvatar(Core.getUserSelf());
+            if (avatar != null) {
+                SwingUtilities.invokeLater(() -> imageLabel.setInitAvatar(avatar));
+            }
+        });
         //imageLabel.setBorder(new LineBorder(Colors.ITEM_SELECTED_LIGHT));
 
         //imageLabel.setIcon(new ImageIcon(AvatarUtil.createOrLoadAvatar(currentUser.getUsername()).getScaledInstance(200, 200, Image.SCALE_SMOOTH)));
@@ -268,6 +275,11 @@ class ImageAdjustLabel extends JLabel {
     @Override
     public void paint(Graphics g) {
         if (isOriginalAvatar) {
+            if (initAvatar == null) {
+                // 初始头像异步加载中，先留空
+                super.paint(g);
+                return;
+            }
             int x = (imageMaxWidth - 200) / 2;
             int y = (imageMaxHeight - 200) / 2;
             g.drawImage(initAvatar, x, y, 200, 200, ImageAdjustLabel.this);
@@ -595,8 +607,13 @@ class ImageAdjustLabel extends JLabel {
         }
     }
 
+    /**
+     * 回填初始头像（异步加载完成后调用）
+     */
     public void setInitAvatar(Image initAvatar) {
         this.initAvatar = initAvatar;
+        this.isOriginalAvatar = true;
+        repaint();
     }
 
     public BufferedImage getSelectedImage() {

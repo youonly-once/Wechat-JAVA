@@ -196,13 +196,17 @@ public class UserInfoPopup extends JPopupMenu {
             @Override
             public void mouseClicked(MouseEvent e) {
                 setVisible(false);
-                Image bufferedImage = AvatarUtil.createOrLoadBigAvatar(contacts);
-                if (bufferedImage == null) {
-                    JOptionPane.showMessageDialog(MainFrame.getContext(), "图片下载中...", "文件不存在", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-                ImageViewerFrame frame = ImageViewerFrame.getInstance();
-                frame.topShow(bufferedImage);
+                // 大头像可能触发网络下载，放到后台线程加载，避免阻塞 EDT
+                ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
+                    Image bufferedImage = AvatarUtil.createOrLoadBigAvatar(contacts);
+                    SwingUtilities.invokeLater(() -> {
+                        if (bufferedImage == null) {
+                            JOptionPane.showMessageDialog(MainFrame.getContext(), "图片下载中...", "文件不存在", JOptionPane.WARNING_MESSAGE);
+                            return;
+                        }
+                        ImageViewerFrame.getInstance().topShow(bufferedImage);
+                    });
+                });
                 super.mouseClicked(e);
             }
         });

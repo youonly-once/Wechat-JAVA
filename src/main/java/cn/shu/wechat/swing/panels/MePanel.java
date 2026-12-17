@@ -6,7 +6,7 @@ import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.RCButton;
 import cn.shu.wechat.swing.components.VerticalFlowLayout;
 import cn.shu.wechat.swing.frames.MainFrame;
-import cn.shu.wechat.utils.AvatarUtil;
+import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.utils.FontUtil;
 
 import javax.swing.*;
@@ -35,8 +35,8 @@ public class MePanel extends JPanel {
 
         imageLabel = new JLabel();
         //TODO 大头像
-        ImageIcon icon = AvatarUtil.createOrLoadUserAvatar(Core.getUserSelf().getUsername());
-        imageLabel.setIcon(icon);
+        // 头像可能触发网络下载，异步加载避免阻塞 EDT（loadAvatar 内部会先设置默认头像）
+        new HeadLoadingSwingWorker(imageLabel, Core.getUserSelf().getUsername()).loadAvatar();
 
         nameLabel = new JLabel();
         nameLabel.setText(Core.getUserSelf().getNickname());
