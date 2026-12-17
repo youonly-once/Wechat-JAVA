@@ -221,7 +221,7 @@
     id,
     msg_id,
     msg_type,
-    (CASE msg_type
+    (CASE app_msg_type
     WHEN 0 THEN 0
     WHEN 1 THEN 1
     WHEN 3 THEN 3
