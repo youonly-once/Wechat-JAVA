@@ -1263,7 +1263,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      */
     private void processLinkMessage(MessageLinkOfAppViewHolder linkViewHolder, LinkOfAppMessage item) {
         linkViewHolder.title.setText(item.getTitle());
-        if (!Objects.equals(item.getTitle(),item.getDesc())){
+        if (StringUtils.isNotEmpty(item.getDesc()) && !Objects.equals(item.getTitle(),item.getDesc())){
             linkViewHolder.desc.setText(StringEscapeUtils.unescapeHtml4(item.getDesc()));
         }
 

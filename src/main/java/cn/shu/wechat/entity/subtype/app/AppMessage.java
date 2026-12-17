@@ -79,6 +79,13 @@ public class AppMessage extends cn.shu.wechat.entity.Message implements Resource
         Object desc = map.get("msg.appmsg.des");
         Object url = map.get("msg.appmsg.url");
         Object title = map.get("msg.appmsg.title");
+        if (title==null || StringUtils.isEmpty(title.toString())){
+            if (StringUtils.isNotEmpty(msg.getContent())){
+                title = msg.getContent();
+            }else{
+                title = map.get("msg.appmsg.des");
+            }
+        }
         Object thumbUrl = map.get("msg.appmsg.thumburl");
         Object sourceIconUrl = map.get("msg.appmsg.weappinfo.weappiconurl");
         Object sourceName = map.get("msg.appmsg.sourcedisplayname");

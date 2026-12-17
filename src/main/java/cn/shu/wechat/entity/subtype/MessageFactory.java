@@ -200,7 +200,7 @@ public class MessageFactory {
             case MSGTYPE_LOCATION -> new LocationMessage();
 
 
-            default    -> null;
+            default    -> new LinkOfAppMessage();
         };
     }
 

@@ -100,7 +100,7 @@
     <result column="file_path" jdbcType="VARCHAR" property="filePath" />
     <result column="file_name" jdbcType="VARCHAR" property="fileName" />
     <result column="file_size" jdbcType="BIGINT" property="fileSize" />
-    <discriminator column="app_msg_type" javaType="int">
+    <discriminator column="effective_app_msg_type" javaType="int">
       <case value="1"    resultMap="LinkResultMap"/>
       <case value="0"    resultMap="TextResultMap"/>    <!-- OTHER    → TextMessage -->
       <case value="3"    resultMap="ImageResultMap"/>   <!-- MUSIC    → ImageMessage -->
@@ -221,7 +221,19 @@
     id,
     msg_id,
     msg_type,
-    app_msg_type,
+    (CASE msg_type
+    WHEN 0 THEN 0
+    WHEN 1 THEN 1
+    WHEN 3 THEN 3
+    WHEN 5 THEN 5
+    WHEN 6 THEN 6
+    WHEN 8 THEN 8
+    WHEN 33 THEN 33
+    WHEN 2000 THEN 2000
+    ELSE 5   -- 所有未知类型 → 默认 LinkResultMap
+    END) AS effective_app_msg_type,
+    app_msg_type
+    ,
     msg_desc,
     create_time,
     plaintext,
