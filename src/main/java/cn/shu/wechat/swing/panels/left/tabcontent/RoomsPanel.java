@@ -163,17 +163,23 @@ public class RoomsPanel extends ParentAvailablePanel {
         roomItemsListView.scrollToPosition(0);
     }
 
-    public void updateAll() {
-        roomItemsListView.notifyDataSetChanged(false);
-        roomItemsListView.scrollToPosition(0);
+    public boolean addVisibleType(Contacts.ContactsType type) {
+        return roomItemsListView.getAdapter().getVisibleTypes().add(type);
     }
-    public void setVisibleByType(Set<Contacts.ContactsType> visibleTypes) {
+    public void clearVisibleType() {
+        roomItemsListView.getAdapter().getVisibleTypes().clear();
+    }
+    public boolean removeVisibleType(Contacts.ContactsType type) {
+        return roomItemsListView.getAdapter().getVisibleTypes().remove(type);
+    }
+
+    public void setVisibleByType() {
         for (int i = 0; i < roomItemsListView.getContentPanel().getComponents().length; i++) {
             Component component = roomItemsListView.getContentPanel().getComponent(i);
             if (component instanceof RoomItemViewHolder holder) {
                 RoomItem roomItem = roomItemList.get(i);
                 Contacts contacts = Core.getMemberMap().get(roomItem.getRoomId());
-                if (contacts != null && visibleTypes.contains(contacts.getType())) {
+                if (contacts != null && roomItemsListView.getAdapter().getVisibleTypes().contains(contacts.getType())) {
                     holder.setVisible(true);
                 }else{
                     holder.setVisible(false);

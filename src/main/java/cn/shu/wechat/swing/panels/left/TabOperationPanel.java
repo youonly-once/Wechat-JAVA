@@ -61,9 +61,6 @@ public class TabOperationPanel extends ParentAvailablePanel {
     }
 
     @Getter
-    private final static Set<Contacts.ContactsType> visibleTypes = new HashSet<>();
-
-    @Getter
     private CornerMarkJLabel chatLabel;
     private JLabel contactsLabel;
     private JLabel publicLabel;
@@ -225,15 +222,15 @@ public class TabOperationPanel extends ParentAvailablePanel {
      */
     private void applyView(RoomView view) {
         currentView = view;
-        visibleTypes.clear();
+        RoomsPanel.getContext().clearVisibleType();
         switch (view) {
             case PUBLIC -> {
-                visibleTypes.add(Contacts.ContactsType.PUBLIC_USER);
+                RoomsPanel.getContext().addVisibleType(Contacts.ContactsType.PUBLIC_USER);
             }
             case CHAT -> {
-                visibleTypes.add(Contacts.ContactsType.GROUP_USER);
-                visibleTypes.add(Contacts.ContactsType.SPECIAL_USER);
-                visibleTypes.add(Contacts.ContactsType.ORDINARY_USER);
+                RoomsPanel.getContext().addVisibleType(Contacts.ContactsType.GROUP_USER);
+                RoomsPanel.getContext().addVisibleType(Contacts.ContactsType.SPECIAL_USER);
+                RoomsPanel.getContext().addVisibleType(Contacts.ContactsType.ORDINARY_USER);
             }
             default -> {
             }
@@ -248,7 +245,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
         contactsActive = false;
         refreshNavIcons();
         showChatPanel();
-        RoomsPanel.getContext().setVisibleByType(visibleTypes);
+        RoomsPanel.getContext().setVisibleByType();
     }
 
     /**

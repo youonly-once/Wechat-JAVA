@@ -34,7 +34,8 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
      */
     private final List<RoomItem> roomItems;
 
-
+    @Getter
+    private final List<Contacts.ContactsType> visibleTypes = new ArrayList<>();
     /**
      * 当前选中的viewHolder
      */
@@ -45,6 +46,7 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
 
     public RoomItemsAdapter(List<RoomItem> roomItems) {
         this.roomItems = roomItems;
+        visibleTypes.add(Contacts.ContactsType.ORDINARY_USER);
     }
 
     @Override
@@ -157,6 +159,11 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
         }else{
             viewHolder.mouseListener = new RoomItemAbstractMouseListener(viewHolder,roomItem.getRoomId(),position);;
             viewHolder.addMouseListener(viewHolder.mouseListener);
+        }
+        if (contacts != null && visibleTypes.contains(contacts.getType())) {
+            viewHolder.setVisible(true);
+        }else{
+            viewHolder.setVisible(false);
         }
     }
 
