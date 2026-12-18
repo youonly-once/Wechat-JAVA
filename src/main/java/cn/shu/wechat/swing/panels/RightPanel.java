@@ -2,6 +2,7 @@ package cn.shu.wechat.swing.panels;
 
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
+import cn.shu.wechat.swing.panels.task.ScheduledTaskPanel;
 import lombok.Getter;
 
 import javax.swing.*;
@@ -25,9 +26,14 @@ public class RightPanel extends JPanel {
      * 显示用户信息的panel
      */
     private final UserInfoPanel userInfoPanel;
+    /**
+     * 定时任务管理页面
+     */
+    private final ScheduledTaskPanel scheduledTaskPanel;
 
     public static final String CHAT_ROOM = "CHAT_ROOM";
     public static final String USER_INFO = "USER_INFO";
+    public static final String SCHEDULED_TASK = "SCHEDULED_TASK";
 
     @Getter
     private static RightPanel context;
@@ -39,6 +45,7 @@ public class RightPanel extends JPanel {
         context =this;
         userInfoPanel = new UserInfoPanel(this);
         chatPanelContainer = new ChatPanelContainer(this);
+        scheduledTaskPanel = new ScheduledTaskPanel(this);
         cardLayout = new CardLayout();
         setBorder(new MatteBorder(
                 0,  // 上边框宽度
@@ -50,6 +57,7 @@ public class RightPanel extends JPanel {
         setLayout(cardLayout);
         add(userInfoPanel, USER_INFO);
         add(chatPanelContainer, CHAT_ROOM);
+        add(scheduledTaskPanel, SCHEDULED_TASK);
         show(CHAT_ROOM);
     }
 

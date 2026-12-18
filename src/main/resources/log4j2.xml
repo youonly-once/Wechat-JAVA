@@ -57,7 +57,7 @@
             <appender-ref ref="RollingFileWarn"/>
             <appender-ref ref="RollingFileError"/>
         </root>
-        <logger name="log4jdbc.log4j2" level="INFO" additivity="false">
+        <logger name="log4jdbc.log4j2" level="WARN" additivity="false">
             <Filters>
                 <MarkerFilter marker="LOG4JDBC_SQL" onMatch="ACCEPT" onMismatch="DENY"/>
                 <MarkerFilter marker="LOG4JDBC_SELECT" onMatch="ACCEPT" onMismatch="DENY"/>

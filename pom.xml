@@ -23,6 +23,7 @@
         <java.version>21</java.version>
         <spring-cloud.version>Hoxton.SR10</spring-cloud.version>
         <easypoi.version>4.2.0</easypoi.version>
+        <quartz.version>2.5.2</quartz.version>
         <spring-cloud-alibaba.version>2.2.1.RELEASE</spring-cloud-alibaba.version>
         <output-directory>${output-basedir}/${project.artifactId}</output-directory>
         <native.maven.plugin.version>1.1.2</native.maven.plugin.version>
@@ -250,6 +251,12 @@
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-boot-starter</artifactId>
             <version>3.5.5</version>
+        </dependency>
+        <!--定时任务调度-->
+        <dependency>
+            <groupId>org.quartz-scheduler</groupId>
+            <artifactId>quartz</artifactId>
+            <version>${quartz.version}</version>
         </dependency>
         <!--String 工具-->
         <!-- https://mvnrepository.com/artifact/org.apache.commons/commons-text -->

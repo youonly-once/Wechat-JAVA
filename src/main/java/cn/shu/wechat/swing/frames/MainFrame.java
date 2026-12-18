@@ -51,6 +51,11 @@ public class MainFrame extends JFrame {
      */
     private RightPanel rightPanel;
 
+    /**
+     * 左侧会话列表与右侧内容区的容器
+     */
+    private JPanel contentPanel;
+
     private LockFrame lockFrame;
 
 
@@ -311,13 +316,26 @@ public class MainFrame extends JFrame {
         setListeners();
 
         // 侧边导航栏固定在最左侧，左侧面板与右侧内容区共同填充剩余空间
-        JPanel contentPanel = new JPanel(new BorderLayout());
+        contentPanel = new JPanel(new BorderLayout());
         contentPanel.add(leftPanel, BorderLayout.WEST);
         contentPanel.add(rightPanel, BorderLayout.CENTER);
 
         add(sideBarPanel, BorderLayout.WEST);
         add(contentPanel, BorderLayout.CENTER);
         setLocationRelativeTo(null);
+    }
+
+    /**
+     * 显示或隐藏左侧会话列表。
+     * 定时任务等全宽页面隐藏列表后，右侧内容区会占满剩余空间。
+     */
+    public void setLeftPanelVisible(boolean visible) {
+        if (leftPanel.isVisible() == visible) {
+            return;
+        }
+        leftPanel.setVisible(visible);
+        contentPanel.revalidate();
+        contentPanel.repaint();
     }
 
 
