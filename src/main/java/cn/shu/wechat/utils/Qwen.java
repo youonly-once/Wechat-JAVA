@@ -1,5 +1,6 @@
 package cn.shu.wechat.utils;
 
+import cn.shu.wechat.mcp.WechatMessageTools;
 import cn.shu.wechat.service.Assisant;
 import cn.shu.wechat.service.FunctionCallingService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -60,6 +61,9 @@ public class Qwen {
     private FunctionCallingService functionCallingService;
 
     @Resource
+    private WechatMessageTools wechatMessageTools;
+
+    @Resource
     private ChatMemoryProvider chatMemoryProvider;
 
    @Bean
@@ -69,7 +73,7 @@ public class Qwen {
 
     @Bean
     public ChatMemoryProvider chatMemoryProvider(ChatMemoryStore store) {
-        return (sessionId) -> MessageWindowChatMemory.builder().chatMemoryStore(store).maxMessages(5).id(sessionId).build();
+        return (sessionId) -> MessageWindowChatMemory.builder().chatMemoryStore(store).maxMessages(10).id(sessionId).build();
     }
     @Value("${aliyun.bailian.workspace-id}")
     private String workspaceId;
@@ -105,7 +109,8 @@ public class Qwen {
     public Assisant assistant(String modelName) {
         return assistantCache.computeIfAbsent(modelName, name -> AiServices.builder(Assisant.class)
                 .chatModel(createQwenModel(name))
-                .tools(functionCallingService)
+                // 第二个工具对象与 MCP 共用同一套微信消息发送工具
+                .tools(functionCallingService, wechatMessageTools)
                 .chatMemoryProvider(chatMemoryProvider)
                 .build());
     }

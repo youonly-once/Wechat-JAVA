@@ -12,7 +12,22 @@ wechat:
 
 mybatis:
   mapper-locations: classpath*:mapper/**/**Mapper.xml
+
+# MCP 服务端（HTTP/SSE）：把微信消息发送能力暴露给外部 MCP 客户端
+server:
+  port: 18080
+  # 只监听本机，避免局域网内其它机器调用微信发送能力
+  address: 127.0.0.1
 spring:
+  ai:
+    mcp:
+      server:
+        name: wechat-mcp-server
+        version: 1.0.0
+        type: SYNC
+        instructions: 提供微信消息发送能力：sendTextMessage / sendImageMessage / sendFileMessage
+        sse-endpoint: /sse
+        sse-message-endpoint: /mcp/message
   application:
     name: autowechat
   profiles:
