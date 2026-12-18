@@ -29,8 +29,12 @@ public class CornerMarkJLabel extends JLabel {
             return;
         }
         ImageIcon chatIcon = IconUtil.getIcon(this, "/image/chat_active.png");
-        int x = (this.getWidth() - chatIcon.getIconWidth()) / 2;
-        int y = (this.getHeight() - chatIcon.getIconHeight()) / 2;
+        // 以当前实际显示的图标尺寸定位，图标被缩放后角标仍落在右上角
+        Icon icon0 = getIcon();
+        int iconWidth = icon0 == null ? chatIcon.getIconWidth() : icon0.getIconWidth();
+        int iconHeight = icon0 == null ? chatIcon.getIconHeight() : icon0.getIconHeight();
+        int x = (this.getWidth() - iconWidth) / 2;
+        int y = (this.getHeight() - iconHeight) / 2;
         ImageIcon icon = null;
         g.setColor(Color.WHITE);
         g.setFont(FontUtil.getDefaultFont(12));

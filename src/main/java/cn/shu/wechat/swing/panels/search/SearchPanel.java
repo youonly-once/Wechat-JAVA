@@ -86,7 +86,7 @@ public class SearchPanel extends ParentAvailablePanel {
         this.add(searchTextField, new GBC(0, 0)
                 .setFill(GBC.HORIZONTAL)
                 .setWeight(1, 1)
-                .setInsets(0, 15, 0, 15)
+                .setInsets(10, 15, 10, 15)
         );
     }
 

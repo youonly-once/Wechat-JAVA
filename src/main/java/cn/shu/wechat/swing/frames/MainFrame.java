@@ -7,6 +7,7 @@ import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.media.SoundPlayer;
 import cn.shu.wechat.swing.panels.RightPanel;
 import cn.shu.wechat.swing.panels.left.LeftPanel;
+import cn.shu.wechat.swing.panels.left.TabOperationPanel;
 import cn.shu.wechat.utils.*;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -35,6 +36,11 @@ public class MainFrame extends JFrame {
      * 主窗口左面板
      */
     private LeftPanel leftPanel;
+
+    /**
+     * 窗口最左侧导航栏（头像、聊天、联系人及菜单）
+     */
+    private TabOperationPanel sideBarPanel;
 
     /**
      * 是否锁屏
@@ -268,6 +274,8 @@ public class MainFrame extends JFrame {
 
         leftPanel = new LeftPanel();
         leftPanel.setPreferredSize(new Dimension(LEFT_PANEL_WIDTH, currentWindowHeight));
+        sideBarPanel = new TabOperationPanel(leftPanel);
+        sideBarPanel.setPreferredSize(new Dimension(TabOperationPanel.WIDTH, currentWindowHeight));
         rightPanel = new RightPanel();
     }
 
@@ -302,9 +310,13 @@ public class MainFrame extends JFrame {
 
         setListeners();
 
+        // 侧边导航栏固定在最左侧，左侧面板与右侧内容区共同填充剩余空间
+        JPanel contentPanel = new JPanel(new BorderLayout());
+        contentPanel.add(leftPanel, BorderLayout.WEST);
+        contentPanel.add(rightPanel, BorderLayout.CENTER);
 
-        add(leftPanel, BorderLayout.WEST);
-        add(rightPanel, BorderLayout.CENTER);
+        add(sideBarPanel, BorderLayout.WEST);
+        add(contentPanel, BorderLayout.CENTER);
         setLocationRelativeTo(null);
     }
 

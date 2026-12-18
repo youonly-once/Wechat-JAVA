@@ -29,13 +29,11 @@ import java.util.stream.Collectors;
  * @date 17-5-30
  */
 public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
-    /**
+  /**
      * 房间条目
      */
     private final List<RoomItem> roomItems;
 
-    @Getter
-    private final static Set<Contacts.ContactsType> visibleType = Arrays.stream(Contacts.ContactsType.values()).collect(Collectors.toSet());
 
     /**
      * 当前选中的viewHolder
@@ -159,12 +157,6 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
         }else{
             viewHolder.mouseListener = new RoomItemAbstractMouseListener(viewHolder,roomItem.getRoomId(),position);;
             viewHolder.addMouseListener(viewHolder.mouseListener);
-        }
-        if (contacts!= null && !visibleType.contains(contacts.getType())) {
-            // 公众号/服务号
-            viewHolder.setVisible(false);
-        }else {
-            viewHolder.setVisible(true);
         }
     }
 

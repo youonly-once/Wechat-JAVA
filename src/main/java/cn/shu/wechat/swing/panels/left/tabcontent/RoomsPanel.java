@@ -167,6 +167,23 @@ public class RoomsPanel extends ParentAvailablePanel {
         roomItemsListView.notifyDataSetChanged(false);
         roomItemsListView.scrollToPosition(0);
     }
+    public void setVisibleByType(Set<Contacts.ContactsType> visibleTypes) {
+        for (int i = 0; i < roomItemsListView.getContentPanel().getComponents().length; i++) {
+            Component component = roomItemsListView.getContentPanel().getComponent(i);
+            if (component instanceof RoomItemViewHolder holder) {
+                RoomItem roomItem = roomItemList.get(i);
+                Contacts contacts = Core.getMemberMap().get(roomItem.getRoomId());
+                if (contacts != null && visibleTypes.contains(contacts.getType())) {
+                    holder.setVisible(true);
+                }else{
+                    holder.setVisible(false);
+                }
+            }
+        }
+        roomItemsListView.getContentPanel().revalidate();
+        roomItemsListView.getContentPanel().repaint();
+        roomItemsListView.scrollToPosition(0);
+    }
 
     /**
      * 添加房间

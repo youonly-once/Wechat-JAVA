@@ -31,7 +31,7 @@ public class ContactsPanel extends ParentAvailablePanel {
     /**
      * 每次加载的联系人数量
      */
-    public static final int initialCount = 10;
+    public static final int initialCount = 40;
     /**
      * 已更新头像的联系人数量 从上往下
      */

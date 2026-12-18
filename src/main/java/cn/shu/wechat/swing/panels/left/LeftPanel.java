@@ -19,17 +19,10 @@ import java.awt.*;
  */
 public class LeftPanel extends JPanel {
     /**
-     * 个人信息面板
-     */
-    private MyInfoPanel myInfoPanel;
-
-    /**
      * 搜索面板
      */
     @Getter
     private SearchPanel searchPanel;
-
-    private TabOperationPanel mainOperationPanel;
 
     /**
      * list panel
@@ -61,10 +54,6 @@ public class LeftPanel extends JPanel {
         //收藏panel
         // collectionPanel = new CollectionsPanel(this);
 
-        myInfoPanel = new MyInfoPanel(this);
-
-        mainOperationPanel = new TabOperationPanel(this);
-
         leftTabContentPanel = new LeftTabContentPanel(this, CHAT, CHAT);
 
         //搜索结果panel
@@ -82,10 +71,8 @@ public class LeftPanel extends JPanel {
         // leftTabContentPanel.add(collectionPanel, COLLECTIONS);
         leftTabContentPanel.add(searchResultPanel, SEARCH);
         leftTabContentPanel.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
-        add(myInfoPanel, new GBC(0, 0).setAnchor(GBC.CENTER).setFill(GBC.BOTH).setWeight(1, 1).setInsets(0,0,0,0));
-        add(searchPanel, new GBC(0, 1).setAnchor(GBC.CENTER).setFill(GBC.BOTH).setWeight(1, 1).setInsets(0,0,0,0));
-        add(mainOperationPanel, new GBC(0, 2).setAnchor(GBC.CENTER).setFill(GBC.BOTH).setWeight(1, 1).setInsets(0,0,0,0));
-        add(leftTabContentPanel, new GBC(0, 3).setAnchor(GBC.CENTER).setFill(GBC.BOTH).setWeight(1, 100).setInsets(0,0,0,0));
+        add(searchPanel, new GBC(0, 0).setAnchor(GBC.CENTER).setFill(GBC.BOTH).setWeight(1, 1).setInsets(0,0,0,0));
+        add(leftTabContentPanel, new GBC(0, 1).setAnchor(GBC.CENTER).setFill(GBC.BOTH).setWeight(1, 100).setInsets(0,0,0,0));
     }
 
     public LeftTabContentPanel getListPanel() {

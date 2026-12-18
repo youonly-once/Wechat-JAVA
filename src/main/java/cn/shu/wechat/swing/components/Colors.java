@@ -34,4 +34,8 @@ public class Colors {
     public static Color MAIN_COLOR = new Color(54, 172, 72);
     public static Color MAIN_COLOR_DARKER = new Color(51, 154, 69);
     public static final Color SCROLL_BAR_THUMB = new Color(122, 122, 122);
+    /**
+     * 最左侧导航栏背景色
+     */
+    public static final Color SIDE_BAR_BACKGROUND = new Color(226, 226, 226);
 }
