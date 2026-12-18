@@ -2,6 +2,7 @@ package cn.shu.wechat.swing.panels;
 
 
 import cn.shu.wechat.api.ContactsTools;
+import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.components.*;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
@@ -48,6 +49,7 @@ public class UserInfoPanel extends ParentAvailablePanel {
         UserInfoPanel.context = this;
         initComponents();
         initView();
+        setContacts(Core.getUserSelf());
         setListeners();
     }
 

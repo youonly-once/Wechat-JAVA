@@ -7,6 +7,7 @@ import cn.shu.wechat.swing.frames.CreateGroupDialog;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.frames.SystemConfigDialog;
 import cn.shu.wechat.swing.panels.ChartPopupMenu;
+import cn.shu.wechat.utils.AvatarUtil;
 import cn.shu.wechat.utils.IconUtil;
 
 import javax.swing.*;
@@ -29,6 +30,9 @@ public class MainOperationPopupMenu extends JPopupMenu {
         JMenuItem statistics = new JMenuItem("好友统计");
         JMenuItem setting = new JMenuItem("设置");
         JMenuItem lock = new JMenuItem("锁屏");
+        JMenuItem refreshIcon = new JMenuItem("刷新图标");
+        JMenuItem refreshAvatar = new JMenuItem("刷新头像");
+        Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
 
         createRoomMenuItem.setUI(new RCMainOperationMenuItemUI());
         createRoomMenuItem.addActionListener(new AbstractAction() {
@@ -37,14 +41,13 @@ public class MainOperationPopupMenu extends JPopupMenu {
                 showCreateGroupDialog();
             }
         });
-        ImageIcon icon1 = IconUtil.getIcon(this, "/image/chat.png", 20, 20);
-        createRoomMenuItem.setIcon(icon1);
+        createRoomMenuItem.setIcon(IconUtil.getIcon(this, "/image/chat.png", 20, 20));
         createRoomMenuItem.setIconTextGap(5);
-        ImageIcon icon = IconUtil.getIcon(this, "/image/chart.png", 20, 20);
-        createRoomMenuItem.setIcon(icon1);
-        statistics.setIcon(icon);
-        statistics.addActionListener(e -> {
+        createRoomMenuItem.setCursor(handCursor);
 
+        statistics.setUI(new RCMainOperationMenuItemUI());
+        statistics.setIcon(IconUtil.getIcon(this, "/image/chart.png", 20, 20));
+        statistics.addActionListener(e -> {
             ChartPopupMenu instance = ChartPopupMenu.getInstance(Core.getUserName());
             int posX =  (MainFrame.getContext().currentWindowWidth - instance.getWidth()) / 2;
             int  posY =  (MainFrame.getContext().currentWindowHeight - instance.getHeight()) / 2;
@@ -52,7 +55,8 @@ public class MainOperationPopupMenu extends JPopupMenu {
             instance.show(MainFrame.getContext(), posX, posY);
         });
         statistics.setIconTextGap(5);
-        statistics.setUI(new RCMainOperationMenuItemUI());
+        statistics.setCursor(handCursor);
+
         setting.setUI(new RCMainOperationMenuItemUI());
         setting.addActionListener(new AbstractAction() {
             @Override
@@ -62,10 +66,28 @@ public class MainOperationPopupMenu extends JPopupMenu {
                 dialog.setVisible(true);
             }
         });
-        ImageIcon icon2 = IconUtil.getIcon(this,"/image/setting.png");
-        icon2.setImage(icon2.getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH));
-        setting.setIcon(icon2);
+        setting.setIcon(IconUtil.getIcon(this,"/image/setting.png",20,20));
         setting.setIconTextGap(5);
+        setting.setCursor(handCursor);
+
+        refreshAvatar.setUI(new RCMainOperationMenuItemUI());
+        refreshAvatar.addActionListener(new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                AvatarUtil.invalidateAvatarCache();
+            }
+        });
+        refreshAvatar.setCursor(handCursor);
+
+        refreshIcon.setUI(new RCMainOperationMenuItemUI());
+        refreshIcon.addActionListener(new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                IconUtil.destroyMapCache();
+            }
+        });
+        refreshIcon.setCursor(handCursor);
+
 
         lock.setUI(new RCMainOperationMenuItemUI());
         lock.addActionListener(new AbstractAction() {
@@ -74,15 +96,16 @@ public class MainOperationPopupMenu extends JPopupMenu {
                 MainFrame.getContext().lock();
             }
         });
-        ImageIcon lockIcon = IconUtil.getIcon(this, "/image/lock.png");
-        lockIcon.setImage(lockIcon.getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH));
-        lock.setIcon(lockIcon);
+        lock.setIcon(IconUtil.getIcon(this, "/image/lock.png",20,20));
         lock.setIconTextGap(5);
+        lock.setCursor(handCursor);
 
         this.add(createRoomMenuItem);
         this.add(statistics);
         this.add(setting);
         this.add(lock);
+        this.add(refreshIcon    );
+        this.add(refreshAvatar);
 
         setBorder(new LineBorder(Colors.SCROLL_BAR_TRACK_LIGHT));
         setBackground(Colors.FONT_WHITE);

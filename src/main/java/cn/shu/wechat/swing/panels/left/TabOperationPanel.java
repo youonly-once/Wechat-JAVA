@@ -2,7 +2,6 @@ package cn.shu.wechat.swing.panels.left;
 
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
-import cn.shu.wechat.swing.adapter.room.RoomItemsAdapter;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.message.MainOperationPopupMenu;
@@ -12,8 +11,10 @@ import cn.shu.wechat.swing.label.CornerMarkJLabel;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.swing.panels.RightPanel;
+import cn.shu.wechat.swing.panels.UserInfoPanel;
 import cn.shu.wechat.swing.panels.left.tabcontent.ContactsPanel;
 import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
+import cn.shu.wechat.utils.AvatarUtil;
 import cn.shu.wechat.utils.IconUtil;
 import lombok.Getter;
 
@@ -22,8 +23,6 @@ import javax.swing.border.MatteBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.Path2D;
-import java.awt.image.BufferedImage;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -40,7 +39,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
     /**
      * 导航栏宽度
      */
-    public static final int WIDTH = 60;
+    public static final int WIDTH = 50;
 
     /**
      * 导航按钮图标尺寸
@@ -77,8 +76,6 @@ public class TabOperationPanel extends ParentAvailablePanel {
     private ImageIcon contactIconActive;
     private ImageIcon publicIcon;
     private ImageIcon publicIconActive;
-    private ImageIcon foldedIcon;
-    private ImageIcon foldedIconActive;
 
     private MainOperationPopupMenu mainOperationPopupMenu;
 
@@ -113,12 +110,15 @@ public class TabOperationPanel extends ParentAvailablePanel {
         // 头像，点击打开设置
         avatar = new JLabel();
         new HeadLoadingSwingWorker(avatar, Core.getUserSelf().getUsername()).loadAvatar();
-        avatar.setPreferredSize(new Dimension(50, 50));
+        avatar.setPreferredSize(new Dimension(AvatarUtil.NORMAL_AVATAR_SIZE, AvatarUtil.NORMAL_AVATAR_SIZE));
+        // 头像实际尺寸小于占位尺寸时居中绘制，否则 JLabel 默认靠左会让左右留白不均
+        avatar.setHorizontalAlignment(JLabel.CENTER);
+        avatar.setVerticalAlignment(JLabel.CENTER);
         avatar.setCursor(handCursor);
 
         // 头像菜单按钮
         avatarMenuButton = new JLabel();
-        avatarMenuButton.setIcon(IconUtil.getIcon(this, "/image/options.png", 20, 12));
+        avatarMenuButton.setIcon(IconUtil.getIcon(this, "/image/menu.png", NAV_ICON_SIZE, NAV_ICON_SIZE));
         avatarMenuButton.setCursor(handCursor);
 
         // 聊天
@@ -259,6 +259,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
         refreshNavIcons();
         parent.getListPanel().showPanel(LeftPanel.CONTACTS);
         RightPanel.getContext().show(RightPanel.USER_INFO);
+        UserInfoPanel.getContext().setContacts(Core.getUserSelf());
         // 数据刷新放到切换完成之后，避免异步重建列表干扰本次卡片切换
         SwingUtilities.invokeLater(() -> ContactsPanel.getContext().notifyDataSetChangedEdt());
     }
