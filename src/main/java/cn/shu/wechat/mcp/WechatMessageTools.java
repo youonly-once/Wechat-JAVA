@@ -57,8 +57,8 @@ public class WechatMessageTools {
      * @param imagePath 本地图片绝对路径
      * @return 执行结果说明
      */
-    @Tool(name = "sendImageMessage", description = "向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或微信UserName")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或微信UserName")
+    @Tool(name = "sendImageMessage", description = "向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
+    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
     public String sendImageMessage(
             @ToolParam(description = "接收对象：联系人备注名、群名称或微信UserName") String to,
             @ToolParam(description = "本地图片文件的绝对路径") String imagePath) {
@@ -73,7 +73,7 @@ public class WechatMessageTools {
         if (message == null) {
             return "发送失败：无法解析图片 " + imagePath;
         }
-        return send(message, "图片已发送给「" + to + "」");
+        return sendWithAiReplyMark(message, "图片已发送给「" + to + "」", userName);
     }
 
     /**
@@ -83,8 +83,8 @@ public class WechatMessageTools {
      * @param filePath 本地文件绝对路径
      * @return 执行结果说明
      */
-    @Tool(name = "sendFileMessage", description = "向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或微信UserName")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或微信UserName")
+    @Tool(name = "sendFileMessage", description = "向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
+    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
     public String sendFileMessage(
             @ToolParam(description = "接收对象：联系人备注名、群名称或微信UserName") String to,
             @ToolParam(description = "本地文件的绝对路径") String filePath) {
@@ -101,7 +101,7 @@ public class WechatMessageTools {
             Message imageMessage = MessageTools.toPicMessage(file.getAbsolutePath(), userName);
             return imageMessage == null
                     ? "发送失败：无法解析图片 " + filePath
-                    : send(imageMessage, "图片已发送给「" + to + "」");
+                    : sendWithAiReplyMark(imageMessage, "图片已发送给「" + to + "」", userName);
         }
         Message fileMessage = FileOfAppMessage.builder()
                 .id(MessageTools.randomMessageId())
@@ -113,7 +113,7 @@ public class WechatMessageTools {
                 .desc(fileName)
                 .toUsername(userName)
                 .build();
-        return send(fileMessage, "文件「" + fileName + "」已发送给「" + to + "」");
+        return sendWithAiReplyMark(fileMessage, "文件「" + fileName + "」已发送给「" + to + "」", userName);
     }
 
     private String sendText(String to, String content) {
@@ -141,6 +141,26 @@ public class WechatMessageTools {
             return text;
         }
         return text + AI_REPLY_SUFFIX;
+    }
+
+    /**
+     * 图片、文件等非文本消息没有正文，发送成功后补发一条 【AI自动回复】 文本消息，便于接收方识别
+     */
+    private String sendWithAiReplyMark(Message message, String successMessage, String userName) {
+        String result = send(message, successMessage);
+        if (!successMessage.equals(result)) {
+            return result;
+        }
+        Message markMessage = TextMessage.builder()
+                .content(AI_REPLY_SUFFIX)
+                .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
+                .toUsername(userName)
+                .build();
+        String markSuccess = "【AI自动回复】标记已补发";
+        String markResult = send(markMessage, markSuccess);
+        return markSuccess.equals(markResult)
+                ? successMessage
+                : successMessage + "，但【AI自动回复】标记补发失败：" + markResult;
     }
 
     /**

@@ -6,8 +6,12 @@
 [![Java](https://img.shields.io/badge/Java-21-blue)](https://www.oracle.com/java/technologies/downloads/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)](https://spring.io/projects/spring-boot)
 [![LangChain4j](https://img.shields.io/badge/LangChain4j-1.4.0-orange)](https://docs.langchain4j.dev/)
+[![Spring AI](https://img.shields.io/badge/Spring%20AI-1.0.1-6DB33F)](https://docs.spring.io/spring-ai/reference/)
+[![MCP](https://img.shields.io/badge/MCP-Server-1f6feb)](https://modelcontextprotocol.io/)
 
-**基于微信 Web API + Java Swing 构建的桌面客户端**。保留微信核心收发消息能力的同时，提供 AI 自动回复、防撤回、好友属性监测、群成员分析、定时消息轰炸、群欢迎等多项增强功能。
+**基于微信 Web API + Java Swing 构建的桌面客户端**。保留微信核心收发消息能力的同时，提供 AI 自动回复、**大模型工具调用**、**MCP 服务端**、防撤回、好友属性监测、群成员分析、**定时任务中心**、群欢迎等多项增强功能。
+
+> 🧠 **AI 是这一版的重点**：微信发送能力已同时注册为大模型 Tool 与 MCP 工具，@机器人 时模型可以自己决定发文本、图片还是文件，外部 MCP 客户端也能直接调用。
 
 > 💬 QQ 群讨论：**682739021** · 🌐 [English Version](README-en.md)
 
@@ -17,8 +21,13 @@
 
 | # | 功能 | 说明 |
 |---|------|------|
-| 🛡️ | **防撤回** | 拦截文字/图片/语音/视频/文件等消息撤回，支持延迟撤回 |
 | 🤖 | **AI 自动回复** | 接入 Ollama / OpenAI / 阿里 DashScope / 通义 等大模型，支持个人 + 群聊 @触发 |
+| 🧠 | **AI 工具调用（Tool Calling）** | 大模型可直接调用微信发送工具，@机器人 时按需发送文本 / 图片 / 文件 |
+| 🔌 | **MCP 服务端** | 内置 Spring AI MCP Server（HTTP + SSE），把微信发送能力暴露给任意 MCP 客户端 |
+| ⏱️ | **定时任务中心** | Quartz + Cron 可视化增删改、启停、立即执行，任务参数可在页面上配置 |
+| ✉️ | **定时发送消息** | 按 Cron 周期向指定备注名的联系人自动发送文本消息（接收人 + 内容两个参数） |
+| 📝 | **执行日志** | 每次执行自动落库（成功 / 失败 / 运行中），分页查看、双击看详情 |
+| 🛡️ | **防撤回** | 拦截文字/图片/语音/视频/文件等消息撤回，支持延迟撤回 |
 | 🔍 | **好友属性监测** | 实时监控头像、昵称、个性签名、地区等变化，自动入库 |
 | 📊 | **好友 & 群成员分析** | 按性别、城市、活跃度等维度统计，生成可视化图表 |
 | 🎉 | **群成员欢迎** | 新成员进群自动欢迎、退群自动通知 |
@@ -42,7 +51,8 @@
 │  IMsgHandlerFace(自动回复 / 防撤回 / 欢迎)                  │
 ├─────────────────────────────────────────────────────────────┤
 │                   AI 集成层                                  │
-│  LangChain4j · Ollama · OpenAI / DashScope                 │
+│  LangChain4j(工具调用) · Spring AI MCP Server · Ollama      │
+│  OpenAI / DashScope                                        │
 ├─────────────────────────────────────────────────────────────┤
 │                   数据持久化层                                │
 │  MyBatis-Plus · SQLite (wechat.db) · Log4jdbc 打印 SQL      │
@@ -61,6 +71,12 @@
 - **存储**：SQLite · log4jdbc（SQL 日志）
 - **媒体处理**：JavaCV 1.5.12 · Thumbnailator · Animated-GIF-Lib · JLayer（语音播放）
 - **工具**：FastJSON · Lombok · Jackson · Apache Commons Text · Jintellitype（全局热键）
+
+### AI 能力架构
+
+![AI 能力架构](docs/images/ai-capability.png)
+
+> 同一套微信消息工具类，既通过 LangChain4j 作为大模型 Tool 喂给 @机器人，也通过 Spring AI MCP Server 暴露给外部客户端，**原有 GUI 发送链路完全不变**。
 
 ---
 
@@ -202,9 +218,11 @@ spring:
 
 ---
 
-## 🤖 AI 自动回复使用说明
+## 🧠 AI 能力详解（重点）
 
-### 方式一：本地 Ollama（推荐，免费、离线）
+### 1. AI 自动回复
+
+#### 方式一：本地 Ollama（推荐，免费、离线）
 
 1. 下载并安装 [Ollama](https://ollama.com/)
 2. 拉取模型：
@@ -216,18 +234,192 @@ spring:
 3. 确认 `application-*.yml` 中 `langchain4j.ollama.base-url` 指向正确地址
 4. 启动 Wechat-JAVA 即可
 
-### 方式二：阿里 DashScope（API 调用）
+#### 方式二：阿里 DashScope（API 调用）
 
 1. 前往 [DashScope 控制台](https://dashscope.console.aliyun.com/) 获取 API Key
 2. 修改 `application.yml` 中 `langchain4j.open-ai.chat-model.api-key` 和 `model-name`
 3. 支持模型：qwen3-max-preview / qwen-plus / qwen-turbo 等
 
-### 触发 AI 回复
+#### 触发 AI 回复
 
 | 场景 | 触发方式 |
 |------|----------|
 | 个人聊天 | 对方发消息即触发（需开启自动回复） |
 | 群聊 | 需要 @机器人 才触发，避免刷屏 |
+
+### 2. 大模型工具调用（Tool Calling）
+
+@机器人 提问时，模型除了正常对话，还可以直接调用微信发送工具完成动作：
+
+| 工具 | 作用 | 参数 |
+|------|------|------|
+| `sendTextMessage` | 发送一条文本消息 | `to` 接收人、`content` 消息内容 |
+| `sendImageMessage` | 发送本地图片 | `to` 接收人、`imagePath` 图片绝对路径 |
+| `sendFileMessage` | 发送本地文件（图片会自动按图片消息发送） | `to` 接收人、`filePath` 文件绝对路径 |
+
+- **接收人解析**：联系人备注名 → 显示名（昵称 / 群名）→ 微信 UserName，按顺序匹配，匹配不到会返回可读的失败说明
+- **失败不抛异常**：发送失败（未登录、找不到联系人、文件不存在、接口返回非 0）都会把原因作为工具结果回传模型，再由模型决定是否告知用户
+
+### 3. 【AI自动回复】标记
+
+通过上面三个工具发送的消息会自动带上标记，方便接收方区分人工与 AI：
+
+| 消息类型 | 标记方式 |
+|----------|----------|
+| 文本 | 内容末尾追加 `【AI自动回复】` |
+| 图片 / 文件 | 发送成功后补发一条 `【AI自动回复】` 文本（微信图片/文件消息本身没有文本字段） |
+| GUI 手动发送 | 不受影响，行为与原来完全一致 |
+
+### 4. MCP 服务端（对外提供发送能力）
+
+内置 Spring AI MCP Server，启动时自动在 `http://127.0.0.1:18080/sse` 提供 SSE 端点（消息端点 `/mcp/message`），把上面三个工具暴露给任意 MCP 客户端（IDE、Agent、自动化脚本等）。
+
+配置项（`application.yml`，默认已开启）：
+
+```yaml
+server:
+  port: 18080
+  address: 127.0.0.1        # 只监听本机，避免局域网其它机器调用微信发送能力
+
+spring:
+  ai:
+    mcp:
+      server:
+        name: wechat-mcp-server
+        version: 1.0.0
+        type: SYNC          # 同步执行
+        instructions: 提供微信消息发送能力：sendTextMessage / sendImageMessage / sendFileMessage
+        sse-endpoint: /sse
+        sse-message-endpoint: /mcp/message
+```
+
+MCP 客户端配置示例（以支持 SSE 的客户端为例）：
+
+```json
+{
+  "mcpServers": {
+    "wechat": {
+      "type": "sse",
+      "url": "http://127.0.0.1:18080/sse"
+    }
+  }
+}
+```
+
+> ⚠️ 调用前需先在桌面端完成微信登录，否则工具会返回「发送失败：微信尚未登录」。
+> 端口仅监听 `127.0.0.1`，本机之外无法访问；如需局域网访问请自行修改 `address` 并评估风险。
+
+### 5. 扩展性：通过 MCP / 工具还能做什么
+
+目前内置的是「发文本 / 发图片 / 发文件」三个最常用的发送工具，但**工具化本身才是这套设计的目的**——凡是 `MessageTools` / `ContactsTools` 能做到的事，都可以按同样方式再包一个工具出来，MCP 客户端无需改代码就能立刻用上。
+
+**可以继续扩展的工具（示例）**
+
+| 方向 | 工具示例 | 用途 |
+|------|----------|------|
+| 更多消息类型 | `sendEmojiMessage` / `sendVideoMessage` / `sendCardMessage` | 表情、视频、名片，覆盖全部消息类型 |
+| 群协作 | `sendGroupAnnouncement` / `mentionGroupMember` / `createGroup` | 群公告、@指定成员、拉群 |
+| 消息治理 | `revokeMessage` / `forwardMessage` / `searchMessages` | 撤回、转发、按关键词检索历史消息 |
+| 信息查询 | `listContacts` / `listGroupMembers` / `getContactProfile` | 让模型先查人再发消息，减少「找不到联系人」 |
+| 数据出口 | `exportChatHistory` / `downloadAttachment` | 把聊天记录、附件导出给外部系统使用 |
+| 业务通知 | `sendAlert` / `sendDailyReport` | 告警、日报等结构化通知（内部再调用发送工具） |
+
+**典型外部场景**
+
+- **IDE / 编码助手直连**：改完代码让模型直接给同事发一条微信说明，不用切窗口
+- **CI / 监控告警**：Jenkins、Prometheus、Zabbix 通过 MCP 把构建失败、服务告警推到指定的微信群
+- **个人助理**：定时汇总日程、待办，由 AI 组织语言后发送；查收文件、转发资料给指定联系人
+- **跨系统通知**：OA 审批、工单流转、数据库巡检结果推送到微信
+- **AI + 定时任务组合**：`@WechatJob` 任务里调用大模型生成日报内容，再走发送工具发出，实现「到点自动写 + 自动发」
+
+**新增一个工具（以发送表情为例）**
+
+1. 在 `WechatMessageTools` 里加一个方法，同时标注 Spring AI 与 LangChain4j 的 `@Tool`（参数同理）
+2. 复用已有的 `resolveUserName` / `send` 做接收人解析与结果校验
+3. 重启应用 —— MCP 客户端与 @机器人 会同时看到这个新工具，**无需修改任何注册配置**
+
+```java
+@Tool(name = "sendEmojiMessage", description = "向指定微信联系人或群聊发送一个微信表情")
+@dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送一个微信表情")
+public String sendEmojiMessage(
+        @ToolParam(description = "接收对象：联系人备注名、群名称或微信UserName") String to,
+        @ToolParam(description = "表情文件的绝对路径") String emojiPath) {
+    String userName = resolveUserName(to);
+    if (userName == null) {
+        return notFound(to);
+    }
+    Message message = EmoticonMessage.builder()
+            .filePath(emojiPath)
+            .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_EMOTICON.getCode())
+            .toUsername(userName)
+            .build();
+    return send(message, "表情已发送给「" + to + "」");
+}
+```
+
+> 若工具较多，也可以单独新建一个 `@Component` 工具类，再把它加入 `McpServerConfiguration` 的 `toolObjects(...)` 与 `Qwen` 的 `.tools(...)` 即可。
+
+---
+
+## ⏱️ 定时任务中心
+
+基于 Quartz + SQLite 持久化的任务管理页面：支持搜索、新建、编辑、启停、立即执行、查看执行日志与移除任务，**不改一行代码就能配置调度**。
+
+![定时任务页面](docs/images/scheduled-task-page.png)
+
+### 新建 / 编辑任务
+
+![新建定时任务](docs/images/scheduled-task-edit.png)
+
+- **选择任务**：列出项目中所有带 `@WechatJob` 注解的实现类
+- **任务参数**：随所选任务动态生成输入框（例如「定时发送消息」需要「接收人备注名」+「消息内容」），每个任务配置互不影响
+- **Cron 表达式**：常用频率一键填充（每 5 分钟 / 每小时 / 每天 09:00 / 每周一 09:00），并实时预览下次执行时间
+- **启用任务**：关闭后仅暂停调度，配置与历史日志仍保留
+
+### 执行日志
+
+![执行日志](docs/images/scheduled-task-log.png)
+
+- 每次执行都会写入 `QUARTZ_JOB_LOG`（RUNNING → SUCCESS / FAIL），记录开始 / 结束时间、耗时、结果说明与异常堆栈
+- 分页查看（每页 20 条），双击任意一行查看完整详情
+- 任务配置持久化在 `scheduled_task` 表，重启后自动恢复；老库启动时会自动补上新增的 `params` 列
+
+### 内置任务：定时发送消息
+
+| 参数 | 说明 |
+|------|------|
+| 接收人备注名 | 优先按备注名匹配，未命中时用显示名（昵称 / 群名）兜底 |
+| 消息内容 | 要发送的文本内容 |
+
+### 扩展自己的任务
+
+新增一个实现 `WechatJobTask` 的类并加上 `@WechatJob` 注解，启动后会自动出现在新建任务的下拉框里：
+
+```java
+@Log4j2
+@WechatJob(
+        name = "定时发送消息",
+        description = "按 Cron 表达式给指定联系人发送一条文本消息，接收人按备注名匹配",
+        cron = "0 0 9 * * ?",
+        params = {"接收人备注名", "消息内容"}
+)
+public class SendMessageJob implements WechatJobTask {
+
+    @Override
+    public void execute(List<String> params) throws Exception {
+        String remarkName = params.get(0);
+        String content = params.get(1);
+        // 业务逻辑；抛出异常会在执行日志中记为失败并保存异常信息
+    }
+}
+```
+
+| 注解属性 | 说明 |
+|----------|------|
+| `name` | 任务名称，展示在页面与执行日志中 |
+| `description` | 任务描述，新建任务时自动填入 |
+| `cron` | 默认 Cron 表达式（秒 分 时 日 月 周） |
+| `params` | 参数名称列表，数量与顺序需和 `execute(List<String> params)` 一致，决定页面上生成几个参数输入框 |
 
 ---
 
@@ -250,13 +442,20 @@ Wechat-JAVA/
 │   │   ├── IMsgHandlerFaceImpl.java           #   ★ 消息处理器（自动回复/防撤回/欢迎）
 │   │   ├── FunctionCallingService.java        #   ★ AI Function Calling 扩展功能
 │   │   └── LoginServiceImpl.java              #   登录服务
+│   ├── mcp/                                   # ★ MCP / AI 工具层
+│   │   ├── WechatMessageTools.java            #   微信发送工具（Spring AI + LangChain4j 双注解）
+│   │   └── McpServerConfiguration.java        #   MCP 工具注册
+│   ├── task/                                  # 任务与调度
+│   │   ├── job/                               #   内置任务（心跳、定时发送消息…）
+│   │   └── schedule/                          #   ★ Quartz 调度（@WechatJob / 任务仓储 / 执行日志）
 │   ├── configuration/                         # Spring 配置
 │   ├── constant/                              # 常量 & 枚举
 │   ├── dto/                                   # 请求/响应 DTO
 │   ├── entity/                                # 数据库实体
 │   ├── mapper/                                # MyBatis Mapper
 │   └── swing/                                 # Swing UI
-│       ├── frames/                            #   窗口（登录/主界面/轰炸/配置…）
+│       ├── frames/                            #   窗口（登录/主界面/轰炸/配置/定时任务对话框…）
+│       ├── panels/                            #   页面（聊天/设置/定时任务…）
 │       ├── components/                        #   自绘组件
 │       ├── adapter/                           #   列表适配器
 │       └── helper/                            #   UI 辅助
@@ -272,7 +471,17 @@ Wechat-JAVA/
 
 ---
 
-## 📱 部分功能截图（旧版界面）
+## 🖥️ 新版界面预览
+
+主界面（FlatLaf + 自绘气泡）：图中演示 @机器人 后由大模型直接回复并发送文件，文本末尾带 `【AI自动回复】` 标记。
+
+![新版主界面](docs/images/main-window.png)
+
+定时任务相关的三个页面见上文「定时任务中心」：[任务列表](docs/images/scheduled-task-page.png) · [新建任务](docs/images/scheduled-task-edit.png) · [执行日志](docs/images/scheduled-task-log.png)。
+
+---
+
+## 📱 旧版界面截图（历史参考）
 
 <details>
 <summary>点击展开截图墙</summary>
@@ -300,6 +509,33 @@ Wechat-JAVA/
 ---
 
 ## ❓ 常见问题
+
+<details>
+<summary>🔎 MCP 客户端连不上 `http://127.0.0.1:18080/sse`？</summary>
+
+1. 确认程序已启动完成（日志中出现 `Tomcat started on port 18080` 与 `Registered tools: 3`）
+2. 18080 被占用时会启动失败，可改 `application.yml` 中的 `server.port`
+3. 服务只监听 `127.0.0.1`，只能本机访问；跨机器需要改 `server.address` 并注意安全风险
+4. 调用工具前必须先登录微信，否则只会返回「发送失败：微信尚未登录」
+
+</details>
+
+<details>
+<summary>🔎 定时任务到点了却没有执行？</summary>
+
+- 检查任务卡片右上角的开关是否为「已启用」
+- 检查 `scheduled_task` 表中该任务是否被标记为 `removed = 1`
+- 执行失败时去「执行日志」看结果说明与异常堆栈，常见原因是接收人备注名填错、微信未登录
+- 修改 Cron 后记得保存，页面上的「下次执行」时间会同步刷新
+
+</details>
+
+<details>
+<summary>🔎 老版本数据库需要手动加 `params` 字段吗？</summary>
+
+不需要。`scheduled_task` 的 `params` 列会在启动时自动检测并补齐；Quartz 相关表也会按内置 SQL 脚本自动创建。
+
+</details>
 
 <details>
 <summary>🔎 如何切换使用本地 Ollama 或 DashScope？</summary>

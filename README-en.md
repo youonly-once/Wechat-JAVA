@@ -6,8 +6,12 @@
 [![Java](https://img.shields.io/badge/Java-21-blue)](https://www.oracle.com/java/technologies/downloads/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)](https://spring.io/projects/spring-boot)
 [![LangChain4j](https://img.shields.io/badge/LangChain4j-1.4.0-orange)](https://docs.langchain4j.dev/)
+[![Spring AI](https://img.shields.io/badge/Spring%20AI-1.0.1-6DB33F)](https://docs.spring.io/spring-ai/reference/)
+[![MCP](https://img.shields.io/badge/MCP-Server-1f6feb)](https://modelcontextprotocol.io/)
 
-**A desktop WeChat client built on the WeChat Web API + Java Swing.** In addition to basic messaging, it packs AI auto-reply, anti-recall, friend attribute monitoring, group member analytics, scheduled message bombing, group welcome, and more.
+**A desktop WeChat client built on the WeChat Web API + Java Swing.** In addition to basic messaging, it packs AI auto-reply, **LLM tool calling**, an **MCP server**, anti-recall, friend attribute monitoring, group member analytics, a **scheduled task center**, group welcome, and more.
+
+> 🧠 **AI is the focus of this release**: the WeChat sending capabilities are registered both as LLM tools and as MCP tools — when @mentioned, the model decides whether to send text, an image or a file, and external MCP clients can call the same tools directly.
 
 > 💬 QQ Group: **682739021** · 🇨🇳 [中文说明](README.md)
 
@@ -17,8 +21,13 @@
 
 | # | Feature | Description |
 |---|---------|-------------|
-| 🛡️ | **Anti-Recall** | Intercepts revoked text / image / voice / video / file messages; supports delayed recall |
 | 🤖 | **AI Auto-Reply** | Ollama / OpenAI / DashScope / Tongyi integration, personal + group @mention trigger |
+| 🧠 | **AI Tool Calling** | The model can invoke WeChat sending tools on demand: text / image / file |
+| 🔌 | **MCP Server** | Built-in Spring AI MCP Server (HTTP + SSE) exposing WeChat sending to any MCP client |
+| ⏱️ | **Scheduled Task Center** | Quartz + cron UI for create / edit / enable / run-now, with per-task parameters |
+| ✉️ | **Scheduled Message Job** | Sends a text message to a contact (matched by remark name) on a cron schedule |
+| 📝 | **Execution Logs** | Every run persisted (success / fail / running), paged view with detail dialog |
+| 🛡️ | **Anti-Recall** | Intercepts revoked text / image / voice / video / file messages; supports delayed recall |
 | 🔍 | **Friend Attribute Monitor** | Watches avatar, nickname, signature, location changes; auto-persists to DB |
 | 📊 | **Friend & Group Analytics** | Gender / city / activity distribution charts, visual statistics |
 | 🎉 | **Group Welcome** | Auto-greet new members, notify on departures |
@@ -42,7 +51,8 @@
 │  IMsgHandlerFace (AutoReply / AntiRecall / Welcome)        │
 ├─────────────────────────────────────────────────────────────┤
 │                       AI Integration                         │
-│  LangChain4j · Ollama · OpenAI / DashScope                 │
+│  LangChain4j (tool calling) · Spring AI MCP Server ·        │
+│  Ollama · OpenAI / DashScope                                │
 ├─────────────────────────────────────────────────────────────┤
 │                 Data Persistence Layer                       │
 │  MyBatis-Plus · SQLite (wechat.db) · Log4jdbc (SQL log)    │
@@ -61,6 +71,12 @@
 - **Storage**: SQLite · log4jdbc (SQL logging)
 - **Media**: JavaCV 1.5.12 · Thumbnailator · Animated-GIF-Lib · JLayer (voice playback)
 - **Utilities**: FastJSON · Lombok · Jackson · Apache Commons Text · Jintellitype (global hotkeys)
+
+### AI Capability Architecture
+
+![AI capability architecture](docs/images/ai-capability.png)
+
+> The same WeChat sending tool class is exposed to the @mention flow as LangChain4j tools **and** to external clients through the Spring AI MCP Server — **the original GUI sending path stays untouched**.
 
 ---
 
@@ -202,9 +218,11 @@ spring:
 
 ---
 
-## 🤖 AI Auto-Reply Guide
+## 🧠 AI Capabilities (Highlight)
 
-### Option 1: Local Ollama (recommended, free, offline)
+### 1. AI Auto-Reply
+
+#### Option 1: Local Ollama (recommended, free, offline)
 
 1. Install [Ollama](https://ollama.com/)
 2. Pull models:
@@ -216,18 +234,192 @@ spring:
 3. Verify `langchain4j.ollama.base-url` points to the right host
 4. Start Wechat-JAVA
 
-### Option 2: Alibaba DashScope (API)
+#### Option 2: Alibaba DashScope (API)
 
 1. Get an API Key from the [DashScope console](https://dashscope.console.aliyun.com/)
 2. Fill in `langchain4j.open-ai.chat-model.api-key` and `model-name` in `application.yml`
 3. Supported models: qwen3-max-preview / qwen-plus / qwen-turbo, etc.
 
-### Trigger Rules
+#### Trigger Rules
 
 | Scope | How to Trigger |
 |-------|----------------|
 | 1-on-1 | Any incoming message triggers (auto-reply must be enabled) |
 | Group | @mention the bot — prevents flooding the chat |
+
+### 2. LLM Tool Calling
+
+When @mentioned, the model can not only chat but also call WeChat sending tools directly:
+
+| Tool | Purpose | Parameters |
+|------|---------|------------|
+| `sendTextMessage` | Send a text message | `to` recipient, `content` message body |
+| `sendImageMessage` | Send a local image | `to` recipient, `imagePath` absolute path |
+| `sendFileMessage` | Send a local file (images are sent as image messages) | `to` recipient, `filePath` absolute path |
+
+- **Recipient resolution**: contact remark name → display name (nickname / group name) → WeChat UserName, matched in that order; a readable failure message is returned when nothing matches
+- **Failures never throw**: not logged in, contact not found, missing file, or a non-zero API result are all returned to the model as tool output, letting the model decide how to explain it
+
+### 3. The `【AI自动回复】` Marker
+
+Messages sent through the three tools are automatically marked so recipients can tell AI from human:
+
+| Message type | How it is marked |
+|--------------|------------------|
+| Text | `【AI自动回复】` appended to the end of the content |
+| Image / file | A separate `【AI自动回复】` text is sent right after the media (WeChat image/file payloads carry no text field) |
+| Manual GUI send | Unaffected — behaviour is exactly the same as before |
+
+### 4. MCP Server (Expose Sending to External Clients)
+
+A Spring AI MCP Server is embedded and started with the app, exposing an SSE endpoint at `http://127.0.0.1:18080/sse` (message endpoint `/mcp/message`) with the three tools above, so any MCP client (IDE, agent, automation script) can call them.
+
+Configuration (`application.yml`, enabled by default):
+
+```yaml
+server:
+  port: 18080
+  address: 127.0.0.1        # localhost only — LAN machines cannot send WeChat messages
+
+spring:
+  ai:
+    mcp:
+      server:
+        name: wechat-mcp-server
+        version: 1.0.0
+        type: SYNC          # synchronous execution
+        instructions: 提供微信消息发送能力：sendTextMessage / sendImageMessage / sendFileMessage
+        sse-endpoint: /sse
+        sse-message-endpoint: /mcp/message
+```
+
+Example MCP client configuration (for SSE-capable clients):
+
+```json
+{
+  "mcpServers": {
+    "wechat": {
+      "type": "sse",
+      "url": "http://127.0.0.1:18080/sse"
+    }
+  }
+}
+```
+
+> ⚠️ Log in to WeChat on the desktop client first, otherwise tools return `发送失败：微信尚未登录`.
+> The server binds to `127.0.0.1` only; to allow LAN access, change `address` and evaluate the risk yourself.
+
+### 5. Extensibility: What Else Can Be Done via MCP / Tools
+
+The built-in set is just the three most common senders (text / image / file). **Tooling is the point of the design** — anything `MessageTools` / `ContactsTools` can do can be wrapped in the same way, and every MCP client sees the new tool without any client-side change.
+
+**Tools you can add next (examples)**
+
+| Area | Example tool | Purpose |
+|------|--------------|---------|
+| More message types | `sendEmojiMessage` / `sendVideoMessage` / `sendCardMessage` | Emoji, video, contact card — full message-type coverage |
+| Group collaboration | `sendGroupAnnouncement` / `mentionGroupMember` / `createGroup` | Group notices, @-mention a member, create groups |
+| Message management | `revokeMessage` / `forwardMessage` / `searchMessages` | Revoke, forward, keyword-search chat history |
+| Lookups | `listContacts` / `listGroupMembers` / `getContactProfile` | Let the model resolve people before sending |
+| Data egress | `exportChatHistory` / `downloadAttachment` | Feed chat history / attachments into other systems |
+| Business notifications | `sendAlert` / `sendDailyReport` | Structured alerts and reports built on the sending tools |
+
+**Typical external scenarios**
+
+- **IDE / coding assistant**: after a refactor, have the model message a teammate on WeChat without leaving the editor
+- **CI / monitoring alerts**: Jenkins, Prometheus or Zabbix push build failures and service alerts into a WeChat group via MCP
+- **Personal assistant**: aggregate schedule and todos, let the model phrase them, then send; fetch files and forward them to a contact
+- **Cross-system notifications**: OA approvals, ticket transitions, database inspection results
+- **AI + scheduled jobs**: a `@WechatJob` task calls the LLM to generate a daily report, then sends it — "write automatically and send automatically on schedule"
+
+**Adding a tool (emoji example)**
+
+1. Add a method to `WechatMessageTools` annotated with both Spring AI and LangChain4j `@Tool` (same for parameters)
+2. Reuse `resolveUserName` / `send` for recipient resolution and result validation
+3. Restart — both the MCP clients and the @mention flow see the new tool, **no registration change required**
+
+```java
+@Tool(name = "sendEmojiMessage", description = "向指定微信联系人或群聊发送一个微信表情")
+@dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送一个微信表情")
+public String sendEmojiMessage(
+        @ToolParam(description = "接收对象：联系人备注名、群名称或微信UserName") String to,
+        @ToolParam(description = "表情文件的绝对路径") String emojiPath) {
+    String userName = resolveUserName(to);
+    if (userName == null) {
+        return notFound(to);
+    }
+    Message message = EmoticonMessage.builder()
+            .filePath(emojiPath)
+            .msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_EMOTICON.getCode())
+            .toUsername(userName)
+            .build();
+    return send(message, "表情已发送给「" + to + "」");
+}
+```
+
+> For a larger tool set, create a separate `@Component` tool class and add it to `toolObjects(...)` in `McpServerConfiguration` and `.tools(...)` in `Qwen`.
+
+---
+
+## ⏱️ Scheduled Task Center
+
+A Quartz + SQLite backed task page: search, create, edit, enable/disable, run now, view execution logs and remove tasks — **no code change needed to configure a schedule**.
+
+![Scheduled task page](docs/images/scheduled-task-page.png)
+
+### Create / Edit a Task
+
+![Create scheduled task](docs/images/scheduled-task-edit.png)
+
+- **Task selection**: lists every class annotated with `@WechatJob`
+- **Task parameters**: inputs are generated dynamically per task (e.g. "Scheduled Message" needs "recipient remark name" + "message content"); each task instance keeps its own values
+- **Cron expression**: one-click presets (every 5 minutes / hourly / daily 09:00 / Monday 09:00) with a live preview of the next fire time
+- **Enable switch**: disabling only pauses the schedule; configuration and logs are kept
+
+### Execution Logs
+
+![Execution logs](docs/images/scheduled-task-log.png)
+
+- Every run is written to `QUARTZ_JOB_LOG` (RUNNING → SUCCESS / FAIL) with start/end time, duration, result message and stack trace
+- Paged view (20 rows per page); double-click a row for the full detail dialog
+- Task configuration is stored in the `scheduled_task` table and restored on restart; older databases get the new `params` column added automatically
+
+### Built-in Job: Scheduled Message
+
+| Parameter | Description |
+|-----------|-------------|
+| Recipient remark name | Matched by remark name first, falling back to display name (nickname / group name) |
+| Message content | Text to send |
+
+### Add Your Own Job
+
+Create a class implementing `WechatJobTask` and annotate it with `@WechatJob` — it appears in the create-task drop-down on next launch:
+
+```java
+@Log4j2
+@WechatJob(
+        name = "定时发送消息",
+        description = "按 Cron 表达式给指定联系人发送一条文本消息，接收人按备注名匹配",
+        cron = "0 0 9 * * ?",
+        params = {"接收人备注名", "消息内容"}
+)
+public class SendMessageJob implements WechatJobTask {
+
+    @Override
+    public void execute(List<String> params) throws Exception {
+        String remarkName = params.get(0);
+        String content = params.get(1);
+        // business logic; a thrown exception is recorded as FAIL with its stack trace
+    }
+}
+```
+
+| Attribute | Description |
+|-----------|-------------|
+| `name` | Task name shown in the page and execution logs |
+| `description` | Task description, pre-filled when creating a task |
+| `cron` | Default cron expression (sec min hour day month week) |
+| `params` | Parameter names; count and order must match `execute(List<String> params)` and decide how many inputs the page renders |
 
 ---
 
@@ -250,13 +442,20 @@ Wechat-JAVA/
 │   │   ├── IMsgHandlerFaceImpl.java      #   ★ Message handler (reply / recall / welcome)
 │   │   ├── FunctionCallingService.java   #   ★ AI Function Calling features
 │   │   └── LoginServiceImpl.java          #   Login service
+│   ├── mcp/                              # ★ MCP / AI tool layer
+│   │   ├── WechatMessageTools.java       #   Sending tools (Spring AI + LangChain4j dual annotations)
+│   │   └── McpServerConfiguration.java   #   MCP tool registration
+│   ├── task/                             # Tasks & scheduling
+│   │   ├── job/                          #   Built-in jobs (heartbeat, scheduled message …)
+│   │   └── schedule/                     #   ★ Quartz scheduling (@WechatJob / repository / logs)
 │   ├── configuration/                    # Spring config
 │   ├── constant/                         # Constants & enums
 │   ├── dto/                              # Request / response DTOs
 │   ├── entity/                           # DB entities
 │   ├── mapper/                           # MyBatis mappers
 │   └── swing/                            # Swing UI
-│       ├── frames/                       #   Windows (login / main / bomb / config …)
+│       ├── frames/                       #   Windows (login / main / bomb / config / task dialogs …)
+│       ├── panels/                       #   Pages (chat / settings / scheduled tasks …)
 │       ├── components/                   #   Custom widgets
 │       ├── adapter/                      #   List adapters
 │       └── helper/                       #   UI helpers
@@ -272,7 +471,17 @@ Wechat-JAVA/
 
 ---
 
-## 📱 Feature Screenshots (older UI)
+## 🖥️ New UI Preview
+
+Main window (FlatLaf + custom-drawn bubbles): the shot shows an @mention answered by the model, which also sent a file — text carries the `【AI自动回复】` marker.
+
+![New main window](docs/images/main-window.png)
+
+The three scheduled-task pages are in the section above: [task list](docs/images/scheduled-task-page.png) · [create task](docs/images/scheduled-task-edit.png) · [execution logs](docs/images/scheduled-task-log.png).
+
+---
+
+## 📱 Old UI Screenshots (historical)
 
 <details>
 <summary>Click to expand</summary>
@@ -300,6 +509,33 @@ Wechat-JAVA/
 ---
 
 ## ❓ FAQ
+
+<details>
+<summary>An MCP client cannot connect to `http://127.0.0.1:18080/sse`?</summary>
+
+1. Make sure the app finished starting (the log should show `Tomcat started on port 18080` and `Registered tools: 3`)
+2. If port 18080 is taken, startup fails — change `server.port` in `application.yml`
+3. The server binds to `127.0.0.1` only, so it is reachable from this machine only; for cross-machine access change `server.address` and mind the risk
+4. Log in to WeChat first, otherwise tools only reply `发送失败：微信尚未登录`
+
+</details>
+
+<details>
+<summary>A scheduled task did not run at its fire time?</summary>
+
+- Check the toggle on the task card — it must be "enabled"
+- Check that the row in `scheduled_task` is not marked `removed = 1`
+- Open "Execution logs" to read the result message and stack trace; the usual causes are a wrong recipient remark name or a logged-out WeChat session
+- After editing the cron expression, save the task; the "next run" time on the card refreshes accordingly
+
+</details>
+
+<details>
+<summary>Do older databases need the `params` column added manually?</summary>
+
+No. The `params` column on `scheduled_task` is detected and added at startup, and the Quartz tables are created from the bundled SQL script automatically.
+
+</details>
 
 <details>
 <summary>How do I switch between local Ollama and DashScope?</summary>
