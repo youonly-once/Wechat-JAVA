@@ -2,6 +2,8 @@ package cn.shu.wechat.task.schedule;
 
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * 定时任务配置实体，对应表 scheduled_task
  *
@@ -31,6 +33,11 @@ public class ScheduledTask {
      * Cron 表达式：秒 分 时 日 月 周
      */
     private String cron;
+
+    /**
+     * 任务参数值，顺序与注解 {@code @WechatJob#params()} 一致
+     */
+    private List<String> params;
 
     /**
      * 是否启用调度

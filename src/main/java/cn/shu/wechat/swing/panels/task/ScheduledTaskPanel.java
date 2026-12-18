@@ -299,11 +299,12 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
 
         String description = task.getDescription() == null || task.getDescription().isBlank()
                 ? "暂无任务描述" : task.getDescription();
-        JLabel descLabel = new JLabel(description);
+        String paramSummary = formatParams(task);
+        JLabel descLabel = new JLabel(paramSummary.isEmpty() ? description : description + "　" + paramSummary);
         descLabel.setFont(FontUtil.getDefaultFont(14));
         descLabel.setForeground(TEXT_SECONDARY);
         descLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        descLabel.setToolTipText(description);
+        descLabel.setToolTipText(paramSummary.isEmpty() ? description : description + "　" + formatFullParams(task));
 
         String nextText = task.isEnabled()
                 ? "下次执行 " + (task.getNextFireTime() == null ? "--" : task.getNextFireTime())
@@ -333,6 +334,43 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         info.add(Box.createVerticalStrut(4));
         info.add(lastLabel);
         return info;
+    }
+
+    /**
+     * 任务参数摘要（参数值过长时截断），无参数时返回空串
+     */
+    private String formatParams(ScheduledTaskView task) {
+        return buildParamSummary(task, true);
+    }
+
+    /**
+     * 完整任务参数摘要，用于鼠标悬停提示
+     */
+    private String formatFullParams(ScheduledTaskView task) {
+        return buildParamSummary(task, false);
+    }
+
+    private String buildParamSummary(ScheduledTaskView task, boolean abbreviate) {
+        List<String> params = task.getParams();
+        if (params == null || params.isEmpty()) {
+            return "";
+        }
+        List<String> labels = service().getJobParamLabels(task.getBeanName());
+        StringBuilder summary = new StringBuilder();
+        for (int i = 0; i < params.size(); i++) {
+            if (i > 0) {
+                summary.append(" ｜ ");
+            }
+            if (i < labels.size()) {
+                summary.append(labels.get(i)).append("：");
+            }
+            String value = params.get(i) == null ? "" : params.get(i).trim();
+            if (abbreviate && value.length() > 12) {
+                value = value.substring(0, 12) + "…";
+            }
+            summary.append(value);
+        }
+        return summary.toString();
     }
 
     private JPanel createTaskActions(ScheduledTaskView task) {
@@ -381,7 +419,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         toggle.setEnabled(false);
         ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
             try {
-                service().updateTask(task.getId(), task.getCron(), task.getDescription(), enabled);
+                service().updateTask(task.getId(), task.getCron(), task.getDescription(), enabled, task.getParams());
                 SwingUtilities.invokeLater(this::refreshAsync);
             } catch (Exception e) {
                 log.error("切换定时任务状态失败", e);

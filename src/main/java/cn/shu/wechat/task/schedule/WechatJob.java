@@ -35,4 +35,10 @@ public @interface WechatJob {
      * 默认 Cron 表达式，格式：秒 分 时 日 月 周
      */
     String cron();
+
+    /**
+     * 任务参数名称，数量与顺序须与 {@link WechatJobTask#execute(java.util.List)} 中的参数一致。
+     * 每个任务配置（scheduled_task 的一行）都可以填写各自的参数值；不需要参数时留空。
+     */
+    String[] params() default {};
 }

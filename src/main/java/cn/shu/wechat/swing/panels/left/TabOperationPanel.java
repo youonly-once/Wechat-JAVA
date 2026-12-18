@@ -151,8 +151,8 @@ public class TabOperationPanel extends ParentAvailablePanel {
         publicLabel.setCursor(handCursor);
 
         // 定时任务：图标使用 Java2D 绘制，与现有灰色线性图标风格保持一致
-        taskIconNormal = createClockIcon(new Color(139, 139, 139));
-        taskIconActive = createClockIcon(Colors.MAIN_COLOR);
+        taskIconNormal = IconUtil.getIcon(this, "/image/clock.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        taskIconActive = IconUtil.getIcon(this, "/image/clock_active.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
         taskLabel = new JLabel(taskIconNormal);
         taskLabel.setHorizontalAlignment(JLabel.CENTER);
         taskLabel.setCursor(handCursor);

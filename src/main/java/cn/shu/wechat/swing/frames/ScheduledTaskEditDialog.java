@@ -23,11 +23,12 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 定时任务新建 / 编辑对话框。
- * 支持任务选择、Cron 快捷模板、下次执行时间预览与启停设置。
+ * 支持任务选择、任务参数填写、Cron 快捷模板、下次执行时间预览与启停设置。
  *
  * @author 舒新胜
  */
@@ -58,6 +59,23 @@ public class ScheduledTaskEditDialog extends JDialog {
     private RCButton cancelButton;
 
     /**
+     * 当前任务声明的参数名称，随所选任务变化
+     */
+    private final List<String> paramLabels = new ArrayList<>();
+
+    /**
+     * 参数输入框，顺序与 {@link #paramLabels} 一致
+     */
+    private final List<RoundedTextField> paramFields = new ArrayList<>();
+
+    private JPanel paramsPanel;
+
+    /**
+     * 需要预留的参数行数：新建时取所有待选任务中参数最多的一个，避免切换任务后高度不够
+     */
+    private int reservedParamRows;
+
+    /**
      * 新建任务
      */
     public ScheduledTaskEditDialog(Frame owner, List<JobOption> options, Runnable onSaved) {
@@ -66,6 +84,10 @@ public class ScheduledTaskEditDialog extends JDialog {
         this.options = options;
         this.editingTask = null;
         this.onSaved = onSaved;
+        if (!options.isEmpty()) {
+            paramLabels.addAll(options.get(0).getParamLabels());
+        }
+        reservedParamRows = options.stream().mapToInt(option -> option.getParamLabels().size()).max().orElse(0);
 
         initComponents();
         initView();
@@ -82,6 +104,8 @@ public class ScheduledTaskEditDialog extends JDialog {
         this.options = List.of();
         this.editingTask = task;
         this.onSaved = onSaved;
+        paramLabels.addAll(service().getJobParamLabels(task.getBeanName()));
+        reservedParamRows = paramLabels.size();
 
         initComponents();
         initView();
@@ -90,7 +114,7 @@ public class ScheduledTaskEditDialog extends JDialog {
     }
 
     private void initComponents() {
-        int height = createMode ? 530 : 500;
+        int height = (createMode ? 530 : 500) + reservedParamRows * 62;
         setTitle(createMode ? "新建定时任务" : "编辑定时任务");
         setUndecorated(true);
         setResizable(false);
@@ -98,8 +122,12 @@ public class ScheduledTaskEditDialog extends JDialog {
 
         MainFrame mainFrame = MainFrame.getContext();
         if (mainFrame != null) {
+            Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
             int posX = mainFrame.getX() + (mainFrame.currentWindowWidth - DIALOG_WIDTH) / 2;
             int posY = mainFrame.getY() + (mainFrame.currentWindowHeight - height) / 2;
+            // 参数较多时对话框会变高，限制在屏幕可用区域内
+            posX = Math.max(screen.x, Math.min(posX, screen.x + screen.width - DIALOG_WIDTH));
+            posY = Math.max(screen.y, Math.min(posY, screen.y + screen.height - height));
             setLocation(posX, posY);
         } else {
             setLocationRelativeTo(null);
@@ -211,6 +239,11 @@ public class ScheduledTaskEditDialog extends JDialog {
             content.add(createTaskSummary(), new GBC(0, row++).setFill(GBC.HORIZONTAL).setWeight(1, 0).setInsets(0, 0, 16, 0));
         }
 
+        paramsPanel = new JPanel();
+        paramsPanel.setLayout(new BoxLayout(paramsPanel, BoxLayout.Y_AXIS));
+        paramsPanel.setOpaque(false);
+        content.add(paramsPanel, new GBC(0, row++).setFill(GBC.HORIZONTAL).setWeight(1, 0).setInsets(0, 0, 16, 0));
+
         content.add(createCronRow(), new GBC(0, row++).setFill(GBC.HORIZONTAL).setWeight(1, 0).setInsets(0, 0, 8, 0));
         content.add(createCronPresetRow(), new GBC(0, row++).setFill(GBC.HORIZONTAL).setWeight(1, 0).setInsets(0, 0, 10, 0));
         content.add(previewLabel, new GBC(0, row++).setFill(GBC.HORIZONTAL).setWeight(1, 0).setInsets(0, 1, 16, 0));
@@ -219,6 +252,52 @@ public class ScheduledTaskEditDialog extends JDialog {
         content.add(createEnabledRow(), new GBC(0, row++).setFill(GBC.HORIZONTAL).setWeight(1, 0));
         content.add(Box.createVerticalGlue(), new GBC(0, row).setFill(GBC.BOTH).setWeight(1, 1));
         return content;
+    }
+
+    /**
+     * 按任务声明的参数重建参数输入框
+     *
+     * @param labels 参数名称
+     * @param values 已有参数值，新建时传 null
+     */
+    private void rebuildParams(List<String> labels, List<String> values) {
+        paramLabels.clear();
+        paramLabels.addAll(labels);
+        paramFields.clear();
+        paramsPanel.removeAll();
+        for (int i = 0; i < labels.size(); i++) {
+            RoundedTextField field = new RoundedTextField();
+            field.setFont(FontUtil.getDefaultFont(14));
+            if (values != null && i < values.size() && values.get(i) != null) {
+                field.setText(values.get(i));
+            }
+            paramFields.add(field);
+            if (i > 0) {
+                paramsPanel.add(Box.createVerticalStrut(12));
+            }
+            JPanel fieldRow = createFieldRow(labels.get(i), field);
+            fieldRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, fieldRow.getPreferredSize().height));
+            paramsPanel.add(fieldRow);
+        }
+        paramsPanel.setVisible(!labels.isEmpty());
+        paramsPanel.revalidate();
+        paramsPanel.repaint();
+    }
+
+    /**
+     * 读取并校验参数输入框，参数缺失时返回 null
+     */
+    private List<String> collectParams() {
+        List<String> params = new ArrayList<>(paramLabels.size());
+        for (int i = 0; i < paramLabels.size(); i++) {
+            String value = i < paramFields.size() ? paramFields.get(i).getText().trim() : "";
+            if (value.isEmpty()) {
+                showFormError("请填写「" + paramLabels.get(i) + "」");
+                return null;
+            }
+            params.add(value);
+        }
+        return params;
     }
 
     private JPanel createFieldRow(String labelText, JComponent field) {
@@ -365,6 +444,7 @@ public class ScheduledTaskEditDialog extends JDialog {
             cronField.setText(editingTask.getCron());
             descriptionField.setText(editingTask.getDescription() == null ? "" : editingTask.getDescription());
             enabledSwitch.setSelected(editingTask.isEnabled());
+            rebuildParams(paramLabels, editingTask.getParams());
         }
         updatePreview();
     }
@@ -375,6 +455,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         }
         cronField.setText(option.getDefaultCron());
         descriptionField.setText(option.getDescription() == null ? "" : option.getDescription());
+        rebuildParams(option.getParamLabels(), null);
         updatePreview();
     }
 
@@ -440,6 +521,10 @@ public class ScheduledTaskEditDialog extends JDialog {
             showFormError("请选择要添加的任务");
             return;
         }
+        List<String> params = collectParams();
+        if (params == null) {
+            return;
+        }
 
         saveButton.setEnabled(false);
         cancelButton.setEnabled(false);
@@ -450,9 +535,9 @@ public class ScheduledTaskEditDialog extends JDialog {
             try {
                 if (createMode) {
                     JobOption option = (JobOption) jobComboBox.getSelectedItem();
-                    service().createTask(option.getBeanName(), cron, description, enabled);
+                    service().createTask(option.getBeanName(), cron, description, enabled, params);
                 } else {
-                    service().updateTask(editingTask.getId(), cron, description, enabled);
+                    service().updateTask(editingTask.getId(), cron, description, enabled, params);
                 }
                 SwingUtilities.invokeLater(() -> {
                     dispose();

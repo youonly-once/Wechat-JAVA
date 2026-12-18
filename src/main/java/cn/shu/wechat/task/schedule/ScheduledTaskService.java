@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
@@ -55,7 +56,8 @@ public class ScheduledTaskService {
                     return record == null || record.isRemoved();
                 })
                 .map(entry -> new JobOption(entry.getKey(), entry.getValue().name(),
-                        entry.getValue().description(), entry.getValue().cron()))
+                        entry.getValue().description(), entry.getValue().cron(),
+                        List.of(entry.getValue().params())))
                 .sorted(Comparator.comparing(JobOption::getTaskName))
                 .toList();
     }
@@ -63,18 +65,20 @@ public class ScheduledTaskService {
     /**
      * 新增任务（任务逻辑需在项目中通过注解类实现）
      */
-    public void createTask(String beanName, String cron, String description, boolean enabled) {
+    public void createTask(String beanName, String cron, String description, boolean enabled,
+                           List<String> params) {
         WechatJob definition = manager.getJobDefinition(beanName);
         if (definition == null) {
             throw new IllegalArgumentException("任务不存在，请先在项目中新增带 @WechatJob 注解的实现类");
         }
         String normalizedCron = validateCron(cron);
+        List<String> normalizedParams = validateParams(definition, params);
         ScheduledTask existing = repository.findByBeanName(beanName);
         if (existing != null && !existing.isRemoved()) {
             throw new IllegalArgumentException("该任务已存在，请直接编辑");
         }
         if (existing != null) {
-            repository.restore(existing.getId(), normalizedCron, description, enabled);
+            repository.restore(existing.getId(), normalizedCron, description, enabled, normalizedParams);
             scheduleIfNeeded(repository.findById(existing.getId()));
             return;
         }
@@ -83,18 +87,20 @@ public class ScheduledTaskService {
         task.setTaskName(definition.name());
         task.setDescription(description);
         task.setCron(normalizedCron);
+        task.setParams(normalizedParams);
         task.setEnabled(enabled);
         repository.insert(task);
         scheduleIfNeeded(repository.findByBeanName(beanName));
     }
 
     /**
-     * 修改任务的 Cron、描述与启停状态
+     * 修改任务的 Cron、参数、描述与启停状态
      */
-    public void updateTask(long id, String cron, String description, boolean enabled) {
+    public void updateTask(long id, String cron, String description, boolean enabled, List<String> params) {
         ScheduledTask task = requireTask(id);
         String normalizedCron = validateCron(cron);
-        repository.updateConfig(id, normalizedCron, description, enabled);
+        List<String> normalizedParams = validateParams(manager.getJobDefinition(task.getBeanName()), params);
+        repository.updateConfig(id, normalizedCron, description, enabled, normalizedParams);
         ScheduledTask updated = requireTask(id);
         if (updated.isEnabled()) {
             manager.schedule(updated);
@@ -119,7 +125,15 @@ public class ScheduledTaskService {
      */
     public void runTaskNow(long id) throws Exception {
         ScheduledTask task = requireTask(id);
-        manager.runNow(task.getBeanName());
+        manager.runNow(task);
+    }
+
+    /**
+     * 查询任务声明的参数名称，用于编辑对话框渲染参数输入框
+     */
+    public List<String> getJobParamLabels(String beanName) {
+        WechatJob definition = manager.getJobDefinition(beanName);
+        return definition == null ? List.of() : List.of(definition.params());
     }
 
     /**
@@ -168,6 +182,27 @@ public class ScheduledTaskService {
         }
     }
 
+    /**
+     * 校验任务参数：数量与注解声明一致，且每个参数都不能为空
+     */
+    private List<String> validateParams(WechatJob definition, List<String> params) {
+        List<String> values = params == null ? List.of() : params;
+        if (definition == null) {
+            // 任务实现已从代码中删除时，保留用户已填写的参数
+            return values.stream().map(value -> value == null ? "" : value.trim()).toList();
+        }
+        String[] labels = definition.params();
+        List<String> normalized = new ArrayList<>(labels.length);
+        for (int i = 0; i < labels.length; i++) {
+            String value = i < values.size() && values.get(i) != null ? values.get(i).trim() : "";
+            if (value.isEmpty()) {
+                throw new IllegalArgumentException("请填写「" + labels[i] + "」");
+            }
+            normalized.add(value);
+        }
+        return normalized;
+    }
+
     private void scheduleIfNeeded(ScheduledTask task) {
         if (task != null && task.isEnabled()) {
             manager.schedule(task);
@@ -185,7 +220,8 @@ public class ScheduledTaskService {
     private boolean matches(ScheduledTask task, String keyword) {
         return contains(task.getTaskName(), keyword)
                 || contains(task.getDescription(), keyword)
-                || contains(task.getBeanName(), keyword);
+                || contains(task.getBeanName(), keyword)
+                || (task.getParams() != null && task.getParams().stream().anyMatch(value -> contains(value, keyword)));
     }
 
     private boolean contains(String value, String keyword) {
@@ -195,7 +231,7 @@ public class ScheduledTaskService {
     private ScheduledTaskView toView(ScheduledTask task) {
         String nextFireTime = task.isEnabled() ? manager.getNextFireTime(task.getBeanName()) : null;
         return new ScheduledTaskView(task.getId(), task.getBeanName(), task.getTaskName(),
-                task.getDescription(), task.getCron(), task.isEnabled(), nextFireTime,
+                task.getDescription(), task.getCron(), task.getParams(), task.isEnabled(), nextFireTime,
                 task.getLastRunTime(), task.getLastRunStatus(), task.getLastRunMessage());
     }
 }

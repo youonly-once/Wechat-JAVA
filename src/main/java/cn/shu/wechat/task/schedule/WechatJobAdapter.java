@@ -1,15 +1,18 @@
 package cn.shu.wechat.task.schedule;
 
 import cn.shu.wechat.utils.SpringContextHolder;
+import com.alibaba.fastjson.JSON;
 import lombok.extern.log4j.Log4j2;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 import org.quartz.Trigger;
 
+import java.util.List;
+
 /**
  * Quartz 与注解任务之间的适配器。
- * 通过 JobDataMap 中的 Bean 名称从 Spring 容器取出任务实现并执行。
+ * 通过 JobDataMap 中的 Bean 名称从 Spring 容器取出任务实现，并传入该任务的参数后执行。
  * 每次执行都会在 QUARTZ_JOB_LOG 中留下一条记录（RUNNING → SUCCESS / FAIL）。
  *
  * @author 舒新胜
@@ -19,15 +22,23 @@ public class WechatJobAdapter implements Job {
 
     public static final String BEAN_NAME_KEY = "wechatJobBeanName";
 
+    /**
+     * 任务参数值，JSON 数组字符串
+     */
+    public static final String PARAMS_KEY = "wechatJobParams";
+
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
         String beanName = context.getMergedJobDataMap().getString(BEAN_NAME_KEY);
+        String paramsJson = context.getMergedJobDataMap().getString(PARAMS_KEY);
         ScheduledTaskManager manager = manager();
         String logId = startLog(manager, beanName, context);
         long begin = System.currentTimeMillis();
         try {
+            List<String> params = paramsJson == null || paramsJson.isBlank()
+                    ? List.of() : JSON.parseArray(paramsJson, String.class);
             WechatJobTask task = SpringContextHolder.getBean(beanName, WechatJobTask.class);
-            task.execute();
+            task.execute(params);
             long cost = System.currentTimeMillis() - begin;
             String message = "执行成功，耗时 " + cost + " ms";
             record(manager, logId, beanName, true, message, null);

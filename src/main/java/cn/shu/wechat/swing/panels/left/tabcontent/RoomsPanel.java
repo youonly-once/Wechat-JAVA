@@ -85,8 +85,9 @@ public class RoomsPanel extends ParentAvailablePanel {
         setLayout(new GridBagLayout());
         this.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
         roomItemsListView.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
-        roomItemsListView.getContentPanel().setBackground(Colors.LEFT_WINDOW_BACKGROUND);
-        roomItemsListView.setContentPanelBackground(Colors.WINDOW_BACKGROUND);
+        // 视口与内容面板统一用会话项底色，否则条目少时下方空白会露出视口默认灰(240)
+        roomItemsListView.getViewport().setBackground(Colors.LEFT_WINDOW_BACKGROUND);
+        roomItemsListView.setContentPanelBackground(Colors.LEFT_WINDOW_BACKGROUND);
         add(roomItemsListView, new GBC(0, 0).setFill(GBC.BOTH).setWeight(1, 1));
         roomItemsListView.setAdapter(new RoomItemsAdapter(roomItemList));
     }

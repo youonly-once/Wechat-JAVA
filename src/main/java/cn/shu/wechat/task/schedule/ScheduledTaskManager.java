@@ -1,5 +1,6 @@
 package cn.shu.wechat.task.schedule;
 
+import com.alibaba.fastjson.JSON;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.log4j.Log4j2;
 import org.quartz.CronScheduleBuilder;
@@ -19,6 +20,7 @@ import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -128,7 +130,8 @@ public class ScheduledTaskManager {
                     task.setTaskName(definition.name());
                     task.setDescription(definition.description());
                     task.setCron(definition.cron());
-                    task.setEnabled(true);
+                    // 带参数的任务在用户填写参数前不启用，避免按默认 Cron 空参数执行失败
+                    task.setEnabled(definition.params().length == 0);
                     repository.insert(task);
                     log.info("新增定时任务配置：{}（{}）", definition.name(), definition.cron());
                 } else if (!Objects.equals(existing.getTaskName(), definition.name())
@@ -190,6 +193,8 @@ public class ScheduledTaskManager {
                     .withIdentity(jobKey)
                     .withDescription(task.getTaskName())
                     .usingJobData(WechatJobAdapter.BEAN_NAME_KEY, task.getBeanName())
+                    .usingJobData(WechatJobAdapter.PARAMS_KEY,
+                            JSON.toJSONString(task.getParams() == null ? List.of() : task.getParams()))
                     .build();
 
             Trigger trigger = TriggerBuilder.newTrigger()
@@ -222,15 +227,17 @@ public class ScheduledTaskManager {
     /**
      * 立即执行一次任务
      */
-    public void runNow(String beanName) throws Exception {
-        WechatJobTask task = jobBeans.get(beanName);
+    public void runNow(ScheduledTask config) throws Exception {
+        WechatJobTask task = jobBeans.get(config.getBeanName());
         if (task == null) {
-            throw new IllegalArgumentException("任务实现不存在：" + beanName);
+            throw new IllegalArgumentException("任务实现不存在：" + config.getBeanName());
         }
+        String beanName = config.getBeanName();
+        List<String> params = config.getParams() == null ? List.of() : config.getParams();
         long begin = System.currentTimeMillis();
         String logId = recordExecutionStart(beanName, null, null, "MANUAL-" + UUID.randomUUID(), begin);
         try {
-            task.execute();
+            task.execute(params);
             long cost = System.currentTimeMillis() - begin;
             String message = "手动执行成功，耗时 " + cost + " ms";
             recordExecution(beanName, true, message);

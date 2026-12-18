@@ -1,5 +1,6 @@
 package cn.shu.wechat.task.schedule;
 
+import com.alibaba.fastjson.JSON;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,6 +30,7 @@ public class ScheduledTaskRepository {
                 task_name TEXT NOT NULL,
                 description TEXT,
                 cron TEXT NOT NULL,
+                params TEXT,
                 enabled INTEGER NOT NULL DEFAULT 1,
                 removed INTEGER NOT NULL DEFAULT 0,
                 last_run_time TEXT,
@@ -46,6 +48,8 @@ public class ScheduledTaskRepository {
         task.setTaskName(rs.getString("task_name"));
         task.setDescription(rs.getString("description"));
         task.setCron(rs.getString("cron"));
+        String params = rs.getString("params");
+        task.setParams(params == null || params.isBlank() ? List.of() : JSON.parseArray(params, String.class));
         task.setEnabled(rs.getInt("enabled") == 1);
         task.setRemoved(rs.getInt("removed") == 1);
         task.setLastRunTime(rs.getString("last_run_time"));
@@ -66,9 +70,23 @@ public class ScheduledTaskRepository {
     public void initTable() {
         try {
             jdbcTemplate.execute(CREATE_TABLE_SQL);
+            addParamsColumnIfAbsent();
             log.info("定时任务配置表已就绪");
         } catch (Exception e) {
             log.error("初始化定时任务配置表失败", e);
+        }
+    }
+
+    /**
+     * 老库升级：scheduled_task 早期版本没有 params 列，SQLite 不支持 ADD COLUMN IF NOT EXISTS，
+     * 这里用一次空查询探测列是否存在
+     */
+    private void addParamsColumnIfAbsent() {
+        try {
+            jdbcTemplate.query("SELECT params FROM scheduled_task WHERE 1 = 0", ROW_MAPPER);
+        } catch (Exception e) {
+            jdbcTemplate.execute("ALTER TABLE scheduled_task ADD COLUMN params TEXT");
+            log.info("定时任务配置表已新增 params 列");
         }
     }
 
@@ -100,11 +118,11 @@ public class ScheduledTaskRepository {
         String now = now();
         jdbcTemplate.update("""
                         INSERT INTO scheduled_task
-                            (bean_name, task_name, description, cron, enabled, removed, created_at, updated_at)
-                        VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+                            (bean_name, task_name, description, cron, params, enabled, removed, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
                         """,
                 task.getBeanName(), task.getTaskName(), task.getDescription(), task.getCron(),
-                task.isEnabled() ? 1 : 0, now, now);
+                toJson(task.getParams()), task.isEnabled() ? 1 : 0, now, now);
     }
 
     /**
@@ -115,22 +133,26 @@ public class ScheduledTaskRepository {
                 taskName, description, now(), id);
     }
 
-    public void updateConfig(long id, String cron, String description, boolean enabled) {
-        jdbcTemplate.update("UPDATE scheduled_task SET cron = ?, description = ?, enabled = ?, updated_at = ? WHERE id = ?",
-                cron, description, enabled ? 1 : 0, now(), id);
+    public void updateConfig(long id, String cron, String description, boolean enabled, List<String> params) {
+        jdbcTemplate.update("""
+                        UPDATE scheduled_task
+                        SET cron = ?, description = ?, params = ?, enabled = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                cron, description, toJson(params), enabled ? 1 : 0, now(), id);
     }
 
     public void markRemoved(long id) {
         jdbcTemplate.update("UPDATE scheduled_task SET removed = 1, updated_at = ? WHERE id = ?", now(), id);
     }
 
-    public void restore(long id, String cron, String description, boolean enabled) {
+    public void restore(long id, String cron, String description, boolean enabled, List<String> params) {
         jdbcTemplate.update("""
                         UPDATE scheduled_task
-                        SET cron = ?, description = ?, enabled = ?, removed = 0, updated_at = ?
+                        SET cron = ?, description = ?, params = ?, enabled = ?, removed = 0, updated_at = ?
                         WHERE id = ?
                         """,
-                cron, description, enabled ? 1 : 0, now(), id);
+                cron, description, toJson(params), enabled ? 1 : 0, now(), id);
     }
 
     public void updateExecution(String beanName, String runTime, String status, String message) {
@@ -144,5 +166,9 @@ public class ScheduledTaskRepository {
 
     private String now() {
         return LocalDateTime.now().format(TIME_FORMATTER);
+    }
+
+    private String toJson(List<String> params) {
+        return JSON.toJSONString(params == null ? List.of() : params);
     }
 }

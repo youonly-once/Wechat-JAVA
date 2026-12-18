@@ -3,6 +3,8 @@ package cn.shu.wechat.task.schedule;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.List;
+
 /**
  * 定时任务页面展示数据
  *
@@ -21,6 +23,11 @@ public class ScheduledTaskView {
     private final String description;
 
     private final String cron;
+
+    /**
+     * 任务参数值，顺序与注解声明的参数名称一致
+     */
+    private final List<String> params;
 
     private final boolean enabled;
 

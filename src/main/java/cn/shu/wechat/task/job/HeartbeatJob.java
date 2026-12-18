@@ -4,6 +4,8 @@ import cn.shu.wechat.task.schedule.WechatJob;
 import cn.shu.wechat.task.schedule.WechatJobTask;
 import lombok.extern.log4j.Log4j2;
 
+import java.util.List;
+
 /**
  * 示例定时任务：每 10 分钟输出一次运行日志，用于验证调度是否正常。
  * 新增定时任务时，复制本类结构并修改注解与执行逻辑即可。
@@ -19,7 +21,7 @@ import lombok.extern.log4j.Log4j2;
 public class HeartbeatJob implements WechatJobTask {
 
     @Override
-    public void execute() {
+    public void execute(List<String> params) {
         log.info("定时任务心跳：应用运行正常，当前时间 {}", System.currentTimeMillis());
     }
 }
