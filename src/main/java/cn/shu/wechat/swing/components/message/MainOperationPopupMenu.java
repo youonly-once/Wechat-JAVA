@@ -28,8 +28,8 @@ public class MainOperationPopupMenu extends JPopupMenu {
     private void initMenuItem() {
         JMenuItem createRoomMenuItem = new JMenuItem("创建群聊");
         JMenuItem statistics = new JMenuItem("好友统计");
-        JMenuItem setting = new JMenuItem("设置");
-        JMenuItem lock = new JMenuItem("锁屏");
+        JMenuItem setting = new JMenuItem("系统设置");
+        JMenuItem lock = new JMenuItem("密码锁屏");
         JMenuItem refreshIcon = new JMenuItem("刷新图标");
         JMenuItem refreshAvatar = new JMenuItem("刷新头像");
         Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
@@ -42,9 +42,8 @@ public class MainOperationPopupMenu extends JPopupMenu {
             }
         });
         createRoomMenuItem.setIcon(IconUtil.getIcon(this, "/image/chat.png", 20, 20));
-        createRoomMenuItem.setIconTextGap(5);
         createRoomMenuItem.setCursor(handCursor);
-
+        createRoomMenuItem.setHorizontalAlignment(SwingConstants.LEFT);
         statistics.setUI(new RCMainOperationMenuItemUI());
         statistics.setIcon(IconUtil.getIcon(this, "/image/chart.png", 20, 20));
         statistics.addActionListener(e -> {
@@ -67,7 +66,6 @@ public class MainOperationPopupMenu extends JPopupMenu {
             }
         });
         setting.setIcon(IconUtil.getIcon(this,"/image/setting.png",20,20));
-        setting.setIconTextGap(5);
         setting.setCursor(handCursor);
 
         refreshAvatar.setUI(new RCMainOperationMenuItemUI());
@@ -77,6 +75,8 @@ public class MainOperationPopupMenu extends JPopupMenu {
                 AvatarUtil.invalidateAvatarCache();
             }
         });
+        refreshAvatar.setIcon(IconUtil.getIcon(this, "/image/refresh_#707070.png", 20, 20));
+        refreshAvatar.setHorizontalAlignment(SwingConstants.LEFT);
         refreshAvatar.setCursor(handCursor);
 
         refreshIcon.setUI(new RCMainOperationMenuItemUI());
@@ -86,6 +86,8 @@ public class MainOperationPopupMenu extends JPopupMenu {
                 IconUtil.destroyMapCache();
             }
         });
+        refreshIcon.setIcon(IconUtil.getIcon(this, "/image/refresh.png", 20, 20));
+        refreshIcon.setHorizontalAlignment(SwingConstants.LEFT);
         refreshIcon.setCursor(handCursor);
 
 
@@ -97,15 +99,14 @@ public class MainOperationPopupMenu extends JPopupMenu {
             }
         });
         lock.setIcon(IconUtil.getIcon(this, "/image/lock.png",20,20));
-        lock.setIconTextGap(5);
         lock.setCursor(handCursor);
 
         this.add(createRoomMenuItem);
         this.add(statistics);
-        this.add(setting);
-        this.add(lock);
-        this.add(refreshIcon    );
+        this.add(refreshIcon);
         this.add(refreshAvatar);
+        this.add(lock);
+        this.add(setting);
 
         setBorder(new LineBorder(Colors.SCROLL_BAR_TRACK_LIGHT));
         setBackground(Colors.FONT_WHITE);

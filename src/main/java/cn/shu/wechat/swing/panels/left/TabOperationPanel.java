@@ -44,7 +44,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
     /**
      * 导航按钮图标尺寸
      */
-    private static final int NAV_ICON_SIZE = -1;
+    private static final int NAV_ICON_SIZE = 25;
 
     /**
      * 会话列表视图
@@ -202,8 +202,8 @@ public class TabOperationPanel extends ParentAvailablePanel {
         setBackground(Colors.SIDE_BAR_BACKGROUND);
         setBorder(new MatteBorder(0, 0, 0, 1, Colors.SCROLL_BAR_TRACK_LIGHT));
 
-        add(avatar, new GBC(0, 0).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(16, 0, 12, 0));
-        add(chatLabel, new GBC(0, 1).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
+        add(avatar, new GBC(0, 0).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(7, 0, 12, 0));
+        add(chatLabel, new GBC(0, 1).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(9, 0, 6, 0));
         add(contactsLabel, new GBC(0, 2).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
 
         // 联系人下侧与类型视图之间的分隔线

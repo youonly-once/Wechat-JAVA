@@ -18,26 +18,52 @@ public class RCMainOperationMenuItemUI extends BasicMenuItemUI {
         c.setBackground(Colors.FONT_WHITE);
         c.setFont(FontUtil.getDefaultFont(13));
         c.setBorder(new RCBorder(RCBorder.BOTTOM, Colors.LIGHT_GRAY));
+
+        JMenuItem item = (JMenuItem) c;
+        item.setHorizontalAlignment(SwingConstants.CENTER);
+        item.setHorizontalTextPosition(SwingConstants.RIGHT);
+        item.setIconTextGap(8);
+
         selectionForeground = Colors.FONT_BLACK;
         selectionBackground = Colors.SCROLL_BAR_TRACK_LIGHT;
-
     }
 
 
     @Override
-    protected void paintText(Graphics g, JMenuItem menuItem, Rectangle textRect, String text) {
-        int x = (int) ((menuItem.getSize().getWidth() - textRect.width) / 2);
+    protected void paintMenuItem(Graphics g, JComponent c, Icon checkIcon, Icon arrowIcon,
+                                 Color background, Color foreground, int defaultTextIconGap) {
+        JMenuItem item = (JMenuItem) c;
+        ButtonModel model = item.getModel();
+        boolean active = model.isArmed() && model.isEnabled();
 
-        g.setColor(Colors.FONT_BLACK);
-        Rectangle newRect = new Rectangle(x, textRect.y - 1, textRect.width, textRect.height);
-        super.paintText(g, menuItem, newRect, text);
+        // 背景
+        paintBackground(g, item, active ? selectionBackground : item.getBackground());
+
+        Icon icon = item.getIcon();
+        int iconWidth = icon == null ? 0 : icon.getIconWidth();
+        int iconHeight = icon == null ? 0 : icon.getIconHeight();
+        int gap = icon == null ? 0 : item.getIconTextGap();
+        Font font = item.getFont();
+        FontMetrics fm = g.getFontMetrics(font);
+        String text = item.getText();
+        int textWidth = text == null ? 0 : fm.stringWidth(text);
+
+        // 图标与文字作为整体水平居中
+        int totalWidth = iconWidth + gap + textWidth;
+        int startX = Math.max(0, (item.getWidth() - totalWidth) / 2);
+        int centerY = item.getHeight() / 2;
+
+        if (icon != null) {
+            icon.paintIcon(item, g, startX, centerY - iconHeight / 2);
+        }
+
+        if (text != null && !text.isEmpty()) {
+            g.setFont(font);
+            g.setColor(Colors.FONT_BLACK);
+            int textX = startX + iconWidth + gap;
+            int textY = centerY + (fm.getAscent() - fm.getDescent()) / 2;
+            g.drawString(text, textX, textY);
+        }
     }
-
-    /*@Override
-    protected void paintBackground(Graphics g, JMenuItem menuItem, Color bgColor)
-    {
-        super.paintBackground(g, menuItem, Colors.SCROLL_BAR_TRACK_LIGHT);
-    }*/
-
 
 }

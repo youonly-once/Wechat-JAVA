@@ -132,6 +132,9 @@ public class UserInfoPanel extends ParentAvailablePanel {
         button.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+                if (currUserId.equals(Core.getUserSelf().getUsername())) {
+                    return;
+                }
                 ChatUtil.openOrCreateDirectChat(currUserId);
                 super.mouseClicked(e);
             }
