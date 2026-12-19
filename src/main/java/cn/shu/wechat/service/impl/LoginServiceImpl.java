@@ -194,9 +194,9 @@ public class LoginServiceImpl implements LoginService {
                 }
 
             } catch (Exception e) {
-                callBack.refreshCode();
+                //callBack.refreshCode();
                 log.error("微信登陆异常：{}", e.getMessage());
-                SleepUtils.sleep(100);
+                SleepUtils.sleep(1000);
             }
             SleepUtils.sleep(100);
         }

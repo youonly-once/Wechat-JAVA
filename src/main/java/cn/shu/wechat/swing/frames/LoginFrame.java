@@ -262,7 +262,7 @@ public final class LoginFrame extends JFrame {
                 BufferedImage qr = loginService.getQR();
                 SwingUtilities.invokeLater(() -> {
                     codeLabel.setIcon(new ImageIcon(IconUtil.getScaledImage(qr, 250, 250)));
-                    showMessage("请扫描二维码以登录");
+                    showMessage("请重新扫码登录！");
                 });
             } catch (IOException | InterruptedException ex) {
                 SwingUtilities.invokeLater(() -> {
