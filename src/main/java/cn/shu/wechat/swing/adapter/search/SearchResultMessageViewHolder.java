@@ -29,7 +29,7 @@ public class SearchResultMessageViewHolder extends SearchResultItemViewHolder {
     private void initComponents() {
         setPreferredSize(new Dimension(100, 60));
         setBackground(Colors.WINDOW_BACKGROUND);
-        setBorder(new RCBorder(RCBorder.BOTTOM, Color.WHITE));
+        setBorder(new RCBorder(RCBorder.BOTTOM, Colors.CARD_BACKGROUND));
         setOpaque(true);
         setForeground(Colors.DARK);
 

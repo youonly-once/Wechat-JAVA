@@ -1,6 +1,7 @@
 package cn.shu.wechat.swing.adapter.message.text;
 
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
+import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.SizeAutoAdjustTextArea;
 import cn.shu.wechat.swing.components.message.RCRightGreenMessageBubble;
@@ -33,6 +34,8 @@ public class MessageRightTextViewHolder extends BaseMessageViewHolder {
     private void initComponents() {
 
         text.setParseUrl(true);
+        // 自己发出的气泡始终是绿色，文字颜色需要随主题切换，否则深色主题下看不清
+        text.setForeground(Colors.MESSAGE_SENT_TEXT);
 
         resend.setIcon(IconUtil.getIcon(this, "/image/resend.png", 20, 20));
         resend.setVisible(false);

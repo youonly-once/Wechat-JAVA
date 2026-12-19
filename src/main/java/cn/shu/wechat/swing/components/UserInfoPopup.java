@@ -22,7 +22,7 @@ import java.io.IOException;
  * Created by 舒新胜 on 07/06/2017.
  */
 @Log4j2
-public class UserInfoPopup extends JPopupMenu {
+public class UserInfoPopup extends RCPopupMenu {
     private JPanel contentPanel;
     private JLabel avatarLabel;
     private JLabel usernameLabel;
@@ -124,16 +124,16 @@ public class UserInfoPopup extends JPopupMenu {
         setBorder(new EmptyBorder(0,0,0,0));
         contentPanel.setLayout(new GridBagLayout());
         contentPanel.setBorder(new EmptyBorder(0,0,0,0));
-        contentPanel.setBackground(Color.WHITE);
+        contentPanel.setBackground(Colors.CARD_BACKGROUND);
         //头像
         avatarLabel.setPreferredSize(new Dimension(220, 200));
         avatarLabel.setHorizontalAlignment(JLabel.CENTER);
         //个人信息
         JPanel infoPanel = new JPanel(new GridLayout(4,1,0,0));
         infoPanel.setPreferredSize(new Dimension(220, 114));
-        infoPanel.setBackground(Color.white);
+        infoPanel.setBackground(Colors.CARD_BACKGROUND);
         JPanel nickNameArea = new JPanel(new BorderLayout(0,0));
-        nickNameArea.setBackground(Color.white);
+        nickNameArea.setBackground(Colors.CARD_BACKGROUND);
         nickNameArea.add(usernameLabel,BorderLayout.WEST);
         nickNameArea.add(genderLabel,BorderLayout.CENTER);
 

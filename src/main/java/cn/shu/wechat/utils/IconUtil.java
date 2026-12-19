@@ -1,5 +1,6 @@
 package cn.shu.wechat.utils;
 
+import cn.shu.wechat.swing.theme.ThemeImageIcon;
 import lombok.extern.log4j.Log4j2;
 
 import javax.imageio.ImageIO;
@@ -419,7 +420,7 @@ public class IconUtil {
         try {
             CompletableFuture<ImageIcon> future = ICON_CACHE.computeIfAbsent(key, e -> {
 
-                return CompletableFuture.supplyAsync(() -> {
+                return CompletableFuture.<ImageIcon>supplyAsync(() -> {
 
                     URL url = context.getResource(path);
                     if (url == null) {
@@ -432,7 +433,13 @@ public class IconUtil {
                         Image scaledImage =  getScaledImage(rawIcon.getImage(), width, height);;
                         rawIcon = new ImageIcon(scaledImage);
                     }
-                    return rawIcon;
+                    // 包装为主题感知图标：深色主题下自动换用亮色变体，组件无需重新设置图标。
+                    // 动图需要保留逐帧动画，不做调色处理
+                    String lowerPath = path.toLowerCase();
+                    if (lowerPath.endsWith(".gif")) {
+                        return rawIcon;
+                    }
+                    return new ThemeImageIcon(rawIcon);
                 }).whenComplete((result, ex) -> {
                     // 结果为null或发生异常时，从缓存移除，允许后续重试
                     if (ex != null) {

@@ -5,6 +5,7 @@ import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.SidebarNavButton;
+import cn.shu.wechat.swing.components.ThemeSwitchIcon;
 import cn.shu.wechat.swing.components.message.MainOperationPopupMenu;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.frames.SystemConfigDialog;
@@ -15,6 +16,8 @@ import cn.shu.wechat.swing.panels.UserInfoPanel;
 import cn.shu.wechat.swing.panels.left.tabcontent.ContactsPanel;
 import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
 import cn.shu.wechat.swing.panels.task.ScheduledTaskPanel;
+import cn.shu.wechat.swing.theme.Theme;
+import cn.shu.wechat.swing.theme.ThemeManager;
 import cn.shu.wechat.utils.AvatarUtil;
 import cn.shu.wechat.utils.IconUtil;
 import lombok.Getter;
@@ -64,6 +67,8 @@ public class TabOperationPanel extends ParentAvailablePanel {
     private SidebarNavButton contactsLabel;
     private SidebarNavButton publicLabel;
     private SidebarNavButton taskLabel;
+    private SidebarNavButton lightThemeLabel;
+    private SidebarNavButton darkThemeLabel;
     private JLabel avatar;
     private JLabel avatarMenuButton;
 
@@ -150,6 +155,14 @@ public class TabOperationPanel extends ParentAvailablePanel {
         taskLabel.setIcon(taskIconNormal);
         taskLabel.setToolTipText("定时任务");
 
+        // 主题切换：太阳=浅色，月亮=深色
+        lightThemeLabel = new SidebarNavButton();
+        lightThemeLabel.setIcon(new ThemeSwitchIcon(ThemeSwitchIcon.Type.LIGHT));
+        lightThemeLabel.setToolTipText("浅色主题");
+        darkThemeLabel = new SidebarNavButton();
+        darkThemeLabel.setIcon(new ThemeSwitchIcon(ThemeSwitchIcon.Type.DARK));
+        darkThemeLabel.setToolTipText("深色主题");
+
         mainOperationPopupMenu = new MainOperationPopupMenu();
     }
 
@@ -208,6 +221,29 @@ public class TabOperationPanel extends ParentAvailablePanel {
                 switchToTask();
             }
         });
+
+        lightThemeLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                ThemeManager.setTheme(Theme.LIGHT);
+            }
+        });
+        darkThemeLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                ThemeManager.setTheme(Theme.DARK);
+            }
+        });
+        // 主题可能从设置页等其他入口变化，这里同步按钮选中态
+        ThemeManager.addListener(theme -> refreshThemeButtons());
+    }
+
+    /**
+     * 按当前主题刷新两个切换按钮的选中态
+     */
+    private void refreshThemeButtons() {
+        lightThemeLabel.setActive(ThemeManager.getTheme() == Theme.LIGHT);
+        darkThemeLabel.setActive(ThemeManager.getTheme() == Theme.DARK);
     }
 
     private void initView() {
@@ -228,10 +264,16 @@ public class TabOperationPanel extends ParentAvailablePanel {
         add(contactsLabel, new GBC(0, 4).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 6, 0));
         add(taskLabel, new GBC(0, 5).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 6, 0));
 
-        add(Box.createVerticalGlue(), new GBC(0, 6).setFill(GBC.BOTH).setWeight(1, 1));
+        // 主题切换按钮，紧贴底部菜单上方
+        add(lightThemeLabel, new GBC(0, 6).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 2, 0));
+        add(darkThemeLabel, new GBC(0, 7).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 2, 0));
+
+        add(Box.createVerticalGlue(), new GBC(0, 8).setFill(GBC.BOTH).setWeight(1, 1));
         // 头像菜单固定在导航栏最底部
-        add(avatarMenuButton, new GBC(0, 7).setFill(GBC.NONE).setWeight(1, 0)
+        add(avatarMenuButton, new GBC(0, 9).setFill(GBC.NONE).setWeight(1, 0)
                 .setAnchor(GBC.CENTER).setInsets(10, 0, 14, 0));
+
+        refreshThemeButtons();
     }
 
     /**

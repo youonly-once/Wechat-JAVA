@@ -29,6 +29,7 @@ public class SystemConfigDialog extends JDialog {
     private JLabel clearCacheLabel;
     private JLabel robotLabel;
     private JLabel privacyLabel;
+    public static final String APPEARANCE = "APPEARANCE";
 
     private ChangeAvatarPanel changeAvatarPanel;
     private ChangePasswordPanel changePasswordPanel;
@@ -37,6 +38,7 @@ public class SystemConfigDialog extends JDialog {
     private RobotSettingPanel robotPanel;
     private PrivacySettingPanel privacyPanel;
     private ClearCachePanel clearCachePanel;
+    private JLabel appearanceLabel;
 
 
     private JLabel selectedLabel;
@@ -48,6 +50,7 @@ public class SystemConfigDialog extends JDialog {
     public static final String CLEAR_CHACE = "CLEAR_CHACE";
     public static final String ROBOT = "ROBOT";
     public static final String PRIVACY = "PRIVACY";
+    private AppearancePanel appearancePanel;
 
     private final CardLayout cardLayout = new CardLayout();
 
@@ -70,7 +73,6 @@ public class SystemConfigDialog extends JDialog {
     private void initData() {
 
     }
-
 
     private void initComponents() {
         int posX = MainFrame.getContext().getX();
@@ -129,9 +131,15 @@ public class SystemConfigDialog extends JDialog {
         privacyLabel = new JLabel("隐私设置");
         processButtonLabel(privacyLabel);
 
+        // 外观设置 按钮
+        appearanceLabel = new JLabel("外观");
+        processButtonLabel(appearanceLabel);
+
         //聊天设置 按钮
         robotPanel= new RobotSettingPanel();
         privacyPanel = new PrivacySettingPanel();
+        // 外观设置面板
+        appearancePanel = new AppearancePanel();
         // 更改头像面板
         changeAvatarPanel = new ChangeAvatarPanel();
 
@@ -165,6 +173,7 @@ public class SystemConfigDialog extends JDialog {
         settingMenuPanel.add(clearCacheLabel);
         settingMenuPanel.add(robotLabel);
         settingMenuPanel.add(privacyLabel);
+        settingMenuPanel.add(appearanceLabel);
         settingMenuPanel.add(aboutLabel);
 
         settingAreaPanel.setLayout(cardLayout);
@@ -174,6 +183,7 @@ public class SystemConfigDialog extends JDialog {
         settingAreaPanel.add(aboutPanel, ABOUT);
         settingAreaPanel.add(robotPanel, ROBOT);
         settingAreaPanel.add(privacyPanel, PRIVACY);
+        settingAreaPanel.add(appearancePanel, APPEARANCE);
         settingAreaPanel.add(clearCachePanel, CLEAR_CHACE);
 
 
@@ -233,6 +243,8 @@ public class SystemConfigDialog extends JDialog {
                         cardLayout.show(settingAreaPanel, ROBOT);
                     }else if (source.getText().equals("隐私设置")) {
                         cardLayout.show(settingAreaPanel, PRIVACY);
+                    } else if (source.getText().equals("外观")) {
+                        cardLayout.show(settingAreaPanel, APPEARANCE);
                     }
                 }
 
@@ -247,6 +259,7 @@ public class SystemConfigDialog extends JDialog {
         aboutLabel.addMouseListener(itemMouseListener);
         robotLabel.addMouseListener(itemMouseListener);
         privacyLabel.addMouseListener(itemMouseListener);
+        appearanceLabel.addMouseListener(itemMouseListener);
         clearCacheLabel.addMouseListener(itemMouseListener);
     }
 

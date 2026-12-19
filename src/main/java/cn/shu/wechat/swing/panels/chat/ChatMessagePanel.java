@@ -22,6 +22,7 @@ import cn.shu.wechat.swing.adapter.message.image.MessageRightImageViewHolder;
 import cn.shu.wechat.swing.adapter.message.video.MessageRightVideoViewHolder;
 import cn.shu.wechat.swing.adapter.message.video.MessageVideoViewHolder;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.FileChooserUtil;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.RCBorder;
 import cn.shu.wechat.swing.components.message.FileEditorThumbnail;
@@ -408,7 +409,7 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
         chatMessageEditorPanel.getUploadFileLabel().addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                JFileChooser fileChooser = new JFileChooser();
+                JFileChooser fileChooser = FileChooserUtil.create();
                 fileChooser.setDialogTitle("请选择上传文件或图片");
                 fileChooser.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
                 if (lastOpenDir != null) {

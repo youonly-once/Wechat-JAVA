@@ -4,12 +4,10 @@ import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.SizeAutoAdjustTextArea;
-import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.panels.RightPanel;
 import cn.shu.wechat.utils.FontUtil;
 
 import javax.swing.*;
-import javax.swing.border.LineBorder;
 import java.awt.*;
 
 /**
@@ -46,7 +44,7 @@ public class MessageSystemMessageViewHolder extends BaseMessageViewHolder {
         text.setFocusable(false);        // 不可聚焦
        // text.setHorizontalTextPosition(SwingConstants.CENTER);
         text.setFont(FontUtil.getDefaultFont(12));
-        text.setForeground(new Color(248, 248, 248));
+        text.setForeground(Colors.TEXT_PRIMARY);
        // text.setColumns(20);
         textPanel = new JPanel() {
             @Override
@@ -60,7 +58,7 @@ public class MessageSystemMessageViewHolder extends BaseMessageViewHolder {
                 Graphics2D g2d = (Graphics2D) g.create();
 
                 g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2d.setColor(new Color(195, 195, 195));
+                g2d.setColor(Colors.SHADOW);
                 g2d.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
 
                 g2d.dispose();

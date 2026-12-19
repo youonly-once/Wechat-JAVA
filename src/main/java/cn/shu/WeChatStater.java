@@ -3,6 +3,7 @@ package cn.shu;
 import cn.shu.wechat.configuration.WechatConfiguration;
 import cn.shu.wechat.swing.components.VerticalFlowLayout;
 import cn.shu.wechat.swing.frames.LoginFrame;
+import cn.shu.wechat.swing.theme.ThemeManager;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
@@ -85,6 +86,9 @@ public class WeChatStater {
         context = new SpringApplicationBuilder(WeChatStater.class)
                        .headless(true)
                         .run();
+        // 读取上次选择的界面主题（Spring 容器就绪后才能拿到应用数据目录）
+        ThemeManager.load();
+        ThemeManager.installUiDefaults();
         LoginFrame loginFrame = new LoginFrame();
         loginFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         loginFrame.setVisible(true);

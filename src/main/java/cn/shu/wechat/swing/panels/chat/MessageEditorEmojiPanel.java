@@ -91,7 +91,7 @@ public class MessageEditorEmojiPanel extends JPanel {
     private void initComponents() {
         //setPreferredSize(new Dimension(400,300));
         this.setLayout(new GridLayout(8, 10, 3, 0));
-
+        this.setBackground(Colors.WINDOW_BACKGROUND);
     }
 
     private void initView() {

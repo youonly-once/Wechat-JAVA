@@ -10,10 +10,10 @@ import java.awt.geom.RoundRectangle2D;
 
 public class RCButton extends JButton {
     private static final long serialVersionUID = 39082560987930759L;
-    private Color BUTTON_COLOR1 = new Color(236, 236, 236);
-    private Color BUTTON_COLOR2 = new Color(228, 228, 228);
-    private Color BUTTON_COLOR3 = new Color(216, 216, 216);
-    private Color borderColor = new Color(193, 193, 193);
+    private Color BUTTON_COLOR1 = Colors.SIDE_BAR_BACKGROUND;
+    private Color BUTTON_COLOR2 = Colors.SIDE_BAR_ITEM_HOVER;
+    private Color BUTTON_COLOR3 = Colors.SIDE_BAR_ITEM_ACTIVE;
+    private Color borderColor = Colors.DIALOG_BORDER;
 
     public static final Color BUTTON_FOREGROUND_COLOR = Color.WHITE;
     private boolean hover;

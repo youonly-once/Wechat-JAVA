@@ -4,11 +4,7 @@ import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.RCButton;
 import cn.shu.wechat.swing.components.RCSwitch;
-import cn.shu.wechat.task.schedule.JobOption;
-import cn.shu.wechat.task.schedule.JobParamSpec;
-import cn.shu.wechat.task.schedule.JobParamType;
-import cn.shu.wechat.task.schedule.ScheduledTaskService;
-import cn.shu.wechat.task.schedule.ScheduledTaskView;
+import cn.shu.wechat.task.schedule.*;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
@@ -20,11 +16,7 @@ import javax.swing.border.LineBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
-import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -45,9 +37,9 @@ public class ScheduledTaskEditDialog extends JDialog {
     private static final int MULTILINE_FIELD_HEIGHT = 84;
     private static final int SWITCH_FIELD_HEIGHT = 24;
 
-    private static final Color TEXT_SECONDARY = new Color(153, 153, 153);
-    private static final Color TEXT_TERTIARY = new Color(178, 178, 178);
-    private static final Color DIVIDER = new Color(238, 238, 238);
+    private static final Color TEXT_SECONDARY = Colors.TEXT_SECONDARY;
+    private static final Color TEXT_TERTIARY = Colors.TEXT_SECONDARY;
+    private static final Color DIVIDER = Colors.LIGHT_GRAY;
 
     private final boolean createMode;
 
@@ -152,11 +144,11 @@ public class ScheduledTaskEditDialog extends JDialog {
             setLocationRelativeTo(null);
         }
         getRootPane().setBorder(new LineBorder(Colors.DIALOG_BORDER));
-        getContentPane().setBackground(Color.WHITE);
+        getContentPane().setBackground(Colors.CARD_BACKGROUND);
 
         jobComboBox = new JComboBox<>();
         jobComboBox.setFont(FontUtil.getDefaultFont(14));
-        jobComboBox.setBackground(Color.WHITE);
+        jobComboBox.setBackground(Colors.CARD_BACKGROUND);
         jobComboBox.setBorder(new EmptyBorder(2, 4, 2, 4));
         jobComboBox.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -208,7 +200,7 @@ public class ScheduledTaskEditDialog extends JDialog {
 
     private JPanel createHeader() {
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(Color.WHITE);
+        header.setBackground(Colors.CARD_BACKGROUND);
         header.setBorder(new javax.swing.border.CompoundBorder(
                 new javax.swing.border.MatteBorder(0, 0, 1, 0, DIVIDER),
                 new EmptyBorder(16, 22, 14, 18)));
@@ -246,7 +238,7 @@ public class ScheduledTaskEditDialog extends JDialog {
 
     private JPanel createContent() {
         JPanel content = new JPanel(new GridBagLayout());
-        content.setBackground(Color.WHITE);
+        content.setBackground(Colors.CARD_BACKGROUND);
         content.setBorder(new EmptyBorder(20, 22, 6, 22));
 
         int row = 0;
@@ -335,7 +327,7 @@ public class ScheduledTaskEditDialog extends JDialog {
             case SELECT -> {
                 JComboBox<String> combo = new JComboBox<>(spec.options().toArray(new String[0]));
                 combo.setFont(FontUtil.getDefaultFont(14));
-                combo.setBackground(Color.WHITE);
+                combo.setBackground(Colors.CARD_BACKGROUND);
                 combo.setPreferredSize(new Dimension(400, FIELD_HEIGHT));
                 combo.setMaximumSize(new Dimension(Integer.MAX_VALUE, FIELD_HEIGHT));
                 if (!value.isEmpty()) {
@@ -456,7 +448,7 @@ public class ScheduledTaskEditDialog extends JDialog {
     private JPanel createTaskSummary() {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBackground(new Color(248, 248, 248));
+        panel.setBackground(Colors.WINDOW_BACKGROUND);
         panel.setBorder(new EmptyBorder(12, 14, 12, 14));
 
         JLabel name = new JLabel(editingTask.getTaskName() + "  ·  配置 #" + editingTask.getId());
@@ -597,7 +589,7 @@ public class ScheduledTaskEditDialog extends JDialog {
 
     private JPanel createFooter() {
         JPanel footer = new JPanel(new BorderLayout());
-        footer.setBackground(Color.WHITE);
+        footer.setBackground(Colors.CARD_BACKGROUND);
         footer.setBorder(new javax.swing.border.CompoundBorder(
                 new javax.swing.border.MatteBorder(1, 0, 0, 0, DIVIDER),
                 new EmptyBorder(12, 22, 14, 22)));
@@ -783,9 +775,9 @@ public class ScheduledTaskEditDialog extends JDialog {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(new Color(248, 248, 248));
+            g2.setColor(Colors.WINDOW_BACKGROUND);
             g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
-            g2.setColor(focused ? Colors.MAIN_COLOR : new Color(228, 228, 228));
+            g2.setColor(focused ? Colors.MAIN_COLOR : Colors.LIGHT_GRAY);
             g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
             g2.dispose();
             super.paintComponent(g);
@@ -830,9 +822,9 @@ public class ScheduledTaskEditDialog extends JDialog {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(new Color(248, 248, 248));
+            g2.setColor(Colors.WINDOW_BACKGROUND);
             g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
-            g2.setColor(focused ? Colors.MAIN_COLOR : new Color(228, 228, 228));
+            g2.setColor(focused ? Colors.MAIN_COLOR : Colors.LIGHT_GRAY);
             g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
             g2.dispose();
             super.paintComponent(g);

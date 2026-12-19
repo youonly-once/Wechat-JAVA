@@ -39,9 +39,9 @@ public class ScheduledTaskLogDialog extends JDialog {
 
     private static final int PAGE_SIZE = 20;
 
-    private static final Color TEXT_SECONDARY = new Color(153, 153, 153);
-    private static final Color TEXT_TERTIARY = new Color(178, 178, 178);
-    private static final Color DIVIDER = new Color(238, 238, 238);
+    private static final Color TEXT_SECONDARY = Colors.TEXT_SECONDARY;
+    private static final Color TEXT_TERTIARY = Colors.TEXT_SECONDARY;
+    private static final Color DIVIDER = Colors.LIGHT_GRAY;
     private static final Color CHIP_GREEN_BACKGROUND = new Color(234, 247, 236);
     private static final Color CHIP_RED_BACKGROUND = new Color(253, 236, 236);
     private static final Color CHIP_ORANGE_BACKGROUND = new Color(255, 247, 230);
@@ -82,7 +82,7 @@ public class ScheduledTaskLogDialog extends JDialog {
         setSize(DIALOG_WIDTH, DIALOG_HEIGHT);
         centerOnComponent(anchor, owner);
         getRootPane().setBorder(new LineBorder(Colors.DIALOG_BORDER));
-        getContentPane().setBackground(Color.WHITE);
+        getContentPane().setBackground(Colors.CARD_BACKGROUND);
         setLayout(new BorderLayout());
 
         add(createHeader(), BorderLayout.NORTH);
@@ -113,7 +113,7 @@ public class ScheduledTaskLogDialog extends JDialog {
 
     private JPanel createHeader() {
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(Color.WHITE);
+        header.setBackground(Colors.CARD_BACKGROUND);
         header.setBorder(new CompoundBorder(
                 new MatteBorder(0, 0, 1, 0, DIVIDER),
                 new EmptyBorder(16, 22, 14, 18)));
@@ -166,12 +166,12 @@ public class ScheduledTaskLogDialog extends JDialog {
     private JPanel createBody() {
         scrollPane = new JScrollPane(listPanel);
         scrollPane.setBorder(new EmptyBorder(0, 0, 0, 0));
-        scrollPane.setBackground(Color.WHITE);
-        scrollPane.getViewport().setBackground(Color.WHITE);
+        scrollPane.setBackground(Colors.CARD_BACKGROUND);
+        scrollPane.getViewport().setBackground(Colors.CARD_BACKGROUND);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
         JPanel body = new JPanel(new BorderLayout());
-        body.setBackground(Color.WHITE);
+        body.setBackground(Colors.CARD_BACKGROUND);
         body.setBorder(new EmptyBorder(6, 22, 4, 22));
         body.add(scrollPane, BorderLayout.CENTER);
         return body;
@@ -179,7 +179,7 @@ public class ScheduledTaskLogDialog extends JDialog {
 
     private JPanel createFooter() {
         JPanel footer = new JPanel(new BorderLayout());
-        footer.setBackground(Color.WHITE);
+        footer.setBackground(Colors.CARD_BACKGROUND);
         footer.setBorder(new CompoundBorder(
                 new MatteBorder(1, 0, 0, 0, DIVIDER),
                 new EmptyBorder(10, 22, 12, 22)));
@@ -271,7 +271,7 @@ public class ScheduledTaskLogDialog extends JDialog {
 
     private JPanel createLogRow(ScheduledTaskLog item) {
         JPanel row = new JPanel(new BorderLayout(12, 0));
-        row.setBackground(Color.WHITE);
+        row.setBackground(Colors.CARD_BACKGROUND);
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
         row.setBorder(new CompoundBorder(new MatteBorder(0, 0, 1, 0, DIVIDER),
@@ -377,7 +377,7 @@ public class ScheduledTaskLogDialog extends JDialog {
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         area.setFont(FontUtil.getDefaultFont(13));
-        area.setBackground(Color.WHITE);
+        area.setBackground(Colors.CARD_BACKGROUND);
         area.setCaretPosition(0);
 
         JScrollPane pane = new JScrollPane(area);
@@ -445,7 +445,7 @@ public class ScheduledTaskLogDialog extends JDialog {
 
         ListPanel() {
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-            setBackground(Color.WHITE);
+            setBackground(Colors.CARD_BACKGROUND);
         }
 
         @Override

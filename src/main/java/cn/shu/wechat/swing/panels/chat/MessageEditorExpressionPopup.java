@@ -3,6 +3,7 @@ package cn.shu.wechat.swing.panels.chat;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.RCBorder;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.listener.ExpressionListener;
 import cn.shu.wechat.utils.IconUtil;
 
@@ -12,7 +13,7 @@ import java.awt.*;
 /**
  * Created by 舒新胜 on 04/07/2017.
  */
-public class MessageEditorExpressionPopup extends JPopupMenu {
+public class MessageEditorExpressionPopup extends RCPopupMenu {
     private static final int WIDTH = 600;
     private static final int HEIGHT = 350;
 
@@ -38,13 +39,16 @@ public class MessageEditorExpressionPopup extends JPopupMenu {
     private void initComponents() {
         listPanel = new JPanel();
         listPanel.setBorder(new RCBorder(RCBorder.BOTTOM, Colors.LIGHT_GRAY));
+        listPanel.setBackground(Colors.WINDOW_BACKGROUND);
         cardLayout = new CardLayout();
         listPanel.setLayout(cardLayout);
 
         tabIconPanel = new JPanel();
+        tabIconPanel.setBackground(Colors.WINDOW_BACKGROUND);
         tabIconPanel.setLayout(new FlowLayout(FlowLayout.LEFT, 5, 0));
 
         emojiTabPanel = new JPanel();
+        emojiTabPanel.setBackground(Colors.WINDOW_BACKGROUND);
         emojiTabLabel = new JLabel();
         emojiTabLabel.setIcon(IconUtil.getIcon(this, "/image/smile.png", 23, 23));
 

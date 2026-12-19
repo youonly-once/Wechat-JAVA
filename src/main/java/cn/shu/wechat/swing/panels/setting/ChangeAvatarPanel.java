@@ -2,6 +2,7 @@ package cn.shu.wechat.swing.panels.setting;
 
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.FileChooserUtil;
 import cn.shu.wechat.swing.components.RCButton;
 import cn.shu.wechat.swing.components.VerticalFlowLayout;
 import cn.shu.wechat.swing.frames.MainFrame;
@@ -154,7 +155,7 @@ public class ChangeAvatarPanel extends JPanel {
     }
 
     private void chooseImage() {
-        JFileChooser fileChooser = new JFileChooser();
+        JFileChooser fileChooser = FileChooserUtil.create();
         fileChooser.setDialogTitle("请选择图片");
         fileChooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
         fileChooser.setFileFilter(new FileNameExtensionFilter("图像", "jpg", "jpeg", "png"));

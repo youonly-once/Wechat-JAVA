@@ -7,6 +7,8 @@ import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
+import cn.shu.wechat.swing.components.FileChooserUtil;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.frames.ImageViewerFrame;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.ChartUtil;
@@ -31,7 +33,7 @@ import java.util.Optional;
  */
 @Component
 @Lazy
-public class ChartPopupMenu extends JPopupMenu {
+public class ChartPopupMenu extends RCPopupMenu {
     public ChartPopupMenu() {
         init();
     }
@@ -91,7 +93,7 @@ public class ChartPopupMenu extends JPopupMenu {
         } else if ("mft10".equals(attr)) {
             bufferedImageOptional = chartUtil.makeWXGroupMessageTypeTopBufferedImage(roomId);
         } else if ("export".equals(attr)) {
-            JFileChooser fileChooser = new JFileChooser(".");
+            JFileChooser fileChooser = FileChooserUtil.create(".");
             fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
             fileChooser.showOpenDialog(MainFrame.getContext());
             File selectedFile = fileChooser.getSelectedFile();

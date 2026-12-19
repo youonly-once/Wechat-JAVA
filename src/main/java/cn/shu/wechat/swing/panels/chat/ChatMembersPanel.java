@@ -26,7 +26,6 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -81,17 +80,17 @@ public class ChatMembersPanel extends ParentAvailablePanel {
 
     private void initComponents() {
         setBorder(new LineBorder(Colors.LIGHT_GRAY));
-        setBackground(Colors.FONT_WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
 
         setPreferredSize(new Dimension(ROOM_MEMBER_PANEL_WIDTH, MainFrame.getContext().currentWindowHeight / 2));
         setVisible(false);
         listView.setScrollBarColor(Colors.SCROLL_BAR_THUMB, Colors.WINDOW_BACKGROUND);
-        listView.setContentPanelBackground(Colors.FONT_WHITE);
-        listView.getContentPanel().setBackground(Colors.FONT_WHITE);
+        listView.setContentPanelBackground(Colors.CARD_BACKGROUND);
+        listView.getContentPanel().setBackground(Colors.CARD_BACKGROUND);
         listView.getContentPanel().setLayout(new GridLayout(0, 8, 0, 0));
         listView.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         operationPanel.setPreferredSize(new Dimension(60, 80));
-        operationPanel.setBackground(Colors.FONT_WHITE);
+        operationPanel.setBackground(Colors.CARD_BACKGROUND);
 
 
         leaveButton = new RCButton("退出群聊", Colors.WINDOW_BACKGROUND_LIGHT, Colors.WINDOW_BACKGROUND, Colors.SCROLL_BAR_TRACK_LIGHT);

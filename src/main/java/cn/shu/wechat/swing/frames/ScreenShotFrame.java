@@ -1,6 +1,7 @@
 package cn.shu.wechat.swing.frames;
 
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.FileChooserUtil;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.utils.*;
 
@@ -904,7 +905,7 @@ public class ScreenShotFrame extends JFrame {
 
     //保存图像到文件
     public void saveImage() throws IOException {
-        JFileChooser jfc = new JFileChooser();
+        JFileChooser jfc = FileChooserUtil.create();
         jfc.setDialogTitle("保存");
 
         //文件过滤器，用户过滤可选择的文件

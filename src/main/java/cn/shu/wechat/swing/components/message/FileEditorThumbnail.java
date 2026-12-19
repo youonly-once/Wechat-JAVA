@@ -31,7 +31,7 @@ public class FileEditorThumbnail extends JPanel {
     private void initComponents() {
         setPreferredSize(new Dimension(100, 70));
         setMaximumSize(new Dimension(100, 70));
-        setBackground(Colors.FONT_WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
         setBorder(new LineBorder(Colors.LIGHT_GRAY));
 
         icon = new JLabel();

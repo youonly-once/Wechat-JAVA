@@ -7,11 +7,7 @@ import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.frames.ScheduledTaskEditDialog;
 import cn.shu.wechat.swing.frames.ScheduledTaskLogDialog;
 import cn.shu.wechat.swing.panels.ParentAvailablePanel;
-import cn.shu.wechat.task.schedule.JobOption;
-import cn.shu.wechat.task.schedule.JobParamSpec;
-import cn.shu.wechat.task.schedule.JobParamType;
-import cn.shu.wechat.task.schedule.ScheduledTaskService;
-import cn.shu.wechat.task.schedule.ScheduledTaskView;
+import cn.shu.wechat.task.schedule.*;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
@@ -42,12 +38,12 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
     private static ScheduledTaskPanel context;
 
     private static final Color PAGE_BACKGROUND = Colors.WINDOW_BACKGROUND;
-    private static final Color CARD_BORDER = new Color(237, 237, 237);
-    private static final Color TEXT_SECONDARY = new Color(153, 153, 153);
-    private static final Color TEXT_TERTIARY = new Color(178, 178, 178);
+    private static final Color CARD_BORDER = Colors.LIGHT_GRAY;
+    private static final Color TEXT_SECONDARY = Colors.TEXT_SECONDARY;
+    private static final Color TEXT_TERTIARY = Colors.TEXT_SECONDARY;
     private static final Color CHIP_GREEN_BACKGROUND = new Color(234, 247, 236);
     private static final Color CHIP_GRAY_BACKGROUND = new Color(243, 243, 243);
-    private static final Color DIVIDER = new Color(238, 238, 238);
+    private static final Color DIVIDER = Colors.LIGHT_GRAY;
 
     private static final String CARD_LIST = "LIST";
     private static final String CARD_EMPTY = "EMPTY";
@@ -125,7 +121,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
 
     private JPanel createHeader() {
         JPanel header = new JPanel(new BorderLayout(16, 0));
-        header.setBackground(Color.WHITE);
+        header.setBackground(Colors.CARD_BACKGROUND);
         header.setBorder(new javax.swing.border.CompoundBorder(
                 new MatteBorder(0, 0, 1, 0, DIVIDER),
                 new EmptyBorder(14, 22, 14, 22)));
@@ -160,7 +156,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
 
     private JPanel createFooter() {
         JPanel footer = new JPanel(new BorderLayout());
-        footer.setBackground(Color.WHITE);
+        footer.setBackground(Colors.CARD_BACKGROUND);
         footer.setBorder(new javax.swing.border.CompoundBorder(
                 new MatteBorder(1, 0, 0, 0, DIVIDER),
                 new EmptyBorder(9, 22, 9, 22)));
@@ -262,7 +258,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
     }
 
     private JPanel createTaskCard(ScheduledTaskView task) {
-        RoundedPanel card = new RoundedPanel(12, Color.WHITE, CARD_BORDER);
+        RoundedPanel card = new RoundedPanel(12, Colors.CARD_BACKGROUND, CARD_BORDER);
         card.setLayout(new BorderLayout(16, 0));
         card.setBorder(new EmptyBorder(18, 20, 18, 20));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -315,7 +311,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         boolean hasParams = !paramSummary.isEmpty();
         JLabel paramLabel = new JLabel(hasParams ? paramSummary : "无任务参数");
         paramLabel.setFont(FontUtil.getDefaultFont(13));
-        paramLabel.setForeground(hasParams ? new Color(110, 110, 110) : TEXT_TERTIARY);
+        paramLabel.setForeground(hasParams ? Colors.TEXT_SECONDARY : TEXT_TERTIARY);
         paramLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         paramLabel.setToolTipText(hasParams ? "任务参数：" + formatFullParams(task) : "该任务没有声明参数");
 
@@ -420,10 +416,10 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         JButton runButton = new LinkButton("立即执行", Colors.MAIN_COLOR_DARKER);
         runButton.addActionListener(e -> runTaskNow(task, runButton));
 
-        JButton logButton = new LinkButton("执行日志", new Color(90, 90, 90));
+        JButton logButton = new LinkButton("执行日志", Colors.TEXT_SECONDARY);
         logButton.addActionListener(e -> new ScheduledTaskLogDialog(MainFrame.getContext(), task, this).setVisible(true));
 
-        JButton editButton = new LinkButton("编辑", new Color(90, 90, 90));
+        JButton editButton = new LinkButton("编辑", Colors.TEXT_SECONDARY);
         editButton.addActionListener(e -> openEditDialog(task));
 
         JButton deleteButton = new LinkButton("移除", Colors.RED);
@@ -543,7 +539,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
 
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(FontUtil.getDefaultFont(16, Font.BOLD));
-        titleLabel.setForeground(new Color(120, 120, 120));
+        titleLabel.setForeground(Colors.TEXT_SECONDARY);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel hintLabel = new JLabel(hint);

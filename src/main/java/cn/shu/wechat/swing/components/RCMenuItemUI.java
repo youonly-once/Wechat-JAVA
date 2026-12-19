@@ -29,7 +29,7 @@ public class RCMenuItemUI extends BasicMenuItemUI {
         super.installUI(c);
 
         c.setPreferredSize(new Dimension(width, height));
-        c.setBackground(Colors.FONT_WHITE);
+        c.setBackground(Colors.CARD_BACKGROUND);
         c.setFont(FontUtil.getDefaultFont(12));
         c.setBorder(null);
         selectionForeground = Colors.FONT_BLACK;

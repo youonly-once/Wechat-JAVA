@@ -20,7 +20,7 @@ public class RoomMembersItemViewHolder extends ViewHolder {
 
     private void initView() {
         setPreferredSize(new Dimension(40, 70));
-        setBackground(Color.WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
         // setBorder(new RCBorder(RCBorder.BOTTOM, new Color(235, 235, 235)));
         setOpaque(true);
         setLayout(new BorderLayout(0, 0));

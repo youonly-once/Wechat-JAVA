@@ -16,7 +16,7 @@ public class RCPasswordField extends JPasswordField {
     private DocumentListener documentListener;
 
     public RCPasswordField() {
-        setBackground(Colors.FONT_WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
         setForeground(Colors.FONT_BLACK);
         setCaretColor(Color.GRAY);
         setBorder(null);

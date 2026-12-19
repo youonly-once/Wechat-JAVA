@@ -9,6 +9,7 @@ import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.RCMenuItemUI;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.components.SizeAutoAdjustTextArea;
 import cn.shu.wechat.swing.frames.ForwardMsgDialog;
 import cn.shu.wechat.swing.frames.MainFrame;
@@ -31,7 +32,7 @@ import java.util.concurrent.locks.LockSupport;
  * Created by 舒新胜 on 2017/6/5.
  */
 @Log4j2
-public class MessagePopupMenu extends JPopupMenu {
+public class MessagePopupMenu extends RCPopupMenu {
     private WxRespConstant.WXReceiveMsgCodeEnum messageType;
     private final JMenuItem showPathItem = new JMenuItem("文件夹");
     private final JMenuItem revokeItem = new JMenuItem("撤回");
@@ -200,7 +201,7 @@ public class MessagePopupMenu extends JPopupMenu {
         this.add(showPathItem);
         this.add(asrItem, Math.min(1, getComponentCount()));
         setBorder(new LineBorder(Colors.SCROLL_BAR_TRACK_LIGHT));
-        setBackground(Colors.FONT_WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
     }
 
     private String getFilePath() {

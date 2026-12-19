@@ -8,6 +8,7 @@ import cn.shu.wechat.swing.media.SoundPlayer;
 import cn.shu.wechat.swing.panels.RightPanel;
 import cn.shu.wechat.swing.panels.left.LeftPanel;
 import cn.shu.wechat.swing.panels.left.TabOperationPanel;
+import cn.shu.wechat.swing.theme.ThemeManager;
 import cn.shu.wechat.utils.*;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
@@ -332,6 +333,9 @@ public class MainFrame extends JFrame {
                 log.error(e.getMessage(),e);
             }
         }
+
+        // 主题默认配色需要在 LookAndFeel 安装之后写入，之后创建的组件才能跟随主题
+        ThemeManager.installUiDefaults();
 
         setListeners();
 

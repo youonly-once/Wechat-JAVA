@@ -159,7 +159,7 @@ public class UserInfoPanel extends ParentAvailablePanel {
         private void initView(){
             setLayout(new FlowLayout(FlowLayout.LEFT,20,0));
             nameLabel.setForeground(Color.GRAY);
-            valueLabel.setForeground(Color.BLACK);
+            valueLabel.setForeground(Colors.TEXT_PRIMARY);
             valueLabel.setEditable(true);
             valueLabel.addKeyListener(new KeyListener() {
                 @Override

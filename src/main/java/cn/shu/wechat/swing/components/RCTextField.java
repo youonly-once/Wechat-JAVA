@@ -16,7 +16,7 @@ public class RCTextField extends JTextField {
     private DocumentListener documentListener;
 
     public RCTextField() {
-        setBackground(Colors.FONT_WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
         setForeground(Colors.FONT_BLACK);
         setCaretColor(Color.GRAY);
         setBorder(null);

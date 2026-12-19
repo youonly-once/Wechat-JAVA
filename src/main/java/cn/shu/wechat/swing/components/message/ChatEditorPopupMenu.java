@@ -2,6 +2,7 @@ package cn.shu.wechat.swing.components.message;
 
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.RCMenuItemUI;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.components.RCTextEditor;
 import cn.shu.wechat.utils.ClipboardUtil;
 
@@ -13,7 +14,7 @@ import java.awt.event.ActionEvent;
 /**
  * Created by 舒新胜 on 2017/6/5.
  */
-public class ChatEditorPopupMenu extends JPopupMenu {
+public class ChatEditorPopupMenu extends RCPopupMenu {
     JMenuItem selectAllItem = new JMenuItem("全选");
     JMenuItem copyItem = new JMenuItem("复制");
     JMenuItem cutItem = new JMenuItem("剪切");
@@ -95,7 +96,7 @@ public class ChatEditorPopupMenu extends JPopupMenu {
         this.add(deleteItem);
 
         setBorder(new LineBorder(Colors.SCROLL_BAR_TRACK_LIGHT));
-        setBackground(Colors.FONT_WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
     }
 
     @Override

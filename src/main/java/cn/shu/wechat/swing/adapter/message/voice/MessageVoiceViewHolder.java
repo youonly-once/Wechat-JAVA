@@ -2,10 +2,7 @@ package cn.shu.wechat.swing.adapter.message.voice;
 
 import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
-import cn.shu.wechat.swing.components.CountDownJLabel;
-import cn.shu.wechat.swing.components.GradientProgressBarUI;
-import cn.shu.wechat.swing.components.RCProgressBar;
-import cn.shu.wechat.swing.components.SizeAutoAdjustTextArea;
+import cn.shu.wechat.swing.components.*;
 import cn.shu.wechat.swing.components.message.RCAttachmentMessageBubble;
 import cn.shu.wechat.swing.media.Mp3Player;
 import cn.shu.wechat.swing.media.VoicePlaybackListenerImpl;
@@ -78,7 +75,7 @@ public abstract class MessageVoiceViewHolder extends BaseMessageViewHolder {
         asrTextArea.setEditable(false);
 
         // 容器面板：负责 padding 和白色背景，与 SizeAutoAdjustTextArea 完全解耦
-        asrPanel.setBackground(Color.WHITE);
+        asrPanel.setBackground(Colors.CARD_BACKGROUND);
         asrPanel.setOpaque(true);
         asrPanel.setBorder(new EmptyBorder(4, 6, 8, 0));
         asrPanel.setVisible(false);

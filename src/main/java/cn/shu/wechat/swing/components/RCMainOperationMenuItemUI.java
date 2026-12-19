@@ -15,7 +15,7 @@ public class RCMainOperationMenuItemUI extends BasicMenuItemUI {
         super.installUI(c);
 
         c.setPreferredSize(new Dimension(150, 40));
-        c.setBackground(Colors.FONT_WHITE);
+        c.setBackground(Colors.CARD_BACKGROUND);
         c.setFont(FontUtil.getDefaultFont(13));
         c.setBorder(new RCBorder(RCBorder.BOTTOM, Colors.LIGHT_GRAY));
 

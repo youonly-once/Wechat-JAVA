@@ -24,7 +24,7 @@ public class SearchResultUserItemViewHolder extends SearchResultItemViewHolder {
     private void initComponents() {
         setPreferredSize(new Dimension(100, 50));
         setBackground(Colors.WINDOW_BACKGROUND);
-        setBorder(new RCBorder(RCBorder.BOTTOM,Color.WHITE));
+        setBorder(new RCBorder(RCBorder.BOTTOM, Colors.CARD_BACKGROUND));
         setOpaque(true);
         setForeground(Colors.DARK);
 

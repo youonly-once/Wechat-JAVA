@@ -80,7 +80,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                 @Override
                 public void mouseExited(MouseEvent e) {
-                    viewHolder.setBackground(Color.WHITE);
+                    viewHolder.setBackground(Colors.CARD_BACKGROUND);
 
                 }
             });
@@ -101,7 +101,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                 @Override
                 public void mouseExited(MouseEvent e) {
-                    viewHolder.setBackground(Color.WHITE);
+                    viewHolder.setBackground(Colors.CARD_BACKGROUND);
 
                 }
 
@@ -128,7 +128,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
                     @Override
                     public void mouseClicked(MouseEvent e) {
                         if (selectedViewHolder != null){
-                            selectedViewHolder.setBackground(Color.WHITE);
+                            selectedViewHolder.setBackground(Colors.CARD_BACKGROUND);
                         }
                         selectedViewHolder = viewHolder;
                         viewHolder.setBackground(Colors.ITEM_SELECTED_LIGHT);
@@ -143,7 +143,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                         for (RoomMembersItemViewHolder holder : viewHolders) {
                             if (holder != viewHolder) {
-                                holder.setBackground(Color.WHITE);
+                                holder.setBackground(Colors.CARD_BACKGROUND);
                             }
                         }
 
@@ -156,7 +156,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                     @Override
                     public void mouseExited(MouseEvent e) {
-                        viewHolder.setBackground(Color.WHITE);
+                        viewHolder.setBackground(Colors.CARD_BACKGROUND);
 
                     }
                 });

@@ -24,6 +24,7 @@ public class MessageEditorExpressionItemLabel extends JLabel {
         this.setPreferredSize(size);
         this.setIcon(icon);
         this.setOpaque(true);
+        this.setBackground(cn.shu.wechat.swing.components.Colors.WINDOW_BACKGROUND);
         this.setHorizontalAlignment(SwingConstants.CENTER);
         this.setVerticalAlignment(SwingConstants.CENTER);
         icon.setDescription(code+"&"+icon.getDescription());

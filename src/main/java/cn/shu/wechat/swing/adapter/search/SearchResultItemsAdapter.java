@@ -7,6 +7,7 @@ import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.SearchResultItem;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.helper.AttachmentIconHelper;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
@@ -356,7 +357,7 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         }
     }
 
-    class SearchResultItemJPopupMenu extends JPopupMenu {
+    class SearchResultItemJPopupMenu extends RCPopupMenu {
 
         @Setter
         private String tag;

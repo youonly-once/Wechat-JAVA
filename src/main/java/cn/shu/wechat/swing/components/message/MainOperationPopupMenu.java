@@ -3,6 +3,7 @@ package cn.shu.wechat.swing.components.message;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.RCMainOperationMenuItemUI;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.frames.CreateGroupDialog;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.frames.SystemConfigDialog;
@@ -20,7 +21,7 @@ import java.awt.event.ActionEvent;
  * @author 舒新胜
  * @date 2017/6/5
  */
-public class MainOperationPopupMenu extends JPopupMenu {
+public class MainOperationPopupMenu extends RCPopupMenu {
     public MainOperationPopupMenu() {
         initMenuItem();
     }
@@ -109,7 +110,7 @@ public class MainOperationPopupMenu extends JPopupMenu {
         this.add(setting);
 
         setBorder(new LineBorder(Colors.SCROLL_BAR_TRACK_LIGHT));
-        setBackground(Colors.FONT_WHITE);
+        setBackground(Colors.CARD_BACKGROUND);
     }
 
     /**

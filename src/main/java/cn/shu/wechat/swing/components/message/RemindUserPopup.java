@@ -1,6 +1,7 @@
 package cn.shu.wechat.swing.components.message;
 
 import cn.shu.wechat.swing.adapter.ViewHolder;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import lombok.Setter;
 
@@ -13,7 +14,7 @@ import java.util.List;
 /**
  * Created by 舒新胜 on 21/06/2017.
  */
-public class RemindUserPopup extends JPopupMenu {
+public class RemindUserPopup extends RCPopupMenu {
     @Setter
     private List<String> users;
     private String roomId = "";

@@ -1,8 +1,8 @@
 package cn.shu.wechat.swing.frames;
 
-
 import cn.shu.wechat.swing.ImageViewer.ImageLabel;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.FileChooserUtil;
 import cn.shu.wechat.swing.components.RCMenuItemUI;
 import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.OSUtil;
@@ -321,7 +321,7 @@ public class ImageViewerFrame extends JFrame {
         saveAsItem.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                JFileChooser chooser = new JFileChooser();
+                JFileChooser chooser = FileChooserUtil.create();
                 chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
                 chooser.setDialogType(JFileChooser.SAVE_DIALOG);
                 chooser.showDialog(ImageViewerFrame.this, "保存");

@@ -5,6 +5,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
+import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
@@ -165,7 +166,7 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
         }
     }
 
-    class RoomItemJPopupMenu extends JPopupMenu {
+    class RoomItemJPopupMenu extends RCPopupMenu {
         @Setter
         private int position;
         @Setter
