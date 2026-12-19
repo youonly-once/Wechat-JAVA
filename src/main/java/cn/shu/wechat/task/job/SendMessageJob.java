@@ -7,6 +7,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.subtype.TextMessage;
+import cn.shu.wechat.task.schedule.JobParamType;
 import cn.shu.wechat.task.schedule.WechatJob;
 import cn.shu.wechat.task.schedule.WechatJobTask;
 import lombok.extern.log4j.Log4j2;
@@ -24,7 +25,12 @@ import java.util.List;
         name = "定时发送消息",
         description = "按 Cron 表达式给指定联系人发送一条文本消息，接收人按备注名匹配",
         cron = "0 0 9 * * ?",
-        params = {"接收人备注名", "消息内容"}
+        params = {
+                @WechatJob.JobParam(name = "接收人备注名", type = JobParamType.CONTACT,
+                        description = "按备注名匹配，未命中时用显示名兜底"),
+                @WechatJob.JobParam(name = "消息内容", type = JobParamType.MULTILINE,
+                        description = "支持多行文本")
+        }
 )
 public class SendMessageJob implements WechatJobTask {
 

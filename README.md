@@ -24,7 +24,7 @@
 | 🤖 | **AI 自动回复** | 接入 Ollama / OpenAI / 阿里 DashScope / 通义 等大模型，支持个人 + 群聊 @触发 |
 | 🧠 | **AI 工具调用（Tool Calling）** | 大模型可直接调用微信发送工具，@机器人 时按需发送文本 / 图片 / 文件 |
 | 🔌 | **MCP 服务端** | 内置 Spring AI MCP Server（HTTP + SSE），把微信发送能力暴露给任意 MCP 客户端 |
-| ⏱️ | **定时任务中心** | Quartz + Cron 可视化增删改、启停、立即执行，任务参数可在页面上配置 |
+| ⏱️ | **定时任务中心** | Quartz + Cron 可视化增删改、启停、立即执行；同一任务可建多份配置（参数不同） |
 | ✉️ | **定时发送消息** | 按 Cron 周期向指定备注名的联系人自动发送文本消息（接收人 + 内容两个参数） |
 | 📝 | **执行日志** | 每次执行自动落库（成功 / 失败 / 运行中），分页查看、双击看详情 |
 | 🛡️ | **防撤回** | 拦截文字/图片/语音/视频/文件等消息撤回，支持延迟撤回 |
@@ -365,6 +365,8 @@ public String sendEmojiMessage(
 
 基于 Quartz + SQLite 持久化的任务管理页面：支持搜索、新建、编辑、启停、立即执行、查看执行日志与移除任务，**不改一行代码就能配置调度**。
 
+> 🧩 **同一个任务可以重复创建多份配置**：例如「定时发送消息」可以给不同联系人、不同时间各建一份，各自独立的 Cron、参数、下次执行时间与执行日志。任务卡片会显示「配置 #编号」和参数行，同名任务也能一眼区分；点「编辑」即可看到该配置自己填写的参数。
+
 ![定时任务页面](docs/images/scheduled-task-page.png)
 
 ### 新建 / 编辑任务
@@ -372,7 +374,7 @@ public String sendEmojiMessage(
 ![新建定时任务](docs/images/scheduled-task-edit.png)
 
 - **选择任务**：列出项目中所有带 `@WechatJob` 注解的实现类
-- **任务参数**：随所选任务动态生成输入框（例如「定时发送消息」需要「接收人备注名」+「消息内容」），每个任务配置互不影响
+- **任务参数**：所有任务共用这一个对话框，参数控件按注解里声明的类型自动渲染（单行文本 / 多行文本 / 数字 / 开关 / 下拉 / 联系人），新增任务只写声明，不写界面
 - **Cron 表达式**：常用频率一键填充（每 5 分钟 / 每小时 / 每天 09:00 / 每周一 09:00），并实时预览下次执行时间
 - **启用任务**：关闭后仅暂停调度，配置与历史日志仍保留
 
@@ -393,7 +395,7 @@ public String sendEmojiMessage(
 
 ### 扩展自己的任务
 
-新增一个实现 `WechatJobTask` 的类并加上 `@WechatJob` 注解，启动后会自动出现在新建任务的下拉框里：
+新增一个实现 `WechatJobTask` 的类并加上 `@WechatJob` 注解，启动后会自动出现在新建任务的下拉框里。参数用 `@WechatJob.JobParam` 声明类型和说明，界面由统一对话框按声明渲染：
 
 ```java
 @Log4j2
@@ -401,7 +403,12 @@ public String sendEmojiMessage(
         name = "定时发送消息",
         description = "按 Cron 表达式给指定联系人发送一条文本消息，接收人按备注名匹配",
         cron = "0 0 9 * * ?",
-        params = {"接收人备注名", "消息内容"}
+        params = {
+                @WechatJob.JobParam(name = "接收人备注名", type = JobParamType.CONTACT,
+                        description = "按备注名匹配，未命中时用显示名兜底"),
+                @WechatJob.JobParam(name = "消息内容", type = JobParamType.MULTILINE,
+                        description = "支持多行文本")
+        }
 )
 public class SendMessageJob implements WechatJobTask {
 
@@ -419,7 +426,18 @@ public class SendMessageJob implements WechatJobTask {
 | `name` | 任务名称，展示在页面与执行日志中 |
 | `description` | 任务描述，新建任务时自动填入 |
 | `cron` | 默认 Cron 表达式（秒 分 时 日 月 周） |
-| `params` | 参数名称列表，数量与顺序需和 `execute(List<String> params)` 一致，决定页面上生成几个参数输入框 |
+| `params` | 参数声明列表，数量与顺序需和 `execute(List<String> params)` 一致，决定页面上渲染哪些参数控件 |
+
+| 参数属性 | 说明 |
+|----------|------|
+| `name` | 参数名称，同时作为界面字段标签 |
+| `type` | 控件类型：`TEXT`（单行文本）、`MULTILINE`（多行文本）、`NUMBER`（数字）、`SWITCH`（开关，保存 `true` / `false`）、`SELECT`（下拉单选）、`CONTACT`（联系人备注名） |
+| `required` | 是否必填，默认 `true`；`SWITCH` 忽略该项 |
+| `description` | 参数说明，显示在输入框下方 |
+| `defaultValue` | 默认值，新建任务时预填 |
+| `options` | `SELECT` 的可选项，保存时会校验取值 |
+
+> 💡 **为什么任务再多也只需要一套界面**：页面只认识「参数声明」这一份元数据，不认识具体任务。控件类型、必填校验、卡片上的参数摘要全部由声明推导，所以新增任务 = 新增一个类 + 一段声明，UI 一行都不用改。
 
 ---
 

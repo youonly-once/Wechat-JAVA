@@ -23,9 +23,9 @@ public class JobOption {
     private final String defaultCron;
 
     /**
-     * 任务参数名称，用于新建任务时动态渲染参数输入框
+     * 任务参数声明，用于新建任务时按类型动态渲染参数控件
      */
-    private final List<String> paramLabels;
+    private final List<JobParamSpec> params;
 
     @Override
     public String toString() {

@@ -8,6 +8,8 @@ import cn.shu.wechat.swing.frames.ScheduledTaskEditDialog;
 import cn.shu.wechat.swing.frames.ScheduledTaskLogDialog;
 import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.task.schedule.JobOption;
+import cn.shu.wechat.task.schedule.JobParamSpec;
+import cn.shu.wechat.task.schedule.JobParamType;
 import cn.shu.wechat.task.schedule.ScheduledTaskService;
 import cn.shu.wechat.task.schedule.ScheduledTaskView;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
@@ -288,23 +290,34 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         name.setFont(FontUtil.getDefaultFont(17, Font.BOLD));
         name.setForeground(Colors.DARKER);
 
+        // 同一个任务可以有多份配置，用配置编号区分，避免同名任务看起来一模一样
+        JLabel idChip = new Chip("配置 #" + task.getId(), TEXT_SECONDARY, CHIP_GRAY_BACKGROUND);
         JLabel cronChip = new Chip("cron  " + task.getCron(), Colors.MAIN_COLOR_DARKER, CHIP_GREEN_BACKGROUND);
         JLabel statusChip = task.isEnabled()
                 ? new Chip("已启用", Colors.MAIN_COLOR_DARKER, CHIP_GREEN_BACKGROUND)
                 : new Chip("已停用", TEXT_SECONDARY, CHIP_GRAY_BACKGROUND);
 
         titleRow.add(name);
+        titleRow.add(idChip);
         titleRow.add(cronChip);
         titleRow.add(statusChip);
 
         String description = task.getDescription() == null || task.getDescription().isBlank()
                 ? "暂无任务描述" : task.getDescription();
-        String paramSummary = formatParams(task);
-        JLabel descLabel = new JLabel(paramSummary.isEmpty() ? description : description + "　" + paramSummary);
+        JLabel descLabel = new JLabel(description);
         descLabel.setFont(FontUtil.getDefaultFont(14));
         descLabel.setForeground(TEXT_SECONDARY);
         descLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        descLabel.setToolTipText(paramSummary.isEmpty() ? description : description + "　" + formatFullParams(task));
+        descLabel.setToolTipText(description);
+
+        // 参数单独一行展示，同名任务的差异一眼可见
+        String paramSummary = formatParams(task);
+        boolean hasParams = !paramSummary.isEmpty();
+        JLabel paramLabel = new JLabel(hasParams ? paramSummary : "无任务参数");
+        paramLabel.setFont(FontUtil.getDefaultFont(13));
+        paramLabel.setForeground(hasParams ? new Color(110, 110, 110) : TEXT_TERTIARY);
+        paramLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        paramLabel.setToolTipText(hasParams ? "任务参数：" + formatFullParams(task) : "该任务没有声明参数");
 
         String nextText = task.isEnabled()
                 ? "下次执行 " + (task.getNextFireTime() == null ? "--" : task.getNextFireTime())
@@ -329,9 +342,11 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         info.add(titleRow);
         info.add(Box.createVerticalStrut(6));
         info.add(descLabel);
-        info.add(Box.createVerticalStrut(8));
-        info.add(nextLabel);
         info.add(Box.createVerticalStrut(4));
+        info.add(paramLabel);
+        info.add(Box.createVerticalStrut(6));
+        info.add(nextLabel);
+        info.add(Box.createVerticalStrut(3));
         info.add(lastLabel);
         return info;
     }
@@ -355,22 +370,36 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         if (params == null || params.isEmpty()) {
             return "";
         }
-        List<String> labels = service().getJobParamLabels(task.getBeanName());
+        List<JobParamSpec> specs = service().getJobParams(task.getBeanName());
         StringBuilder summary = new StringBuilder();
         for (int i = 0; i < params.size(); i++) {
             if (i > 0) {
                 summary.append(" ｜ ");
             }
-            if (i < labels.size()) {
-                summary.append(labels.get(i)).append("：");
+            JobParamSpec spec = i < specs.size() ? specs.get(i) : null;
+            if (spec != null) {
+                summary.append(spec.name()).append("：");
             }
-            String value = params.get(i) == null ? "" : params.get(i).trim();
-            if (abbreviate && value.length() > 12) {
-                value = value.substring(0, 12) + "…";
+            String value = formatParamValue(spec, params.get(i));
+            if (abbreviate && value.length() > 26) {
+                value = value.substring(0, 26) + "…";
             }
             summary.append(value);
         }
         return summary.toString();
+    }
+
+    /**
+     * 按参数类型格式化展示值：开关显示开 / 关，多行文本合并为一行
+     */
+    private String formatParamValue(JobParamSpec spec, String value) {
+        if (value == null) {
+            return "";
+        }
+        if (spec != null && spec.type() == JobParamType.SWITCH) {
+            return Boolean.parseBoolean(value) ? "开" : "关";
+        }
+        return value.replaceAll("\\s+", " ").trim();
     }
 
     private JPanel createTaskActions(ScheduledTaskView task) {

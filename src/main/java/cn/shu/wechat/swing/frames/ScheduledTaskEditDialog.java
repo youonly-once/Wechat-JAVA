@@ -5,6 +5,8 @@ import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.RCButton;
 import cn.shu.wechat.swing.components.RCSwitch;
 import cn.shu.wechat.task.schedule.JobOption;
+import cn.shu.wechat.task.schedule.JobParamSpec;
+import cn.shu.wechat.task.schedule.JobParamType;
 import cn.shu.wechat.task.schedule.ScheduledTaskService;
 import cn.shu.wechat.task.schedule.ScheduledTaskView;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
@@ -25,10 +27,12 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * 定时任务新建 / 编辑对话框。
  * 支持任务选择、任务参数填写、Cron 快捷模板、下次执行时间预览与启停设置。
+ * 所有任务共用本对话框：参数控件按 {@link JobParamSpec} 声明动态生成，新增任务无需新增界面。
  *
  * @author 舒新胜
  */
@@ -36,6 +40,10 @@ import java.util.List;
 public class ScheduledTaskEditDialog extends JDialog {
 
     private static final int DIALOG_WIDTH = 560;
+
+    private static final int FIELD_HEIGHT = 36;
+    private static final int MULTILINE_FIELD_HEIGHT = 84;
+    private static final int SWITCH_FIELD_HEIGHT = 24;
 
     private static final Color TEXT_SECONDARY = new Color(153, 153, 153);
     private static final Color TEXT_TERTIARY = new Color(178, 178, 178);
@@ -59,21 +67,21 @@ public class ScheduledTaskEditDialog extends JDialog {
     private RCButton cancelButton;
 
     /**
-     * 当前任务声明的参数名称，随所选任务变化
+     * 当前任务声明的参数，随所选任务变化
      */
-    private final List<String> paramLabels = new ArrayList<>();
+    private final List<JobParamSpec> jobParams = new ArrayList<>();
 
     /**
-     * 参数输入框，顺序与 {@link #paramLabels} 一致
+     * 参数编辑器，顺序与 {@link #jobParams} 一致
      */
-    private final List<RoundedTextField> paramFields = new ArrayList<>();
+    private final List<ParamEditor> paramEditors = new ArrayList<>();
 
     private JPanel paramsPanel;
 
     /**
-     * 需要预留的参数行数：新建时取所有待选任务中参数最多的一个，避免切换任务后高度不够
+     * 需要预留的参数区域高度：新建时取所有待选任务中参数区域最高的一份，避免切换任务后高度不够
      */
-    private int reservedParamRows;
+    private int reservedParamHeight;
 
     /**
      * 新建任务
@@ -85,9 +93,12 @@ public class ScheduledTaskEditDialog extends JDialog {
         this.editingTask = null;
         this.onSaved = onSaved;
         if (!options.isEmpty()) {
-            paramLabels.addAll(options.get(0).getParamLabels());
+            jobParams.addAll(options.get(0).getParams());
         }
-        reservedParamRows = options.stream().mapToInt(option -> option.getParamLabels().size()).max().orElse(0);
+        reservedParamHeight = options.stream()
+                .mapToInt(option -> paramAreaHeight(option.getParams()))
+                .max()
+                .orElse(0);
 
         initComponents();
         initView();
@@ -104,8 +115,16 @@ public class ScheduledTaskEditDialog extends JDialog {
         this.options = List.of();
         this.editingTask = task;
         this.onSaved = onSaved;
-        paramLabels.addAll(service().getJobParamLabels(task.getBeanName()));
-        reservedParamRows = paramLabels.size();
+        // 参数声明优先取注解；任务实现已从代码中删除时，按已保存的参数值生成占位声明，保证参数可见可改
+        List<JobParamSpec> specs = service().getJobParams(task.getBeanName());
+        if (specs.isEmpty() && task.getParams() != null && !task.getParams().isEmpty()) {
+            specs = new ArrayList<>(task.getParams().size());
+            for (int i = 0; i < task.getParams().size(); i++) {
+                specs.add(new JobParamSpec("参数 " + (i + 1), JobParamType.TEXT, false, "", "", List.of()));
+            }
+        }
+        jobParams.addAll(specs);
+        reservedParamHeight = paramAreaHeight(jobParams);
 
         initComponents();
         initView();
@@ -114,7 +133,7 @@ public class ScheduledTaskEditDialog extends JDialog {
     }
 
     private void initComponents() {
-        int height = (createMode ? 530 : 500) + reservedParamRows * 62;
+        int height = (createMode ? 530 : 540) + reservedParamHeight;
         setTitle(createMode ? "新建定时任务" : "编辑定时任务");
         setUndecorated(true);
         setResizable(false);
@@ -255,49 +274,163 @@ public class ScheduledTaskEditDialog extends JDialog {
     }
 
     /**
-     * 按任务声明的参数重建参数输入框
+     * 按任务声明的参数重建参数控件
      *
-     * @param labels 参数名称
+     * @param specs  参数声明
      * @param values 已有参数值，新建时传 null
      */
-    private void rebuildParams(List<String> labels, List<String> values) {
-        paramLabels.clear();
-        paramLabels.addAll(labels);
-        paramFields.clear();
+    private void rebuildParams(List<JobParamSpec> specs, List<String> values) {
+        jobParams.clear();
+        jobParams.addAll(specs);
+        paramEditors.clear();
         paramsPanel.removeAll();
-        for (int i = 0; i < labels.size(); i++) {
-            RoundedTextField field = new RoundedTextField();
-            field.setFont(FontUtil.getDefaultFont(14));
-            if (values != null && i < values.size() && values.get(i) != null) {
-                field.setText(values.get(i));
-            }
-            paramFields.add(field);
+        for (int i = 0; i < specs.size(); i++) {
+            JobParamSpec spec = specs.get(i);
+            String value = values != null && i < values.size() && values.get(i) != null
+                    ? values.get(i) : spec.defaultValue();
+            ParamEditor editor = createParamEditor(spec, value);
+            paramEditors.add(editor);
             if (i > 0) {
                 paramsPanel.add(Box.createVerticalStrut(12));
             }
-            JPanel fieldRow = createFieldRow(labels.get(i), field);
+            JPanel fieldRow = createParamRow(spec, editor.view());
             fieldRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, fieldRow.getPreferredSize().height));
             paramsPanel.add(fieldRow);
         }
-        paramsPanel.setVisible(!labels.isEmpty());
+        paramsPanel.setVisible(!specs.isEmpty());
         paramsPanel.revalidate();
         paramsPanel.repaint();
     }
 
     /**
-     * 读取并校验参数输入框，参数缺失时返回 null
+     * 按参数类型创建输入控件，所有类型都统一为「读取字符串值」，便于保存
+     */
+    private ParamEditor createParamEditor(JobParamSpec spec, String rawValue) {
+        String value = rawValue == null ? "" : rawValue;
+        switch (spec.type()) {
+            case MULTILINE -> {
+                RoundedTextArea area = new RoundedTextArea();
+                area.setFont(FontUtil.getDefaultFont(14));
+                area.setText(value);
+                JScrollPane scroll = new JScrollPane(area);
+                scroll.setBorder(null);
+                scroll.setOpaque(false);
+                scroll.getViewport().setOpaque(false);
+                scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+                scroll.setPreferredSize(new Dimension(400, MULTILINE_FIELD_HEIGHT));
+                scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, MULTILINE_FIELD_HEIGHT));
+                return new ParamEditor(spec, scroll, () -> area.getText().trim());
+            }
+            case SWITCH -> {
+                RCSwitch toggle = new RCSwitch();
+                toggle.setSelected(value.isEmpty()
+                        ? Boolean.parseBoolean(spec.defaultValue()) : Boolean.parseBoolean(value));
+                JPanel holder = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+                holder.setOpaque(false);
+                holder.add(toggle);
+                holder.setPreferredSize(new Dimension(400, SWITCH_FIELD_HEIGHT));
+                holder.setMaximumSize(new Dimension(Integer.MAX_VALUE, SWITCH_FIELD_HEIGHT));
+                return new ParamEditor(spec, holder, () -> toggle.isSelected() ? "true" : "false");
+            }
+            case SELECT -> {
+                JComboBox<String> combo = new JComboBox<>(spec.options().toArray(new String[0]));
+                combo.setFont(FontUtil.getDefaultFont(14));
+                combo.setBackground(Color.WHITE);
+                combo.setPreferredSize(new Dimension(400, FIELD_HEIGHT));
+                combo.setMaximumSize(new Dimension(Integer.MAX_VALUE, FIELD_HEIGHT));
+                if (!value.isEmpty()) {
+                    combo.setSelectedItem(value);
+                }
+                return new ParamEditor(spec, combo, () -> {
+                    Object selected = combo.getSelectedItem();
+                    return selected == null ? "" : selected.toString();
+                });
+            }
+            default -> {
+                // TEXT / NUMBER / CONTACT 都用单行输入，差异体现在占位提示与保存时的校验
+                RoundedTextField field = new RoundedTextField();
+                field.setFont(FontUtil.getDefaultFont(14));
+                field.setText(value);
+                if (spec.type() == JobParamType.CONTACT) {
+                    field.setToolTipText("填写联系人备注名，未命中备注时按显示名匹配");
+                } else if (spec.type() == JobParamType.NUMBER) {
+                    field.setToolTipText("只允许填写数字");
+                }
+                return new ParamEditor(spec, field, () -> field.getText().trim());
+            }
+        }
+    }
+
+    /**
+     * 参数行：标签（必填带 *）+ 控件 + 说明
+     */
+    private JPanel createParamRow(JobParamSpec spec, JComponent field) {
+        JPanel row = new JPanel();
+        row.setLayout(new BoxLayout(row, BoxLayout.Y_AXIS));
+        row.setOpaque(false);
+
+        String labelText = spec.name();
+        if (spec.required() && spec.type() != JobParamType.SWITCH) {
+            labelText = labelText + " *";
+        }
+        JLabel label = new JLabel(labelText);
+        label.setFont(FontUtil.getDefaultFont(13));
+        label.setForeground(TEXT_SECONDARY);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.add(label);
+        row.add(Box.createVerticalStrut(6));
+        row.add(field);
+        if (spec.hasDescription()) {
+            JLabel hint = new JLabel(spec.description());
+            hint.setFont(FontUtil.getDefaultFont(13));
+            hint.setForeground(TEXT_TERTIARY);
+            hint.setAlignmentX(Component.LEFT_ALIGNMENT);
+            row.add(Box.createVerticalStrut(4));
+            row.add(hint);
+        }
+        return row;
+    }
+
+    /**
+     * 读取并校验参数控件，必填项为空时返回 null
      */
     private List<String> collectParams() {
-        List<String> params = new ArrayList<>(paramLabels.size());
-        for (int i = 0; i < paramLabels.size(); i++) {
-            String value = i < paramFields.size() ? paramFields.get(i).getText().trim() : "";
-            if (value.isEmpty()) {
-                showFormError("请填写「" + paramLabels.get(i) + "」");
+        List<String> params = new ArrayList<>(paramEditors.size());
+        for (ParamEditor editor : paramEditors) {
+            String value = editor.valueGetter().get();
+            if (editor.spec().required() && editor.spec().type() != JobParamType.SWITCH && value.isEmpty()) {
+                showFormError("请填写「" + editor.spec().name() + "」");
                 return null;
             }
             params.add(value);
         }
         return params;
+    }
+
+    /**
+     * 参数区域总高度，用于计算对话框高度：不同控件的占用空间不同
+     */
+    private static int paramAreaHeight(List<JobParamSpec> specs) {
+        if (specs == null || specs.isEmpty()) {
+            return 0;
+        }
+        int height = (specs.size() - 1) * 12;
+        for (JobParamSpec spec : specs) {
+            height += paramRowHeight(spec);
+        }
+        return height;
+    }
+
+    private static int paramRowHeight(JobParamSpec spec) {
+        int fieldHeight = switch (spec.type()) {
+            case MULTILINE -> MULTILINE_FIELD_HEIGHT;
+            case SWITCH -> SWITCH_FIELD_HEIGHT;
+            default -> FIELD_HEIGHT;
+        };
+        // 标签 18 + 间距 6 + 控件 + 说明（可选） + 行间距
+        return 18 + 6 + fieldHeight + (spec.hasDescription() ? 19 : 0) + 4;
     }
 
     private JPanel createFieldRow(String labelText, JComponent field) {
@@ -326,7 +459,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         panel.setBackground(new Color(248, 248, 248));
         panel.setBorder(new EmptyBorder(12, 14, 12, 14));
 
-        JLabel name = new JLabel(editingTask.getTaskName());
+        JLabel name = new JLabel(editingTask.getTaskName() + "  ·  配置 #" + editingTask.getId());
         name.setFont(FontUtil.getDefaultFont(15, Font.BOLD));
         name.setForeground(Colors.DARKER);
         name.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -339,8 +472,54 @@ public class ScheduledTaskEditDialog extends JDialog {
         panel.add(name);
         panel.add(Box.createVerticalStrut(4));
         panel.add(beanName);
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 62));
+
+        // 回显当前配置的参数，避免同名任务在编辑时分不清是哪一份
+        String paramText = currentParamsText();
+        if (!paramText.isEmpty()) {
+            JLabel params = new JLabel(paramText);
+            params.setFont(FontUtil.getDefaultFont(13));
+            params.setForeground(new Color(110, 110, 110));
+            params.setAlignmentX(Component.LEFT_ALIGNMENT);
+            panel.add(Box.createVerticalStrut(4));
+            panel.add(params);
+        }
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 92));
         return panel;
+    }
+
+    /**
+     * 当前配置的参数回显文本，格式：参数名：值 ｜ 参数名：值
+     */
+    private String currentParamsText() {
+        List<String> values = editingTask.getParams();
+        if (values == null || values.isEmpty()) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder("当前参数：");
+        for (int i = 0; i < values.size(); i++) {
+            if (i > 0) {
+                text.append(" ｜ ");
+            }
+            JobParamSpec spec = i < jobParams.size() ? jobParams.get(i) : null;
+            if (spec != null) {
+                text.append(spec.name()).append("：");
+            }
+            text.append(formatParamValue(spec, values.get(i)));
+        }
+        return text.toString();
+    }
+
+    /**
+     * 按参数类型格式化展示值：开关显示开 / 关，多行文本合并为一行
+     */
+    private static String formatParamValue(JobParamSpec spec, String value) {
+        if (value == null) {
+            return "";
+        }
+        if (spec != null && spec.type() == JobParamType.SWITCH) {
+            return Boolean.parseBoolean(value) ? "开" : "关";
+        }
+        return value.replaceAll("\\s+", " ").trim();
     }
 
     private JPanel createCronRow() {
@@ -444,7 +623,7 @@ public class ScheduledTaskEditDialog extends JDialog {
             cronField.setText(editingTask.getCron());
             descriptionField.setText(editingTask.getDescription() == null ? "" : editingTask.getDescription());
             enabledSwitch.setSelected(editingTask.isEnabled());
-            rebuildParams(paramLabels, editingTask.getParams());
+            rebuildParams(jobParams, editingTask.getParams());
         }
         updatePreview();
     }
@@ -455,7 +634,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         }
         cronField.setText(option.getDefaultCron());
         descriptionField.setText(option.getDescription() == null ? "" : option.getDescription());
-        rebuildParams(option.getParamLabels(), null);
+        rebuildParams(option.getParams(), null);
         updatePreview();
     }
 
@@ -583,6 +762,53 @@ public class ScheduledTaskEditDialog extends JDialog {
         RoundedTextField() {
             setOpaque(false);
             setBorder(new EmptyBorder(0, 12, 0, 12));
+            setForeground(Colors.DARKER);
+            setCaretColor(Color.GRAY);
+            addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    focused = true;
+                    repaint();
+                }
+
+                @Override
+                public void focusLost(FocusEvent e) {
+                    focused = false;
+                    repaint();
+                }
+            });
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(new Color(248, 248, 248));
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+            g2.setColor(focused ? Colors.MAIN_COLOR : new Color(228, 228, 228));
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    /**
+     * 参数编辑器：把不同类型的控件统一成「读取字符串值」的入口
+     */
+    private record ParamEditor(JobParamSpec spec, JComponent view, Supplier<String> valueGetter) {
+    }
+
+    /**
+     * 圆角多行输入框，样式与单行输入框保持一致
+     */
+    private static class RoundedTextArea extends JTextArea {
+        private boolean focused;
+
+        RoundedTextArea() {
+            setOpaque(false);
+            setLineWrap(true);
+            setWrapStyleWord(true);
+            setBorder(new EmptyBorder(8, 12, 8, 12));
             setForeground(Colors.DARKER);
             setCaretColor(Color.GRAY);
             addFocusListener(new FocusAdapter() {

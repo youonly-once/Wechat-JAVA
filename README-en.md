@@ -24,7 +24,7 @@
 | 🤖 | **AI Auto-Reply** | Ollama / OpenAI / DashScope / Tongyi integration, personal + group @mention trigger |
 | 🧠 | **AI Tool Calling** | The model can invoke WeChat sending tools on demand: text / image / file |
 | 🔌 | **MCP Server** | Built-in Spring AI MCP Server (HTTP + SSE) exposing WeChat sending to any MCP client |
-| ⏱️ | **Scheduled Task Center** | Quartz + cron UI for create / edit / enable / run-now, with per-task parameters |
+| ⏱️ | **Scheduled Task Center** | Quartz + cron UI for create / edit / enable / run-now; one job can have multiple configurations |
 | ✉️ | **Scheduled Message Job** | Sends a text message to a contact (matched by remark name) on a cron schedule |
 | 📝 | **Execution Logs** | Every run persisted (success / fail / running), paged view with detail dialog |
 | 🛡️ | **Anti-Recall** | Intercepts revoked text / image / voice / video / file messages; supports delayed recall |
@@ -365,6 +365,8 @@ public String sendEmojiMessage(
 
 A Quartz + SQLite backed task page: search, create, edit, enable/disable, run now, view execution logs and remove tasks — **no code change needed to configure a schedule**.
 
+> 🧩 **The same job can be created multiple times**: e.g. "Scheduled Message" can have one configuration per contact or per time slot, each with its own cron, parameters, next-run time and execution logs. Cards show a "配置 #id" chip plus a parameter line so identical jobs are distinguishable; click "Edit" to see the parameters of that particular configuration.
+
 ![Scheduled task page](docs/images/scheduled-task-page.png)
 
 ### Create / Edit a Task
@@ -372,7 +374,7 @@ A Quartz + SQLite backed task page: search, create, edit, enable/disable, run no
 ![Create scheduled task](docs/images/scheduled-task-edit.png)
 
 - **Task selection**: lists every class annotated with `@WechatJob`
-- **Task parameters**: inputs are generated dynamically per task (e.g. "Scheduled Message" needs "recipient remark name" + "message content"); each task instance keeps its own values
+- **Task parameters**: every job shares the same dialog; widgets are rendered from the declared parameter types (single-line text / multi-line text / number / switch / select / contact), so a new job only declares parameters — no new UI
 - **Cron expression**: one-click presets (every 5 minutes / hourly / daily 09:00 / Monday 09:00) with a live preview of the next fire time
 - **Enable switch**: disabling only pauses the schedule; configuration and logs are kept
 
@@ -393,7 +395,7 @@ A Quartz + SQLite backed task page: search, create, edit, enable/disable, run no
 
 ### Add Your Own Job
 
-Create a class implementing `WechatJobTask` and annotate it with `@WechatJob` — it appears in the create-task drop-down on next launch:
+Create a class implementing `WechatJobTask` and annotate it with `@WechatJob` — it appears in the create-task drop-down on next launch. Parameters are declared with `@WechatJob.JobParam`, and the shared dialog renders the widgets from that declaration:
 
 ```java
 @Log4j2
@@ -401,7 +403,12 @@ Create a class implementing `WechatJobTask` and annotate it with `@WechatJob` �
         name = "定时发送消息",
         description = "按 Cron 表达式给指定联系人发送一条文本消息，接收人按备注名匹配",
         cron = "0 0 9 * * ?",
-        params = {"接收人备注名", "消息内容"}
+        params = {
+                @WechatJob.JobParam(name = "接收人备注名", type = JobParamType.CONTACT,
+                        description = "按备注名匹配，未命中时用显示名兜底"),
+                @WechatJob.JobParam(name = "消息内容", type = JobParamType.MULTILINE,
+                        description = "支持多行文本")
+        }
 )
 public class SendMessageJob implements WechatJobTask {
 
@@ -419,7 +426,18 @@ public class SendMessageJob implements WechatJobTask {
 | `name` | Task name shown in the page and execution logs |
 | `description` | Task description, pre-filled when creating a task |
 | `cron` | Default cron expression (sec min hour day month week) |
-| `params` | Parameter names; count and order must match `execute(List<String> params)` and decide how many inputs the page renders |
+| `params` | Parameter declarations; count and order must match `execute(List<String> params)` and decide which widgets the page renders |
+
+| Parameter attribute | Description |
+|---------------------|-------------|
+| `name` | Parameter name, also used as the field label |
+| `type` | Widget type: `TEXT` (single line), `MULTILINE`, `NUMBER`, `SWITCH` (stored as `true` / `false`), `SELECT` (drop-down), `CONTACT` (contact remark name) |
+| `required` | Whether the value is mandatory, default `true`; ignored by `SWITCH` |
+| `description` | Hint shown under the input |
+| `defaultValue` | Value pre-filled when creating a task |
+| `options` | Allowed values for `SELECT`, validated on save |
+
+> 💡 **Why 10,000 jobs still need only one UI**: the page only understands the parameter declaration, never the concrete job. Widget type, required-field validation and the card summary are all derived from that declaration — adding a job means adding a class and a declaration, with zero UI changes.
 
 ---
 

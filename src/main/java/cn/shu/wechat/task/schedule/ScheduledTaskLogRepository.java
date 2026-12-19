@@ -105,6 +105,29 @@ public class ScheduledTaskLogRepository {
         }
     }
 
+    /**
+     * 老库升级：早期执行日志的 JOB_NAME 存的是 Bean 名称，现在按任务配置 ID 记录。
+     * 这里把历史日志映射到该任务的第一份配置上，避免升级后日志消失。
+     */
+    public void migrateLegacyJobNames() {
+        try {
+            int count = jdbcTemplate.update("""
+                    UPDATE QUARTZ_JOB_LOG
+                    SET JOB_NAME = 'task-' || (
+                        SELECT MIN(s.id) FROM scheduled_task s WHERE s.bean_name = QUARTZ_JOB_LOG.JOB_NAME
+                    )
+                    WHERE EXISTS (
+                        SELECT 1 FROM scheduled_task s WHERE s.bean_name = QUARTZ_JOB_LOG.JOB_NAME
+                    )
+                    """);
+            if (count > 0) {
+                log.info("已将 {} 条历史执行日志归属到对应任务配置", count);
+            }
+        } catch (Exception e) {
+            log.warn("迁移历史执行日志失败", e);
+        }
+    }
+
     public long countByJobName(String jobName) {
         Long total = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM QUARTZ_JOB_LOG WHERE JOB_NAME = ?", Long.class, jobName);

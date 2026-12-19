@@ -37,8 +37,48 @@ public @interface WechatJob {
     String cron();
 
     /**
-     * 任务参数名称，数量与顺序须与 {@link WechatJobTask#execute(java.util.List)} 中的参数一致。
+     * 任务参数声明，数量与顺序须与 {@link WechatJobTask#execute(java.util.List)} 中的参数一致。
      * 每个任务配置（scheduled_task 的一行）都可以填写各自的参数值；不需要参数时留空。
+     * 参数声明同时描述控件类型与校验规则，页面上由同一个对话框按声明渲染，无需为任务单独写界面。
      */
-    String[] params() default {};
+    JobParam[] params() default {};
+
+    /**
+     * 单个任务参数声明
+     */
+    @Target({})
+    @Retention(RetentionPolicy.RUNTIME)
+    @Documented
+    @interface JobParam {
+
+        /**
+         * 参数名称，同时作为界面字段标签
+         */
+        String name();
+
+        /**
+         * 控件类型，默认单行文本
+         */
+        JobParamType type() default JobParamType.TEXT;
+
+        /**
+         * 是否必填，SWITCH 类型忽略该属性
+         */
+        boolean required() default true;
+
+        /**
+         * 参数说明，展示在输入框下方
+         */
+        String description() default "";
+
+        /**
+         * 默认值，新建任务时预填
+         */
+        String defaultValue() default "";
+
+        /**
+         * SELECT 类型的可选项
+         */
+        String[] options() default {};
+    }
 }

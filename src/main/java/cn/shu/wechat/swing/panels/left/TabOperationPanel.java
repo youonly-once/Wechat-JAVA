@@ -46,7 +46,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
     /**
      * 导航按钮图标尺寸
      */
-    private static final int NAV_ICON_SIZE = 25;
+    private static final int NAV_ICON_SIZE = 16;
 
     /**
      * 会话列表视图
@@ -144,8 +144,8 @@ public class TabOperationPanel extends ParentAvailablePanel {
         contactsLabel.setCursor(handCursor);
 
         // 公众号
-        publicIcon = IconUtil.getIcon(this, "/image/public_contacts_normal.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        publicIconActive = IconUtil.getIcon(this, "/image/public_contacts_active.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        publicIcon = IconUtil.getIcon(this, "/image/public_contacts_normal.png", 18, 18);
+        publicIconActive = IconUtil.getIcon(this, "/image/public_contacts_active.png", 18, 18);
         publicLabel = new JLabel(publicIcon);
         publicLabel.setHorizontalAlignment(JLabel.CENTER);
         publicLabel.setCursor(handCursor);
@@ -225,7 +225,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
 
         add(avatar, new GBC(0, 0).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(7, 0, 12, 0));
         add(chatLabel, new GBC(0, 1).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(9, 0, 6, 0));
-        add(contactsLabel, new GBC(0, 2).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
+        add(publicLabel, new GBC(0, 2).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
 
         // 联系人下侧与类型视图之间的分隔线
         JSeparator separator = new JSeparator();
@@ -233,7 +233,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
         separator.setForeground(Colors.SCROLL_BAR_TRACK_LIGHT);
         add(separator, new GBC(0, 3).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(10, 0, 8, 0));
 
-        add(publicLabel, new GBC(0, 4).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
+        add(contactsLabel, new GBC(0, 4).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
         add(taskLabel, new GBC(0, 5).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
 
         add(Box.createVerticalGlue(), new GBC(0, 6).setFill(GBC.BOTH).setWeight(1, 1));

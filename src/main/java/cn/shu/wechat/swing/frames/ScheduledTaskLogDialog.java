@@ -127,7 +127,7 @@ public class ScheduledTaskLogDialog extends JDialog {
         title.setForeground(Colors.DARKER);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel(task.getTaskName() + "  ·  " + task.getBeanName());
+        JLabel subtitle = new JLabel(task.getTaskName() + "  ·  配置 #" + task.getId() + "  ·  " + task.getBeanName());
         subtitle.setFont(FontUtil.getDefaultFont(13));
         subtitle.setForeground(TEXT_TERTIARY);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -221,7 +221,7 @@ public class ScheduledTaskLogDialog extends JDialog {
 
         ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
             try {
-                ScheduledTaskLogPage result = service.listExecutionLogs(task.getBeanName(), requestPage, PAGE_SIZE);
+                ScheduledTaskLogPage result = service.listExecutionLogs(task.getId(), requestPage, PAGE_SIZE);
                 SwingUtilities.invokeLater(() -> renderPage(result));
             } catch (Exception e) {
                 log.error("加载定时任务执行日志失败：{}", task.getBeanName(), e);
