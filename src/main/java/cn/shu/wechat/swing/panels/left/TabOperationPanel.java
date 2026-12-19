@@ -4,10 +4,10 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
+import cn.shu.wechat.swing.components.SidebarNavButton;
 import cn.shu.wechat.swing.components.message.MainOperationPopupMenu;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.swing.frames.SystemConfigDialog;
-import cn.shu.wechat.swing.label.CornerMarkJLabel;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.swing.panels.RightPanel;
@@ -24,13 +24,10 @@ import javax.swing.border.MatteBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * 应用最左侧的导航栏。
- * 自上而下依次为：头像、聊天、联系人、分隔线、公众号、定时任务、头像菜单。
+ * 自上而下依次为：头像、聊天、公众号、分隔线、联系人、头像菜单。
  * 聊天视图只显示群组、特殊账号、普通用户；公众号视图只显示公众号。
  *
  * @author 舒新胜
@@ -41,12 +38,12 @@ public class TabOperationPanel extends ParentAvailablePanel {
     /**
      * 导航栏宽度
      */
-    public static final int WIDTH = 50;
+    public static final int WIDTH = 56;
 
     /**
      * 导航按钮图标尺寸
      */
-    private static final int NAV_ICON_SIZE = 16;
+    private static final int NAV_ICON_SIZE = 20;
 
     /**
      * 会话列表视图
@@ -63,10 +60,10 @@ public class TabOperationPanel extends ParentAvailablePanel {
     }
 
     @Getter
-    private CornerMarkJLabel chatLabel;
-    private JLabel contactsLabel;
-    private JLabel publicLabel;
-    private JLabel taskLabel;
+    private SidebarNavButton chatLabel;
+    private SidebarNavButton contactsLabel;
+    private SidebarNavButton publicLabel;
+    private SidebarNavButton taskLabel;
     private JLabel avatar;
     private JLabel avatarMenuButton;
 
@@ -131,31 +128,26 @@ public class TabOperationPanel extends ParentAvailablePanel {
         // 聊天
         chatIconActive = IconUtil.getIcon(this, "/image/chat_active_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
         chatIconNormal = IconUtil.getIcon(this, "/image/chat_normal_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        chatLabel = new CornerMarkJLabel();
+        chatLabel = new SidebarNavButton();
         chatLabel.setIcon(chatIconActive);
-        chatLabel.setHorizontalAlignment(JLabel.CENTER);
-        chatLabel.setCursor(handCursor);
+
+        // 公众号
+        publicIcon = IconUtil.getIcon(this, "/image/public_contacts_normal.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        publicIconActive = IconUtil.getIcon(this, "/image/public_contacts_active.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        publicLabel = new SidebarNavButton();
+        publicLabel.setIcon(publicIcon);
 
         // 联系人
         contactIconNormal = IconUtil.getIcon(this, "/image/contact_normal_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
         contactIconActive = IconUtil.getIcon(this, "/image/contacts_active_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        contactsLabel = new JLabel(contactIconNormal);
-        contactsLabel.setHorizontalAlignment(JLabel.CENTER);
-        contactsLabel.setCursor(handCursor);
+        contactsLabel = new SidebarNavButton();
+        contactsLabel.setIcon(contactIconNormal);
 
-        // 公众号
-        publicIcon = IconUtil.getIcon(this, "/image/public_contacts_normal.png", 18, 18);
-        publicIconActive = IconUtil.getIcon(this, "/image/public_contacts_active.png", 18, 18);
-        publicLabel = new JLabel(publicIcon);
-        publicLabel.setHorizontalAlignment(JLabel.CENTER);
-        publicLabel.setCursor(handCursor);
-
-        // 定时任务：图标使用 Java2D 绘制，与现有灰色线性图标风格保持一致
+        // 定时任务
         taskIconNormal = IconUtil.getIcon(this, "/image/clock.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
         taskIconActive = IconUtil.getIcon(this, "/image/clock_active.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        taskLabel = new JLabel(taskIconNormal);
-        taskLabel.setHorizontalAlignment(JLabel.CENTER);
-        taskLabel.setCursor(handCursor);
+        taskLabel = new SidebarNavButton();
+        taskLabel.setIcon(taskIconNormal);
         taskLabel.setToolTipText("定时任务");
 
         mainOperationPopupMenu = new MainOperationPopupMenu();
@@ -221,25 +213,25 @@ public class TabOperationPanel extends ParentAvailablePanel {
     private void initView() {
         setLayout(new GridBagLayout());
         setBackground(Colors.SIDE_BAR_BACKGROUND);
-        setBorder(new MatteBorder(0, 0, 0, 1, Colors.SCROLL_BAR_TRACK_LIGHT));
+        setBorder(new MatteBorder(0, 0, 0, 1, Colors.LIGHT_GRAY));
 
-        add(avatar, new GBC(0, 0).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(7, 0, 12, 0));
-        add(chatLabel, new GBC(0, 1).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(9, 0, 6, 0));
-        add(publicLabel, new GBC(0, 2).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
+        add(avatar, new GBC(0, 0).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(12, 0, 12, 0));
+        add(chatLabel, new GBC(0, 1).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(2, 0, 6, 0));
+        add(publicLabel, new GBC(0, 2).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 6, 0));
 
-        // 联系人下侧与类型视图之间的分隔线
+        // 类型视图与联系人之间的分隔线
         JSeparator separator = new JSeparator();
-        separator.setPreferredSize(new Dimension(40, 1));
+        separator.setPreferredSize(new Dimension(26, 1));
         separator.setForeground(Colors.SCROLL_BAR_TRACK_LIGHT);
-        add(separator, new GBC(0, 3).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(10, 0, 8, 0));
+        add(separator, new GBC(0, 3).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(8, 0, 8, 0));
 
-        add(contactsLabel, new GBC(0, 4).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
-        add(taskLabel, new GBC(0, 5).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(6, 0, 6, 0));
+        add(contactsLabel, new GBC(0, 4).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 6, 0));
+        add(taskLabel, new GBC(0, 5).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 6, 0));
 
         add(Box.createVerticalGlue(), new GBC(0, 6).setFill(GBC.BOTH).setWeight(1, 1));
         // 头像菜单固定在导航栏最底部
         add(avatarMenuButton, new GBC(0, 7).setFill(GBC.NONE).setWeight(1, 0)
-                .setAnchor(GBC.CENTER).setInsets(10, 0, 16, 0));
+                .setAnchor(GBC.CENTER).setInsets(10, 0, 14, 0));
     }
 
     /**
@@ -320,37 +312,23 @@ public class TabOperationPanel extends ParentAvailablePanel {
     }
 
     /**
-     * 按当前视图与联系人状态刷新导航图标
+     * 按当前视图与联系人状态刷新导航图标与选中背景
      */
     private void refreshNavIcons() {
         boolean inChat = !contactsActive && !taskActive;
-        chatLabel.setIcon(inChat && currentView == RoomView.CHAT ? chatIconActive : chatIconNormal);
+        boolean chatActive = inChat && currentView == RoomView.CHAT;
+        boolean publicActive = inChat && currentView == RoomView.PUBLIC;
+
+        chatLabel.setIcon(chatActive ? chatIconActive : chatIconNormal);
+        chatLabel.setActive(chatActive);
+
         contactsLabel.setIcon(contactsActive ? contactIconActive : contactIconNormal);
-        publicLabel.setIcon(inChat && currentView == RoomView.PUBLIC ? publicIconActive : publicIcon);
+        contactsLabel.setActive(contactsActive);
+
+        publicLabel.setIcon(publicActive ? publicIconActive : publicIcon);
+        publicLabel.setActive(publicActive);
+
         taskLabel.setIcon(taskActive ? taskIconActive : taskIconNormal);
+        taskLabel.setActive(taskActive);
     }
-
-    /**
-     * 绘制时钟图标，用于侧边栏定时任务入口
-     */
-    private ImageIcon createClockIcon(Color color) {
-        BufferedImage image = new BufferedImage(NAV_ICON_SIZE, NAV_ICON_SIZE, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2 = image.createGraphics();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(color);
-        g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-
-        int padding = 3;
-        int diameter = NAV_ICON_SIZE - padding * 2 - 1;
-        int center = NAV_ICON_SIZE / 2;
-        g2.drawOval(padding, padding, diameter, diameter);
-        // 分针指向 12 点，时针指向 4 点方向
-        g2.drawLine(center, center, center, padding + 4);
-        g2.drawLine(center, center, center + 5, center + 3);
-        g2.dispose();
-        return new ImageIcon(image);
-    }
-
-
-
 }

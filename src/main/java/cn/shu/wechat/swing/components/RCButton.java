@@ -27,7 +27,8 @@ public class RCButton extends JButton {
         this.BUTTON_COLOR1 = normal;
         this.BUTTON_COLOR2 = hover;
         this.BUTTON_COLOR3 = press;
-        this.borderColor = press;
+        // 纯色按钮不再描边，避免深色轮廓让按钮显得生硬
+        this.borderColor = normal;
     }
 
     public RCButton(String name) {
@@ -81,7 +82,7 @@ public class RCButton extends JButton {
                 tran));*/
 
         RoundRectangle2D.Float r2d = new RoundRectangle2D.Float(0, 0, w - 1,
-                h - 1, 4, 4);
+                h - 1, 6, 6);
         Shape clip = g2d.getClip();
         g2d.clip(r2d);
 
@@ -91,7 +92,7 @@ public class RCButton extends JButton {
 
 
         g2d.setColor(borderColor);
-        g2d.drawRoundRect(0, 0, w - 2, h - 2, 5, 5);
+        g2d.drawRoundRect(0, 0, w - 2, h - 2, 6, 6);
         // g2d.drawRoundRect(1, 1, w - 4, h - 4, 3, 3);
         g2d.dispose();
         super.paintComponent(g);

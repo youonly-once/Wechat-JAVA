@@ -2,8 +2,7 @@ package cn.shu.wechat.swing.adapter.room;
 
 import cn.shu.wechat.swing.adapter.ViewHolder;
 import cn.shu.wechat.swing.components.Colors;
-import cn.shu.wechat.swing.components.GBC;
-import cn.shu.wechat.swing.components.RCBorder;
+import cn.shu.wechat.swing.components.UnreadBadgeLabel;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
 
@@ -11,86 +10,162 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
+ * 会话列表项。
+ * 选中/悬浮态使用圆角背景块绘制，避免整行生硬的色块切换。
  *
  * @author 舒新胜
  * @date 17-5-30
  */
 public class RoomItemViewHolder extends ViewHolder {
+
+    public static final int HEIGHT = 64;
+
     public JLabel avatar = new JLabel();
     public JLabel roomName = new JLabel();
     public JLabel brief = new JLabel();
     public JLabel time = new JLabel();
-    public JLabel unreadCount = new JLabel();
+    /**
+     * 背景块圆角
+     */
+    private static final int ARC = 10;
     public JLabel mutePoint = new JLabel();
     //有人@我
     public JLabel atMe = new JLabel("【有人@我】");
-    public static final int HEIGHT = 55;
+    /**
+     * 背景块左右留白
+     */
+    private static final int PADDING_X = 6;
+    /**
+     * 背景块上下留白
+     */
+    private static final int PADDING_Y = 3;
+    /**
+     * 右侧内容距列表边缘的距离
+     */
+    private static final int PADDING_RIGHT = 12;
+    public UnreadBadgeLabel unreadCount = new UnreadBadgeLabel();
+    private ItemState state = ItemState.NORMAL;
 
-    protected RoomItemsAdapter.RoomItemAbstractMouseListener mouseListener;
     public RoomItemViewHolder() {
         initComponents();
         initView();
+    }
 
+    protected RoomItemsAdapter.RoomItemAbstractMouseListener mouseListener;
+
+    /**
+     * 更新会话项状态，只改变绘制，不触发重新布局
+     */
+    public void setItemState(ItemState state) {
+        if (this.state == state) {
+            return;
+        }
+        this.state = state;
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        if (state == ItemState.NORMAL) {
+            return;
+        }
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(state == ItemState.SELECTED ? Colors.ITEM_SELECTED : Colors.ITEM_SELECTED_LIGHT);
+        g2.fillRoundRect(PADDING_X, PADDING_Y,
+                getWidth() - PADDING_X * 2, getHeight() - PADDING_Y * 2, ARC, ARC);
+        g2.dispose();
     }
 
     private void initComponents() {
         setPreferredSize(new Dimension(100, HEIGHT));
         setBackground(Colors.LEFT_WINDOW_BACKGROUND);
-        setBorder(new RCBorder(RCBorder.BOTTOM, Colors.SCROLL_BAR_TRACK_LIGHT));
         setOpaque(true);
+        setBorder(null);
         setForeground(Colors.DARK);
 
         avatar.setVerticalAlignment(SwingConstants.CENTER);
 
-        roomName.setFont(FontUtil.getDefaultFont(14));
-        roomName.setForeground(Colors.DARK);
+        roomName.setFont(FontUtil.getDefaultFont(15));
+        roomName.setForeground(Colors.TEXT_PRIMARY);
+        // 会话名/摘要可能很长，允许被压缩，避免挤压右侧时间与未读角标
+        roomName.setMinimumSize(new Dimension(0, 0));
 
-        brief.setForeground(Colors.FONT_GRAY);
+        brief.setForeground(Colors.TEXT_SECONDARY);
         brief.setFont(FontUtil.getDefaultFont(12));
+        brief.setMinimumSize(new Dimension(0, 0));
 
         atMe.setVisible(false);
-        atMe.setForeground(Color.RED);
+        atMe.setForeground(Colors.RED);
+        atMe.setFont(FontUtil.getDefaultFont(12));
 
+        time.setForeground(Colors.TEXT_SECONDARY);
+        time.setFont(FontUtil.getDefaultFont(11));
 
-        time.setForeground(Colors.FONT_GRAY);
-        time.setFont(FontUtil.getDefaultFont(12));
-
-        unreadCount.setIcon(IconUtil.getIcon(this,"/image/count_bg.png"));
-        unreadCount.setFont(FontUtil.getDefaultFont(12));
-        unreadCount.setForeground(Color.WHITE);
-        unreadCount.setHorizontalTextPosition(SwingConstants.CENTER);
-        unreadCount.setHorizontalAlignment(SwingConstants.CENTER);
-        unreadCount.setVerticalAlignment(SwingConstants.CENTER);
-        unreadCount.setVerticalTextPosition(SwingConstants.CENTER);
-
-        mutePoint.setIcon(IconUtil.getIcon(this,"/image/red_point.png"));
+        mutePoint.setIcon(IconUtil.getIcon(this, "/image/red_point.png"));
         mutePoint.setVisible(false);
         mutePoint.setHorizontalAlignment(SwingConstants.CENTER);
         mutePoint.setVerticalAlignment(SwingConstants.CENTER);
-
     }
 
     private void initView() {
-        setLayout(new GridBagLayout());
-        add(avatar, new GBC(0, 0).setWeight(0, 1).setFill(GBC.BOTH)
-                .setInsets(0, 5, 0, 0)
-                .setAnchor(GBC.WEST)
-                .setGridHeight(2));
-        add(roomName, new GBC(1, 0).setWeight(1, 1).setFill(GBC.BOTH).setInsets(0, 5, 0, 0)
-                .setAnchor(GBC.WEST).setGridWidth(2));
+        // 使用 BorderLayout 固定三段结构：头像、文字区、右侧时间与角标。
+        // 相比 GridBag 的权重收缩，文字区能稳定获得剩余宽度，不会因为长文本被压成 0 宽
+        setLayout(new BorderLayout(0, 0));
+        setBorder(new javax.swing.border.EmptyBorder(0, PADDING_X + 8, 0, PADDING_RIGHT));
 
-        add(time, new GBC(3, 0).setWeight(0, 1).setFill(GBC.BOTH).setInsets(0, 5, 0, 10)
-                .setAnchor(GridBagConstraints.EAST));
-        add(atMe, new GBC(1, 1).setWeight(0, 1).setFill(GBC.BOTH).setInsets(0, 5, 0, 0)
-                .setAnchor(GBC.WEST));
-        add(brief, new GBC(2, 1).setWeight(1, 1).setFill(GBC.BOTH)
-                .setInsets(0, 5, 0, 0)
-                .setAnchor(GBC.WEST));
-        add(unreadCount, new GBC(3, 1).setWeight(0, 1).setFill(GBC.BOTH).setInsets(0, 5, 0, 10)
-                .setAnchor(GridBagConstraints.CENTER));
-        add(mutePoint, new GBC(3, 1).setWeight(0, 1).setFill(GBC.BOTH).setInsets(0, 5, 0, 10)
-                .setAnchor(GridBagConstraints.CENTER));
+        JPanel centerPanel = new JPanel();
+        centerPanel.setOpaque(false);
+        centerPanel.setLayout(new BoxLayout(centerPanel, BoxLayout.Y_AXIS));
+        centerPanel.setBorder(new javax.swing.border.EmptyBorder(10, 10, 10, 8));
+
+        JPanel nameRow = new JPanel(new BorderLayout());
+        nameRow.setOpaque(false);
+        nameRow.add(roomName, BorderLayout.CENTER);
+        nameRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel briefRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        briefRow.setOpaque(false);
+        briefRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        briefRow.add(atMe);
+        briefRow.add(brief);
+
+        centerPanel.add(nameRow);
+        centerPanel.add(Box.createVerticalStrut(2));
+        centerPanel.add(briefRow);
+
+        JPanel rightPanel = new JPanel(new BorderLayout());
+        rightPanel.setOpaque(false);
+        rightPanel.setBorder(new javax.swing.border.EmptyBorder(10, 6, 7, 0));
+        rightPanel.add(time, BorderLayout.NORTH);
+
+        JPanel badgePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        badgePanel.setOpaque(false);
+        badgePanel.add(mutePoint);
+        badgePanel.add(unreadCount);
+        rightPanel.add(badgePanel, BorderLayout.EAST);
+
+        add(avatar, BorderLayout.WEST);
+        add(centerPanel, BorderLayout.CENTER);
+        add(rightPanel, BorderLayout.EAST);
     }
 
-
+    /**
+     * 会话项状态
+     */
+    public enum ItemState {
+        /**
+         * 普通
+         */
+        NORMAL,
+        /**
+         * 鼠标悬浮
+         */
+        HOVER,
+        /**
+         * 当前打开
+         */
+        SELECTED
+    }
 }

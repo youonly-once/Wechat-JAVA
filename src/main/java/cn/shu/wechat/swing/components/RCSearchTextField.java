@@ -14,16 +14,22 @@ import java.awt.geom.RoundRectangle2D;
  */
 public class RCSearchTextField extends JTextField {
 
+    /**
+     * 输入框圆角
+     */
+    private static final int ARC = 16;
+
     private RoundRectangle2D.Double shape;
     private final DocumentListener documentListener;
     public RCSearchTextField() {
         setBorder(null);
-        setBackground(Colors.WINDOW_BACKGROUND);
-        setForeground(Colors.SCROLL_BAR_TRACK_LIGHT);
+        setOpaque(false);
+        setBackground(Colors.CARD_BACKGROUND);
+        setForeground(Colors.TEXT_PRIMARY);
         setCaretColor(Color.GRAY);
 
-        setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
-         documentListener = new DocumentListener() {
+        setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        documentListener = new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
             }
@@ -55,32 +61,32 @@ public class RCSearchTextField extends JTextField {
     }
     @Override
     public boolean contains(int x, int y) {
-        shape = new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 15, 15);
+        shape = new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), ARC, ARC);
         return shape.contains(x, y);
     }
 
     @Override
     protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
+        Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(Colors.SCROLL_BAR_TRACK_LIGHT);
-        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-        g2.setColor(Color.WHITE);
-      //  g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+        // 白色圆角底 + 极浅描边，替代原来的灰色描边空心框
+        g2.setColor(Colors.CARD_BACKGROUND);
+        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
+        g2.setColor(Colors.LIGHT_GRAY);
+        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
+        g2.dispose();
 
-        /*if (FocusManager.getCurrentKeyboardFocusManager().getFocusOwner() == this){
-            g2.setColor(Color.WHITE);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-        }*/
-        if (getText().isEmpty()/* && !(FocusManager.getCurrentKeyboardFocusManager().getFocusOwner() == this)*/) {
-            g2.setBackground(Color.gray);
-            g2.setFont(FontUtil.getDefaultFont());
-            g2.setColor(Color.GRAY);
-            g2.drawString("搜索 ", 10, 20);
-            g2.dispose();
+        super.paintComponent(g);
+
+        if (getText().isEmpty()) {
+            Graphics2D g3 = (Graphics2D) g.create();
+            g3.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g3.setFont(FontUtil.getDefaultFont(14));
+            g3.setColor(Colors.TEXT_SECONDARY);
+            FontMetrics fm = g3.getFontMetrics();
+            int y = (getHeight() + fm.getAscent() - fm.getDescent()) / 2;
+            g3.drawString("搜索", 12, y);
+            g3.dispose();
         }
-
-
     }
 }

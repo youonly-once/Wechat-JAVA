@@ -5,7 +5,6 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
-import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
@@ -20,9 +19,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.lang.ref.WeakReference;
-import java.util.*;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * @author 舒新胜
@@ -145,10 +143,10 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
 
         // 设置是否激活
         if (roomItem.getRoomId().equals(ChatPanelContainer.getCurrRoomId())) {
-            setBackground(viewHolder, Colors.SCROLL_BAR_TRACK_LIGHT);
+            viewHolder.setItemState(RoomItemViewHolder.ItemState.SELECTED);
             selectedViewHolder = viewHolder;
         }else{
-            setBackground(viewHolder, Colors.LEFT_WINDOW_BACKGROUND);
+            viewHolder.setItemState(RoomItemViewHolder.ItemState.NORMAL);
         }
 
         //更新鼠标监听器
@@ -207,11 +205,14 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
             if (e.getButton() == MouseEvent.BUTTON1) {
                 if (selectedViewHolder != myHolder) {
                     //之前选择的房间背景色去掉
-                    setBackground(selectedViewHolder, Colors.LEFT_WINDOW_BACKGROUND);
+                    if (selectedViewHolder != null) {
+                        selectedViewHolder.setItemState(RoomItemViewHolder.ItemState.NORMAL);
+                    }
                     // 进入房间
                     RoomsPanel.getContext().enterRoom(myRoomId);
 
                     selectedViewHolder = myHolder;
+                    myHolder.setItemState(RoomItemViewHolder.ItemState.SELECTED);
                 }
             }else if(e.getButton() == MouseEvent.BUTTON3){
                 if (jPopupMenu == null) {
@@ -233,24 +234,17 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
         @Override
         public void mouseEntered(MouseEvent e) {
             if (selectedViewHolder != myHolder) {
-                setBackground(myHolder, Colors.ITEM_SELECTED_LIGHT);
+                myHolder.setItemState(RoomItemViewHolder.ItemState.HOVER);
             }
         }
 
         @Override
         public void mouseExited(MouseEvent e) {
             if (selectedViewHolder != myHolder) {
-                setBackground(myHolder, Colors.LEFT_WINDOW_BACKGROUND);
+                myHolder.setItemState(RoomItemViewHolder.ItemState.NORMAL);
             }
         }
     };
-    private void setBackground(RoomItemViewHolder holder, Color color) {
-        if (holder == null){
-            //首次启动时 holder为null
-            return;
-        }
-        holder.setBackground(color);
-    }
 
     @Override
     public void removeAllListenersRecursively(Component comp) {

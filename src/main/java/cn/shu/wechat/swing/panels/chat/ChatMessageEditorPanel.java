@@ -14,6 +14,8 @@ import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.utils.*;
 
 import javax.swing.*;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.dnd.DropTarget;
 import java.awt.event.MouseAdapter;
@@ -23,6 +25,11 @@ import java.awt.event.MouseEvent;
  * Created by 舒新胜 on 17-5-30.
  */
 public class ChatMessageEditorPanel extends ParentAvailablePanel {
+    /**
+     * 工具栏图标统一尺寸
+     */
+    private static final int ICON_SIZE = 20;
+
     private JPanel controlLabel;
     private JLabel fileLabel;
     private JLabel expressionLabel;
@@ -95,25 +102,26 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
     private void initComponents() {
         Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
         controlLabel = new JPanel();
-        controlLabel.setLayout(new FlowLayout(FlowLayout.LEFT, 20, 7));
+        controlLabel.setLayout(new FlowLayout(FlowLayout.LEFT, 16, 0));
+        controlLabel.setOpaque(false);
 
         fileLabel = new JLabel();
-        fileNormalIcon = IconUtil.getIcon(this, "/image/file.png");
-        fileActiveIcon = IconUtil.getIcon(this, "/image/file_active.png");
+        fileNormalIcon = IconUtil.getIcon(this, "/image/file.png", ICON_SIZE, ICON_SIZE);
+        fileActiveIcon = IconUtil.getIcon(this, "/image/file_active.png", ICON_SIZE, ICON_SIZE);
         fileLabel.setIcon(fileNormalIcon);
         fileLabel.setCursor(handCursor);
         fileLabel.setToolTipText("发送文件/图片");
 
         expressionLabel = new JLabel();
-        emotionNormalIcon = IconUtil.getIcon(this, "/image/emotion.png");
-        emotionActiveIcon = IconUtil.getIcon(this, "/image/emotion_active.png");
+        emotionNormalIcon = IconUtil.getIcon(this, "/image/emotion.png", ICON_SIZE, ICON_SIZE);
+        emotionActiveIcon = IconUtil.getIcon(this, "/image/emotion_active.png", ICON_SIZE, ICON_SIZE);
         expressionLabel.setIcon(emotionNormalIcon);
         expressionLabel.setCursor(handCursor);
         expressionLabel.setToolTipText("表情");
 
         cutLabel = new JLabel();
-        cutNormalIcon = IconUtil.getIcon(this, "/image/cut.png");
-        cutActiveIcon = IconUtil.getIcon(this, "/image/cut_active.png");
+        cutNormalIcon = IconUtil.getIcon(this, "/image/cut.png", ICON_SIZE, ICON_SIZE);
+        cutActiveIcon = IconUtil.getIcon(this, "/image/cut_active.png", ICON_SIZE, ICON_SIZE);
         cutLabel.setIcon(cutNormalIcon);
         cutLabel.setCursor(handCursor);
         if (OSUtil.getOsType() == OSUtil.Windows) {
@@ -124,55 +132,61 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
 
 
         preventUndoLabel = new JLabel();
-        preventUndoNormalIcon = IconUtil.getIcon(this, "/image/prevent.png");
-        preventUndoActiveIcon = IconUtil.getIcon(this, "/image/prevent_active.png");
+        preventUndoNormalIcon = IconUtil.getIcon(this, "/image/prevent.png", ICON_SIZE, ICON_SIZE);
+        preventUndoActiveIcon = IconUtil.getIcon(this, "/image/prevent_active.png", ICON_SIZE, ICON_SIZE);
         preventUndoLabel.setIcon(preventUndoNormalIcon);
+        preventUndoLabel.setCursor(handCursor);
 
         autoReplyLabel = new JLabel();
-        autoReplyNormalIcon = IconUtil.getIcon(this, "/image/robot.png");
-        autoReplyActiveIcon = IconUtil.getIcon(this, "/image/robot_active.png");
+        autoReplyNormalIcon = IconUtil.getIcon(this, "/image/robot.png", ICON_SIZE, ICON_SIZE);
+        autoReplyActiveIcon = IconUtil.getIcon(this, "/image/robot_active.png", ICON_SIZE, ICON_SIZE);
         autoReplyLabel.setIcon(autoReplyNormalIcon);
+        autoReplyLabel.setCursor(handCursor);
         setUndoAndAutoLabel();
 
         bombMsgLabel = new JLabel();
-        bombMsgNormalIcon = IconUtil.getIcon(this, "/image/bomb.png");
-        bombMsgActiveIcon = IconUtil.getIcon(this, "/image/bomb_active.png");
+        bombMsgNormalIcon = IconUtil.getIcon(this, "/image/bomb.png", ICON_SIZE, ICON_SIZE);
+        bombMsgActiveIcon = IconUtil.getIcon(this, "/image/bomb_active.png", ICON_SIZE, ICON_SIZE);
         bombMsgLabel.setIcon(bombMsgNormalIcon);
+        bombMsgLabel.setCursor(handCursor);
 
 
         chartMsgLabel = new JLabel();
-        chartNormalIcon = IconUtil.getIcon(this, "/image/chart.png", 20, 20);
-        chartActiveIcon = IconUtil.getIcon(this, "/image/chart_active.png", 20, 20);
+        chartNormalIcon = IconUtil.getIcon(this, "/image/chart.png", ICON_SIZE, ICON_SIZE);
+        chartActiveIcon = IconUtil.getIcon(this, "/image/chart_active.png", ICON_SIZE, ICON_SIZE);
         chartMsgLabel.setIcon(chartNormalIcon);
+        chartMsgLabel.setCursor(handCursor);
 
         textEditor = new RCTextEditor();
         new DropTarget(textEditor, textEditor);
         textEditor.setDragEnabled(true);
-        textEditor.setBackground(Colors.WINDOW_BACKGROUND);
+        textEditor.setBackground(Colors.CARD_BACKGROUND);
         textEditor.setFont(FontUtil.getDefaultFont(14));
-        textEditor.setMargin(new Insets(0, 15, 0, 0));
+        textEditor.setMargin(new Insets(4, 6, 4, 6));
         textScrollPane = new JScrollPane(textEditor);
-        textScrollPane.getVerticalScrollBar().setUI(new ScrollUI(Colors.SCROLL_BAR_THUMB, Colors.WINDOW_BACKGROUND));
+        textScrollPane.getVerticalScrollBar().setUI(new ScrollUI(Colors.SCROLL_BAR_THUMB, Colors.CARD_BACKGROUND));
+        textScrollPane.getViewport().setBackground(Colors.CARD_BACKGROUND);
         textScrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         textScrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         textScrollPane.setBorder(null);
+        textScrollPane.setOpaque(false);
 
-        sendPanel = new JPanel();
-        sendPanel.setLayout(new BorderLayout());
+        sendPanel = new JPanel(new BorderLayout());
+        sendPanel.setOpaque(false);
 
-        sendButton = new RCButton("发 送");
+        sendButton = new RCButton("发 送", Colors.MAIN_COLOR, Colors.MAIN_COLOR_DARKER, Colors.MAIN_COLOR_DARKER);
         sendPanel.add(sendButton, BorderLayout.EAST);
-        sendButton.setForeground(Colors.DARKER);
+        sendButton.setForeground(Colors.FONT_WHITE);
         sendButton.setFont(FontUtil.getDefaultFont(13));
-        sendButton.setPreferredSize(new Dimension(75, 23));
+        sendButton.setPreferredSize(new Dimension(78, 30));
         sendButton.setToolTipText("Enter发送消息，Ctrl+Enter换行");
-
-
-
     }
 
     private void initView() {
-        this.setLayout(new GridBagLayout());
+        this.setLayout(new BorderLayout());
+        this.setBackground(Colors.CHAT_BACKGROUND_WHITE);
+        // 输入区上下留白，让白色卡片与聊天区背景分离
+        this.setBorder(new EmptyBorder(6, 14, 12, 14));
 
         controlLabel.add(expressionLabel);
         controlLabel.add(preventUndoLabel);
@@ -183,10 +197,22 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
         controlLabel.add(autoReplyLabel);
         controlLabel.add(chartMsgLabel);
 
+        // 工具栏与发送按钮同一行，包裹在白色圆角卡片中
+        JPanel bottomBar = new JPanel(new BorderLayout());
+        bottomBar.setOpaque(false);
+        bottomBar.setBorder(new EmptyBorder(6, 0, 0, 0));
+        bottomBar.add(controlLabel, BorderLayout.WEST);
+        bottomBar.add(sendPanel, BorderLayout.EAST);
 
-        add(controlLabel, new GBC(0, 0).setFill(GBC.HORIZONTAL).setWeight(1, 1));
-        add(textScrollPane, new GBC(0, 1).setFill(GBC.BOTH).setWeight(1, 15));
-        add(sendPanel, new GBC(0, 2).setFill(GBC.BOTH).setWeight(1, 1).setInsets(0, 0, 10, 10));
+        JPanel composer = new JPanel(new BorderLayout());
+        composer.setBackground(Colors.CARD_BACKGROUND);
+        composer.setBorder(new CompoundBorder(
+                new RoundedBorder(8, Colors.LIGHT_GRAY),
+                new EmptyBorder(8, 8, 6, 8)));
+        composer.add(textScrollPane, BorderLayout.CENTER);
+        composer.add(bottomBar, BorderLayout.SOUTH);
+
+        add(composer, BorderLayout.CENTER);
     }
 
     public void addShareComponent() {

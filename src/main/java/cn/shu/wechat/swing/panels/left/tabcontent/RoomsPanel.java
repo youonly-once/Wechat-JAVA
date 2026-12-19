@@ -371,7 +371,7 @@ public class RoomsPanel extends ParentAvailablePanel {
      */
     public void activeItem(int position) {
         RoomItemViewHolder holder = (RoomItemViewHolder) roomItemsListView.getItem(position);
-        setItemBackground(holder, Colors.SCROLL_BAR_TRACK_LIGHT);
+        holder.setItemState(RoomItemViewHolder.ItemState.SELECTED);
         RoomItemsAdapter adapter = (RoomItemsAdapter) (roomItemsListView.getAdapter());
         adapter.setSelectedViewHolder(holder);
         //改变其它项的背景颜色未激活
@@ -380,7 +380,7 @@ public class RoomsPanel extends ParentAvailablePanel {
                 continue;
             }
             holder = (RoomItemViewHolder) roomItemsListView.getItem(i);
-            setItemBackground(holder, Colors.WINDOW_BACKGROUND);
+            holder.setItemState(RoomItemViewHolder.ItemState.NORMAL);
         }
         scrollToPosition(position*RoomItemViewHolder.HEIGHT);
     }
@@ -401,16 +401,6 @@ public class RoomsPanel extends ParentAvailablePanel {
 
     }
 
-
-    /**
-     * 设置房间的背影色
-     *
-     * @param holder 房间
-     * @param color 背景色
-     */
-    private void setItemBackground(RoomItemViewHolder holder, Color color) {
-        holder.setBackground(color);
-    }
 
     public void scrollPoint(int point){
         roomItemsListView.getVerticalScrollBar().setValue(point);

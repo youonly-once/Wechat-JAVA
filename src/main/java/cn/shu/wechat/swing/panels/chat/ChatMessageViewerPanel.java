@@ -19,6 +19,8 @@ import org.apache.commons.lang3.StringUtils;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,8 +30,23 @@ import java.util.List;
 @Log4j2
 public class ChatMessageViewerPanel extends ParentAvailablePanel {
 
+    /**
+     * 消息列最大宽度。
+     * 窗口较宽时消息列居中显示，避免气泡贴到窗口两侧。
+     */
+    private static final int MAX_CONTENT_WIDTH = 860;
+
+    private static final int CONTENT_INSET_LEFT = 6;
+
+    private static final int CONTENT_INSET_RIGHT = 10;
+
     @Getter
     private RCListView<BaseMessageViewHolder, MessageAdapter> messageListView;
+
+    /**
+     * 上一次计算出的左右留白，避免每次尺寸变化都重建边框
+     */
+    private int lastSideInset = -1;
 
     private final String roomId;
 
@@ -150,8 +167,32 @@ public class ChatMessageViewerPanel extends ParentAvailablePanel {
 
     private void initView() {
         this.setLayout(new BorderLayout());
-        messageListView.getContentPanel().setBorder(new EmptyBorder(0, 5, 5, 10));
+        messageListView.getContentPanel().setBorder(new EmptyBorder(0, CONTENT_INSET_LEFT, 6, CONTENT_INSET_RIGHT));
         add(messageListView, BorderLayout.CENTER);
+        messageListView.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                updateContentInsets();
+            }
+        });
+        SwingUtilities.invokeLater(this::updateContentInsets);
+    }
+
+    /**
+     * 按视口宽度计算消息列两侧留白，实现限宽居中
+     */
+    private void updateContentInsets() {
+        int viewportWidth = messageListView.getViewport().getWidth();
+        if (viewportWidth <= 0) {
+            return;
+        }
+        int side = Math.max(0, (viewportWidth - MAX_CONTENT_WIDTH) / 2);
+        if (side == lastSideInset) {
+            return;
+        }
+        lastSideInset = side;
+        messageListView.getContentPanel().setBorder(new EmptyBorder(0,
+                CONTENT_INSET_LEFT + side, 6, CONTENT_INSET_RIGHT + side));
     }
 
 }

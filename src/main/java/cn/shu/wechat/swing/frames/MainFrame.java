@@ -13,6 +13,9 @@ import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 
 import javax.swing.*;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.MatteBorder;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.concurrent.locks.LockSupport;
@@ -28,6 +31,10 @@ public class MainFrame extends JFrame {
     public final static int MIN_DEFAULT_WIDTH = 900;
     public final static int MIN_DEFAULT_HEIGHT = 650;
     public final static int LEFT_PANEL_WIDTH = 250;
+    /**
+     * 无边框窗口四周用于拖拽缩放的留白
+     */
+    private static final int RESIZE_BORDER = 4;
     public int currentWindowWidth = DEFAULT_WIDTH;
     public int currentWindowHeight = DEFAULT_HEIGHT;
     private static final long NOTIFY_INTERVAL_MS = 10_000; // 提示最小间隔：10秒
@@ -57,6 +64,18 @@ public class MainFrame extends JFrame {
     private JPanel contentPanel;
 
     private LockFrame lockFrame;
+    /**
+     * 边缘缩放处理器
+     */
+    private final RootResizeHandler resizeHandler = new RootResizeHandler();
+    /**
+     * 无边框窗口的根容器，四周留白用于拖拽缩放
+     */
+    private JPanel rootPanel;
+    /**
+     * 自定义窗口标题栏
+     */
+    private WindowTitleBar titleBar;
 
 
     @Getter
@@ -260,8 +279,9 @@ public class MainFrame extends JFrame {
         });
     }
 
-
     private void initComponents() {
+        // 去掉系统标题栏，改用应用内自绘标题栏
+        setUndecorated(true);
         setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
 
         // 任务栏图标
@@ -320,8 +340,24 @@ public class MainFrame extends JFrame {
         contentPanel.add(leftPanel, BorderLayout.WEST);
         contentPanel.add(rightPanel, BorderLayout.CENTER);
 
-        add(sideBarPanel, BorderLayout.WEST);
-        add(contentPanel, BorderLayout.CENTER);
+        JPanel bodyPanel = new JPanel(new BorderLayout());
+        bodyPanel.add(sideBarPanel, BorderLayout.WEST);
+        bodyPanel.add(contentPanel, BorderLayout.CENTER);
+
+        titleBar = new WindowTitleBar(this);
+
+        // 1px 描边内部留出缩放热区，避免无边框窗口无法拖拽改变大小
+        rootPanel = new JPanel(new BorderLayout());
+        rootPanel.setBackground(Colors.WINDOW_BACKGROUND_LIGHT);
+        rootPanel.setBorder(new CompoundBorder(
+                new MatteBorder(1, 1, 1, 1, Colors.DIALOG_BORDER),
+                new EmptyBorder(RESIZE_BORDER - 1, RESIZE_BORDER - 1, RESIZE_BORDER - 1, RESIZE_BORDER - 1)));
+        rootPanel.add(titleBar, BorderLayout.NORTH);
+        rootPanel.add(bodyPanel, BorderLayout.CENTER);
+        rootPanel.addMouseListener(resizeHandler);
+        rootPanel.addMouseMotionListener(resizeHandler);
+
+        setContentPane(rootPanel);
         setLocationRelativeTo(null);
     }
 
@@ -379,6 +415,118 @@ public class MainFrame extends JFrame {
         if (lockFrame != null){
             lockFrame.dispose();
             lockFrame =null;
+        }
+    }
+
+    /**
+     * 无边框窗口的边缘拖拽缩放。
+     * 只在 rootPanel 自身的留白区域触发，子组件上的事件不会被拦截。
+     */
+    private class RootResizeHandler extends MouseAdapter {
+
+        private static final int NONE = 0;
+        private static final int NORTH = 1;
+        private static final int SOUTH = 2;
+        private static final int WEST = 4;
+        private static final int EAST = 8;
+
+        private int currentEdge = NONE;
+        private Point startPoint;
+        private Rectangle startBounds;
+
+        @Override
+        public void mouseMoved(MouseEvent e) {
+            rootPanel.setCursor(cursorFor(edgeAt(e)));
+        }
+
+        @Override
+        public void mousePressed(MouseEvent e) {
+            currentEdge = edgeAt(e);
+            if (currentEdge == NONE) {
+                return;
+            }
+            startPoint = e.getLocationOnScreen();
+            startBounds = MainFrame.this.getBounds();
+        }
+
+        @Override
+        public void mouseDragged(MouseEvent e) {
+            if (currentEdge == NONE || startPoint == null) {
+                return;
+            }
+            Point current = e.getLocationOnScreen();
+            int dx = current.x - startPoint.x;
+            int dy = current.y - startPoint.y;
+
+            Rectangle bounds = new Rectangle(startBounds);
+            if ((currentEdge & WEST) != 0) {
+                bounds.x += dx;
+                bounds.width -= dx;
+            }
+            if ((currentEdge & EAST) != 0) {
+                bounds.width += dx;
+            }
+            if ((currentEdge & NORTH) != 0) {
+                bounds.y += dy;
+                bounds.height -= dy;
+            }
+            if ((currentEdge & SOUTH) != 0) {
+                bounds.height += dy;
+            }
+
+            // 左侧/顶部拖拽时保持右下角固定，限制最小尺寸后需要回退位置
+            if (bounds.width < MIN_DEFAULT_WIDTH) {
+                if ((currentEdge & WEST) != 0) {
+                    bounds.x = startBounds.x + startBounds.width - MIN_DEFAULT_WIDTH;
+                }
+                bounds.width = MIN_DEFAULT_WIDTH;
+            }
+            if (bounds.height < MIN_DEFAULT_HEIGHT) {
+                if ((currentEdge & NORTH) != 0) {
+                    bounds.y = startBounds.y + startBounds.height - MIN_DEFAULT_HEIGHT;
+                }
+                bounds.height = MIN_DEFAULT_HEIGHT;
+            }
+            MainFrame.this.setBounds(bounds);
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) {
+            currentEdge = NONE;
+            startPoint = null;
+        }
+
+        private int edgeAt(MouseEvent e) {
+            int edge = NONE;
+            int width = rootPanel.getWidth();
+            int height = rootPanel.getHeight();
+            if (e.getY() <= RESIZE_BORDER) {
+                edge |= NORTH;
+            }
+            if (e.getY() >= height - RESIZE_BORDER - 1) {
+                edge |= SOUTH;
+            }
+            if (e.getX() <= RESIZE_BORDER) {
+                edge |= WEST;
+            }
+            if (e.getX() >= width - RESIZE_BORDER - 1) {
+                edge |= EAST;
+            }
+            return edge;
+        }
+
+        private Cursor cursorFor(int edge) {
+            return switch (edge) {
+                case NORTH -> Cursor.getPredefinedCursor(Cursor.N_RESIZE_CURSOR);
+                case SOUTH -> Cursor.getPredefinedCursor(Cursor.S_RESIZE_CURSOR);
+                case WEST -> Cursor.getPredefinedCursor(Cursor.W_RESIZE_CURSOR);
+                case EAST -> Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR);
+                case NORTH | WEST -> Cursor.getPredefinedCursor(Cursor.NW_RESIZE_CURSOR);
+                case NORTH | EAST -> Cursor.getPredefinedCursor(Cursor.NE_RESIZE_CURSOR);
+                case SOUTH | WEST -> Cursor.getPredefinedCursor(Cursor.SW_RESIZE_CURSOR);
+                case SOUTH | EAST -> Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR);
+                default -> Cursor.getDefaultCursor();
+            };
         }
     }
 }
