@@ -1,21 +1,22 @@
 package cn.shu.wechat.swing.adapter.search;
 
 import cn.shu.wechat.swing.components.Colors;
-import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.HighLightLabel;
-import cn.shu.wechat.swing.components.RCBorder;
+import cn.shu.wechat.swing.label.HtmlJLabel;
 import cn.shu.wechat.utils.FontUtil;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
 /**
- * 搜索结果中的每一个消息项目
+ * 搜索结果中的每一个消息项目。
+ * 结构与会话列表一致：头像 + 左对齐文字区（发送人、摘要）+ 右侧时间。
  * Created by 舒新胜 on 17-6-22.
  */
 public class SearchResultMessageViewHolder extends SearchResultItemViewHolder {
     public JLabel avatar = new JLabel();
-    public JLabel roomName = new JLabel();
+    public HtmlJLabel roomName = new HtmlJLabel();
     public HighLightLabel brief = new HighLightLabel();
     public JPanel nameBrief = new JPanel();
     public JLabel time = new JLabel();
@@ -23,40 +24,47 @@ public class SearchResultMessageViewHolder extends SearchResultItemViewHolder {
     public SearchResultMessageViewHolder() {
         initComponents();
         initView();
-
     }
 
     private void initComponents() {
-        setPreferredSize(new Dimension(100, HEIGHT));
-        setBackground(Colors.WINDOW_BACKGROUND);
-        setBorder(new RCBorder(RCBorder.BOTTOM, Colors.CARD_BACKGROUND));
-        setOpaque(true);
-        setForeground(Colors.DARK);
+        avatar.setVerticalAlignment(SwingConstants.CENTER);
 
-
-        // 字号与会话列表对齐：发送人 16，摘要/时间 12
+        // 字号与会话列表对齐：发送人 16，摘要/时间 14
         roomName.setFont(FontUtil.getDefaultFont(16));
-        roomName.setForeground(Colors.DARK);
+        roomName.setForeground(Colors.TEXT_PRIMARY);
+        roomName.setMinimumSize(new Dimension(0, 0));
 
         brief.setForeground(Colors.DARK);
         brief.setFont(FontUtil.getDefaultFont(14));
+        brief.setMinimumSize(new Dimension(0, 0));
 
-        nameBrief.setLayout(new BorderLayout());
-        setBackground(Colors.WINDOW_BACKGROUND);
-        nameBrief.add(roomName, BorderLayout.WEST);
-        nameBrief.add(time, BorderLayout.EAST);
-
-        time.setForeground(Colors.FONT_GRAY);
+        time.setForeground(Colors.TEXT_SECONDARY);
         time.setFont(FontUtil.getDefaultFont(14));
     }
 
     private void initView() {
-        setLayout(new GridBagLayout());
-        add(avatar, new GBC(0, 0).setWeight(10, 1).setFill(GBC.BOTH).setInsets(5, 5, 5, 0).setGridHeight(2));
-        add(nameBrief, new GBC(1, 0).setWeight(50, 1).setFill(GBC.BOTH).setInsets(5, 5, 0, 0).setGridHeight(2));
-        add(brief, new GBC(1, 1).setWeight(50, 50).setFill(GBC.BOTH).setInsets(0, 5, 5, 0));
+        setLayout(new BorderLayout());
 
+        nameBrief.setLayout(new BorderLayout());
+        nameBrief.setOpaque(false);
+        nameBrief.add(roomName, BorderLayout.CENTER);
+
+        // 文字区上下 10、左 10、右 8，与会话列表完全一致
+        JPanel centerPanel = new JPanel();
+        centerPanel.setOpaque(false);
+        centerPanel.setLayout(new BoxLayout(centerPanel, BoxLayout.Y_AXIS));
+        centerPanel.setBorder(new EmptyBorder(10, CONTENT_INSET_LEFT, 10, 8));
+        centerPanel.add(nameBrief);
+        centerPanel.add(Box.createVerticalStrut(2));
+        centerPanel.add(brief);
+
+        JPanel rightPanel = new JPanel(new BorderLayout());
+        rightPanel.setOpaque(false);
+        rightPanel.setBorder(new EmptyBorder(10, 6, 7, 0));
+        rightPanel.add(time, BorderLayout.NORTH);
+
+        add(avatar, BorderLayout.WEST);
+        add(centerPanel, BorderLayout.CENTER);
+        add(rightPanel, BorderLayout.EAST);
     }
-
-
 }

@@ -6,7 +6,6 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.SearchResultItem;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
-import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.helper.AttachmentIconHelper;
@@ -17,11 +16,7 @@ import cn.shu.wechat.swing.panels.UserInfoPanel;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.swing.panels.left.TabOperationPanel;
 import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
-import cn.shu.wechat.utils.DateUtils;
-import cn.shu.wechat.utils.ExecutorServiceUtil;
-import cn.shu.wechat.utils.FileUtil;
-import cn.shu.wechat.utils.FontUtil;
-import cn.shu.wechat.utils.IconUtil;
+import cn.shu.wechat.utils.*;
 import lombok.Setter;
 
 import javax.swing.*;
@@ -144,6 +139,9 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
     @Override
     public void onBindViewHolder(SearchResultItemViewHolder viewHolder, int position) {
         SearchResultItem item = searchResultItems.get(position);
+
+        // 复用的 holder 保留着上次的悬浮态，先复位，高亮块由 holder 自己绘制
+        viewHolder.setItemState(SearchResultItemViewHolder.ItemState.NORMAL);
 
         if (viewHolder instanceof SearchResultUserItemViewHolder) {
             processContactsOrRoomsResult(viewHolder, item);
@@ -274,13 +272,10 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
                 content = left + key + right;
             }
         }
-        //***************
-        if (item.getSender().length() > 4) {
-            holder.roomName.setText(item.getSender().substring(0, 4) + "...");
-        } else {
 
-            holder.roomName.setText(item.getSender());
-        }
+
+        holder.roomName.setText(item.getSender());
+
 
         holder.brief.setText(content);
         holder.time.setText(item.getDateTime().format(DateTimeFormatter.ofPattern(DateUtils.YYYY_MM_DD_HH_MM_SS)));
@@ -347,23 +342,6 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         }
 
         processMouseListeners(viewHolder, item);
-    }
-
-    /**
-     * 设置item的背影色
-     *
-     * @param holder
-     * @param color
-     */
-    private void setBackground(SearchResultItemViewHolder holder, Color color) {
-        holder.setBackground(color);
-        if (holder instanceof SearchResultUserItemViewHolder) {
-            ((SearchResultUserItemViewHolder) holder).name.setBackground(color);
-        } else if (holder instanceof SearchResultMessageViewHolder) {
-            ((SearchResultMessageViewHolder) holder).nameBrief.setBackground(color);
-        } else if (holder instanceof SearchResultFileItemViewHolder) {
-            ((SearchResultFileItemViewHolder) holder).name.setBackground(color);
-        }
     }
 
     class SearchResultItemJPopupMenu extends RCPopupMenu {
@@ -509,12 +487,12 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
 
         @Override
         public void mouseEntered(MouseEvent e) {
-            setBackground(holder, Colors.ITEM_SELECTED_LIGHT);
+            holder.setItemState(SearchResultItemViewHolder.ItemState.HOVER);
         }
 
         @Override
         public void mouseExited(MouseEvent e) {
-            setBackground(holder, Colors.WINDOW_BACKGROUND);
+            holder.setItemState(SearchResultItemViewHolder.ItemState.NORMAL);
         }
 
     }

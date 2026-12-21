@@ -16,6 +16,7 @@ import cn.shu.wechat.utils.CharacterParser;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
@@ -251,8 +252,8 @@ public class SearchPanel extends ParentAvailablePanel {
             @Override
             protected Object doInBackground() {
                 MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
-                List<Message> messages = messageMapper.selectList(Wrappers.<Message>lambdaQuery().like(Message::getPlaintext, key)
-                        .orderByDesc(Message::getPlaintext));
+                List<Message> messages = messageMapper.selectPage(Page.of(1,20),Wrappers.<Message>lambdaQuery().like(Message::getPlaintext, key)
+                        .orderByDesc(Message::getPlaintext)).getRecords();
                 if (!messages.isEmpty()) {
                     SearchResultItem item;
                     for (Message msg : messages) {

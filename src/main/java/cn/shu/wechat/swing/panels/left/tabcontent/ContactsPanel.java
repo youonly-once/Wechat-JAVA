@@ -56,7 +56,10 @@ public class ContactsPanel extends ParentAvailablePanel {
         contactsListView.setAdapter(new ContactsItemsAdapter(contactsItemList));
         loadedCount.set(contactsItemList.size());
         setLayout(new GridBagLayout());
-        contactsListView.setContentPanelBackground(Colors.WINDOW_BACKGROUND);
+        contactsListView.setContentPanelBackground(Colors.LEFT_WINDOW_BACKGROUND);
+        // 视口同样用列表底色，条目不足以铺满时下方空白不会露出默认灰
+        contactsListView.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
+        contactsListView.getViewport().setBackground(Colors.LEFT_WINDOW_BACKGROUND);
         contactsListView.setScrollBarColor(Colors.SCROLL_BAR_TRACK_LIGHT,Colors.WINDOW_BACKGROUND);
         contactsListView.getVerticalScrollBar().setUnitIncrement(ContactsItemViewHolder.HEIGHT);
         //滑轮滚动逐步加载

@@ -46,7 +46,10 @@ public class ContactsSearchResultPanel extends SearchResultPanel {
 
     private void initView() {
         setLayout(new GridBagLayout());
-        resultItemsListView.setContentPanelBackground(Colors.WINDOW_BACKGROUND);
+        resultItemsListView.setContentPanelBackground(Colors.LEFT_WINDOW_BACKGROUND);
+        // 视口同样用列表底色，条目不足以铺满时下方空白不会露出默认灰
+        resultItemsListView.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
+        resultItemsListView.getViewport().setBackground(Colors.LEFT_WINDOW_BACKGROUND);
         add(tipLabel, new GBC(0, 0).setFill(GBC.BOTH).setWeight(1, 1).setInsets(10, 0, 0, 0));
         add(resultItemsListView, new GBC(0, 1).setFill(GBC.BOTH).setWeight(1, 1000));
     }

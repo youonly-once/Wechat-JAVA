@@ -152,7 +152,8 @@ public class TitlePanel extends ParentAvailablePanel {
 
     private void initView() {
         setLayout(new GridBagLayout());
-        setBackground(Colors.CHAT_BACKGROUND_WHITE);
+        // 与会话列表取同一底色，避免顶部出现一块比两侧更白的横条
+        setBackground(Colors.LEFT_WINDOW_BACKGROUND);
         setBorder(new CompoundBorder(
                 new MatteBorder(0, 0, 1, 0, Colors.LIGHT_GRAY),
                 new EmptyBorder(0, 16, 0, 12)));

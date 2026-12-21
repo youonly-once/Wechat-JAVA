@@ -6,8 +6,10 @@ import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.UserInfoPopup;
+import cn.shu.wechat.swing.label.HtmlJLabel;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
+import cn.shu.wechat.utils.HtmlTextUtil;
 import cn.shu.wechat.utils.IconUtil;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
@@ -44,11 +46,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
     }
 
     public void setRoomName(JLabel roomName, String name) {
-        String displayName = name;
-        if (name != null && name.length() > 3) {
-            displayName = name.substring(0, 3) + "…";
-        }
-        roomName.setText("<html><div style='text-align:center;'>" + displayName + "</div></html>");
+        roomName.setText("<html><div style='text-align:center;'>" + HtmlTextUtil.toDisplayText(name) + "</div></html>");
     }
     @Override
     public void onBindViewHolder(RoomMembersItemViewHolder viewHolder, int position) {

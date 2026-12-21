@@ -28,12 +28,13 @@ public class RoomMembersItemViewHolder extends ViewHolder {
         // 设置 roomName 样式
         roomName.setFont(FontUtil.getDefaultFont(16));
         roomName.setForeground(Colors.FONT_BLACK);
+        roomName.setMinimumSize(new Dimension(0, 0));
         roomName.setHorizontalAlignment(SwingConstants.CENTER);
+        roomName.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         avatar.setHorizontalAlignment(SwingConstants.CENTER);
         avatar.setVerticalAlignment(SwingConstants.CENTER);
         avatar.setAlignmentX(Component.CENTER_ALIGNMENT);
-        roomName.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         add(avatar, BorderLayout.CENTER);
         add(roomName, BorderLayout.SOUTH);

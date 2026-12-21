@@ -1,5 +1,7 @@
 package cn.shu.wechat.swing.components;
 
+import cn.shu.wechat.utils.HtmlTextUtil;
+
 import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
@@ -12,6 +14,10 @@ public class HighLightLabel extends JLabel {
     private String keyWord;
     private Color highLightColor;
 
+    @Override
+    public void setText(String text) {
+        super.setText(HtmlTextUtil.toDisplayText(text));
+    }
 
     public HighLightLabel() {
         this(null, Color.ORANGE);

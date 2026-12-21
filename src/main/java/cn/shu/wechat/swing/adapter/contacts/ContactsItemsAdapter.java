@@ -5,6 +5,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.adapter.HeaderViewHolder;
+import cn.shu.wechat.swing.adapter.ListItemViewHolder.ItemState;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.RCBorder;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
@@ -124,35 +125,32 @@ public class ContactsItemsAdapter extends BaseAdapter<ContactsItemViewHolder> {
                 UserInfoPanel.getContext().setContacts(Core.getMemberMap().get(username));
                 RightPanel.getContext().show(RightPanel.USER_INFO);
 
-                setBackground(viewHolder, Colors.SCROLL_BAR_TRACK_LIGHT);
-                selectedViewHolder = viewHolder;
-
-                for (ContactsItemViewHolder holder : viewHolders) {
-                    if (holder != viewHolder) {
-                        setBackground(holder, Colors.WINDOW_BACKGROUND);
-                    }
+                // 之前选中的联系人恢复普通态，当前项高亮，与会话列表一致
+                if (selectedViewHolder != null && selectedViewHolder != viewHolder) {
+                    selectedViewHolder.setItemState(ItemState.NORMAL);
                 }
+                selectedViewHolder = viewHolder;
+                viewHolder.setItemState(ItemState.SELECTED);
             }
 
             @Override
             public void mouseEntered(MouseEvent e) {
                 if (selectedViewHolder != viewHolder) {
-                    setBackground(viewHolder, Colors.ITEM_SELECTED_LIGHT);
+                    viewHolder.setItemState(ItemState.HOVER);
                 }
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
                 if (selectedViewHolder != viewHolder) {
-                    setBackground(viewHolder, Colors.WINDOW_BACKGROUND);
+                    viewHolder.setItemState(ItemState.NORMAL);
                 }
             }
         };
         viewHolder.addMouseListener(viewHolder.mouseListener);
-    }
 
-    private void setBackground(ContactsItemViewHolder holder, Color color) {
-        holder.setBackground(color);
+        // 列表重建后按当前选中项恢复高亮
+        viewHolder.setItemState(selectedViewHolder == viewHolder ? ItemState.SELECTED : ItemState.NORMAL);
     }
 
     public void processData() {

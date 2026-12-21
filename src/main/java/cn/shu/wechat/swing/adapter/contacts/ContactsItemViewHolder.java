@@ -1,41 +1,48 @@
 package cn.shu.wechat.swing.adapter.contacts;
 
-import cn.shu.wechat.swing.adapter.ViewHolder;
+import cn.shu.wechat.swing.adapter.ListItemViewHolder;
 import cn.shu.wechat.swing.components.Colors;
-import cn.shu.wechat.swing.components.RCBorder;
 import cn.shu.wechat.utils.FontUtil;
 
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseListener;
 
 /**
- * Created by 舒新胜 on 17-5-30.
+ * 联系人列表项，行高、内边距与悬浮/选中态与会话列表保持一致。
+ *
+ * @author 舒新胜
  */
-public class ContactsItemViewHolder extends ViewHolder {
+public class ContactsItemViewHolder extends ListItemViewHolder {
+
     public JLabel avatar = new JLabel();
     public JLabel roomName = new JLabel();
     public MouseListener mouseListener;
-    public static final int HEIGHT = 64;
+
     public ContactsItemViewHolder() {
         initComponents();
         initView();
     }
 
     private void initComponents() {
-        setPreferredSize(new Dimension(100, HEIGHT));
-        setBackground(Colors.WINDOW_BACKGROUND);
-        setBorder(new RCBorder(RCBorder.BOTTOM, Colors.SCROLL_BAR_TRACK_LIGHT));
-        setOpaque(true);
-        setForeground(Colors.DARK);
+        avatar.setVerticalAlignment(SwingConstants.CENTER);
 
         roomName.setFont(FontUtil.getDefaultFont(16));
-        roomName.setForeground(Colors.DARK);
+        roomName.setForeground(Colors.TEXT_PRIMARY);
+        // 联系人名可能很长，允许被压缩，避免撑破行宽
+        roomName.setMinimumSize(new Dimension(0, 0));
     }
 
     private void initView() {
-        setLayout(new BorderLayout(5, 0));
+        setLayout(new BorderLayout());
+
+        JPanel centerPanel = new JPanel(new BorderLayout());
+        centerPanel.setOpaque(false);
+        centerPanel.setBorder(new EmptyBorder(0, CONTENT_INSET_LEFT, 0, 8));
+        centerPanel.add(roomName, BorderLayout.CENTER);
+
         add(avatar, BorderLayout.WEST);
-        add(roomName, BorderLayout.CENTER);
+        add(centerPanel, BorderLayout.CENTER);
     }
 }
