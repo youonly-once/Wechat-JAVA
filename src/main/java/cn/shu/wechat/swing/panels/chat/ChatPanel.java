@@ -104,7 +104,7 @@ public class ChatPanel extends JPanel {
 
     private void initComponents() {
 
-        titlePanel = new TitlePanel(this);
+        titlePanel = new TitlePanel(this,roomId);
         chatMessagePanel = new ChatMessagePanel(this, roomId);
         chatMembersPanel = new ChatMembersPanel(this, roomId);
 

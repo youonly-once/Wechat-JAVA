@@ -103,17 +103,17 @@ public class UserInfoPopup extends RCPopupMenu {
 
         areaLabel =new JLabel();
         areaLabel.setForeground(Color.GRAY);
-        areaLabel.setFont(FontUtil.getDefaultFont(12));
+        areaLabel.setFont(FontUtil.getDefaultFont(14));
 
         genderLabel =new JLabel();
 
         remarkNameLabel =new JLabel();
         remarkNameLabel.setForeground(Color.GRAY);
-        remarkNameLabel.setFont(FontUtil.getDefaultFont(12));
+        remarkNameLabel.setFont(FontUtil.getDefaultFont(14));
 
         signatureLabel = new JLabel();
         signatureLabel.setForeground(Color.GRAY);
-        signatureLabel.setFont(FontUtil.getDefaultFont(12));
+        signatureLabel.setFont(FontUtil.getDefaultFont(14));
 
         chat = new JLabel();
         chat.setVisible(true);

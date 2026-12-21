@@ -8,6 +8,7 @@ import cn.shu.wechat.utils.IconUtil;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.event.CaretListener;
+import javax.swing.text.*;
 import java.awt.*;
 import java.awt.datatransfer.Transferable;
 import java.awt.dnd.*;
@@ -22,6 +23,16 @@ import java.io.IOException;
 public class RCTextEditor extends JTextPane implements DropTargetListener {
     private JLabel label;
     private MouseAdapter mouseAdapter;
+
+    public RCTextEditor() {
+        super();
+        // 输入框里也可能出现 emoji 等微软雅黑缺字形的字符，插入时按片段换成回退字体
+        Document document = getDocument();
+        if (document instanceof AbstractDocument) {
+            ((AbstractDocument) document).setDocumentFilter(new FallbackDocumentFilter());
+        }
+    }
+
     public void paste(Object data) {
         if (data instanceof String) {
             this.replaceSelection((String) data);
@@ -167,5 +178,60 @@ public class RCTextEditor extends JTextPane implements DropTargetListener {
     public void addDropListener(DropListener dropListener){
         this.dropListener = dropListener;
         this.setDragEnabled(true);
+    }
+
+    /**
+     * 插入文本时按字形覆盖情况拆成多段：缺字形的片段带上回退字体属性，其余字符保持原属性。
+     * 这样输入/粘贴 emoji 不会显示成方框，中文仍用微软雅黑。
+     */
+    private class FallbackDocumentFilter extends DocumentFilter {
+
+        @Override
+        public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr)
+                throws BadLocationException {
+            insertInRuns(fb, offset, string, attr);
+        }
+
+        @Override
+        public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
+                throws BadLocationException {
+            if (length > 0) {
+                fb.remove(offset, length);
+            }
+            insertInRuns(fb, offset, text, attrs);
+        }
+
+        private void insertInRuns(FilterBypass fb, int offset, String text, AttributeSet attr)
+                throws BadLocationException {
+            if (text == null || text.isEmpty()) {
+                return;
+            }
+            Font base = getFont();
+            if (base == null || !FontFallback.needsFallback(base, text)) {
+                fb.insertString(offset, text, attr);
+                return;
+            }
+            int index = 0;
+            while (index < text.length()) {
+                int codePoint = text.codePointAt(index);
+                boolean covered = FontFallback.isCovered(base, codePoint);
+                int runEnd = index + Character.charCount(codePoint);
+                // 把覆盖情况相同的连续字符归为一段
+                while (runEnd < text.length()) {
+                    int next = text.codePointAt(runEnd);
+                    if (FontFallback.isCovered(base, next) != covered) {
+                        break;
+                    }
+                    runEnd += Character.charCount(next);
+                }
+                String run = text.substring(index, runEnd);
+                if (covered) {
+                    fb.insertString(offset + index, run, attr);
+                } else {
+                    fb.insertString(offset + index, run, FontFallback.fallbackAttributes(attr, base));
+                }
+                index = runEnd;
+            }
+        }
     }
 }

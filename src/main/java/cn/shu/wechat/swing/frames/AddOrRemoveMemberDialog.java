@@ -74,7 +74,7 @@ public class AddOrRemoveMemberDialog extends JDialog {
         searchTextField = new RCTextField();
         searchTextField.setPlaceholder("搜索");
         searchTextField.setPreferredSize(new Dimension(DIALOG_WIDTH / 2, 35));
-        searchTextField.setFont(FontUtil.getDefaultFont(14));
+        searchTextField.setFont(FontUtil.getDefaultFont(16));
         searchTextField.setForeground(Colors.FONT_BLACK);
         searchTextField.setMargin(new Insets(0, 15, 0, 0));
 

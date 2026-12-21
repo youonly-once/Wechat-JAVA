@@ -22,16 +22,21 @@ public class SearchResultUserItemViewHolder extends SearchResultItemViewHolder {
     }
 
     private void initComponents() {
-        setPreferredSize(new Dimension(100, 50));
+        setPreferredSize(new Dimension(100, HEIGHT));
         setBackground(Colors.WINDOW_BACKGROUND);
-        setBorder(new RCBorder(RCBorder.BOTTOM, Colors.CARD_BACKGROUND));
+        setBorder(new javax.swing.border.EmptyBorder(0, 8, 0, 8));
         setOpaque(true);
         setForeground(Colors.DARK);
 
 
-        name.setFont(FontUtil.getDefaultFont(14));
+        // 字号与会话列表对齐：主名称 16
+        name.setFont(FontUtil.getDefaultFont(16));
         name.setForeground(Colors.DARK);
         name.setVerticalAlignment(SwingConstants.CENTER);
+
+        // type 只用于承载矢量图标（联系人/聊天房），不再显示文字
+        type.setText("");
+        type.setVerticalAlignment(SwingConstants.CENTER);
 
     }
 

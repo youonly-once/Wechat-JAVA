@@ -7,6 +7,7 @@ import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.SearchResultItem;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.helper.AttachmentIconHelper;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
@@ -19,6 +20,7 @@ import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
 import cn.shu.wechat.utils.DateUtils;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.FileUtil;
+import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
 import lombok.Setter;
 
@@ -164,17 +166,17 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         switch (byCode) {
 
             case SEARCH_FILE:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/file_icon.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.file(30));
                 holder.name.setText(item.getName());
                 processMouseListeners(viewHolder, item);
                 return;
             case SEARCH_MESSAGE:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/message.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.chat(30));
                 holder.name.setText(item.getName());
                 processMouseListeners(viewHolder, item);
                 return;
             case SEARCH_CONTACTS:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/default_head.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.contacts(30));
                 holder.name.setText(item.getName());
                 processMouseListeners(viewHolder, item);
                 return;
@@ -217,17 +219,17 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         switch (byCode) {
 
             case SEARCH_FILE:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/file_icon.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.file(30));
                 holder.roomName.setText(item.getName());
                 processMouseListeners(viewHolder, item);
                 return;
             case SEARCH_MESSAGE:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/message.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.chat(30));
                 holder.roomName.setText(item.getName());
                 processMouseListeners(viewHolder, item);
                 return;
             case SEARCH_CONTACTS:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/default_head.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.contacts(30));
                 holder.roomName.setText(item.getName());
                 processMouseListeners(viewHolder, item);
                 return;
@@ -312,23 +314,30 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         holder.name.setKeyWord(this.keyWord);
         holder.name.setText(item.getName());
         SearchResultType byCode = SearchResultType.getByCode(item.getType());
+        // 复用的 holder 会保留上一次的图标/文字，先统一清空，各分支按需重新设置
+        holder.type.setIcon(null);
+        holder.type.setText("");
+        holder.type.setToolTipText(null);
         switch (byCode) {
             case CONTACTS:
                 new HeadLoadingSwingWorker(holder.avatar, item.getTag()).loadAvatar();
-                holder.type.setText("联系人");
+                // 文字标签换成矢量图标，语义通过 tooltip 保留
+                holder.type.setIcon(LineIcons.contacts(24));
+                holder.type.setToolTipText("联系人");
                 break;
             case ROOM:
                 new HeadLoadingSwingWorker(holder.avatar, item.getTag()).loadAvatar();
-                holder.type.setText("聊天房");
+                holder.type.setIcon(LineIcons.groupChat(24));
+                holder.type.setToolTipText("聊天房");
                 break;
             case SEARCH_FILE:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/file_icon.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.file(30));
                 break;
             case SEARCH_MESSAGE:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/message.png", 25, 25));
+                holder.avatar.setIcon(LineIcons.chat(30));
                 break;
             case SEARCH_CONTACTS:
-                holder.avatar.setIcon(IconUtil.getIcon(this, "/image/default_head  .png", 25, 25));
+                holder.avatar.setIcon(LineIcons.contacts(30));
                 break;
             case MESSAGE:
                 new HeadLoadingSwingWorker(holder.avatar, item.getTag()).loadAvatar();
@@ -365,6 +374,9 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         public SearchResultItemJPopupMenu(String tag) {
             this.tag = tag;
             JMenuItem jMenuItem = new JMenuItem("打开文件夹");
+            jMenuItem.setFont(FontUtil.getDefaultFont(16));
+            jMenuItem.setIcon(LineIcons.folder());
+            jMenuItem.setIconTextGap(8);
             jMenuItem.addActionListener(e1 -> ExecutorServiceUtil.getGlobalExecutorService().submit(() -> FileUtil.showAtExplorer(tag)));
             this.add(jMenuItem);
         }

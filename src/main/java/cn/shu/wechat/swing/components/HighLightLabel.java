@@ -36,6 +36,8 @@ public class HighLightLabel extends JLabel {
         Graphics2D g2d = (Graphics2D) g.create();
         g2d.setFont(getFont()); // 保证字体样式一致
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        // 再叠加系统桌面的文本渲染提示（ClearType/分数度量），避免字形发虚有毛刺
+        FontFallback.applyTextHints(g2d);
 
         FontMetrics fm = g2d.getFontMetrics();
         Insets insets = getInsets();
@@ -51,8 +53,7 @@ public class HighLightLabel extends JLabel {
         int x = insets.left;
 
         if (keyWord == null || keyWord.isEmpty()) {
-            g2d.setColor(getForeground());
-            g2d.drawString(text, x, y);
+            FontFallback.paintString(g2d, text, x, y, getFont(), getForeground());
         } else {
             List<Integer> posArr = keyWordPositions(text, keyWord);
             int strIndex = 0;
@@ -62,27 +63,36 @@ public class HighLightLabel extends JLabel {
             while (strIndex < text.length()) {
                 if (posIndex >= posArr.size()) {
                     String s = text.substring(strIndex);
-                    g2d.setColor(getForeground());
-                    g2d.drawString(s, x, y);
+                    FontFallback.paintString(g2d, s, x, y, getFont(), getForeground());
                     break;
                 }
 
                 int pos = posArr.get(posIndex);
                 String s = text.substring(strIndex, pos);
-                g2d.setColor(getForeground());
-                g2d.drawString(s, x, y);
-                x += fm.stringWidth(s);
+                FontFallback.paintString(g2d, s, x, y, getFont(), getForeground());
+                x += textWidth(g2d, s);
                 strIndex += s.length();
 
-                g2d.setColor(highLightColor);
-                g2d.drawString(keyWord, x, y);
-                x += fm.stringWidth(keyWord);
+                FontFallback.paintString(g2d, keyWord, x, y, getFont(), highLightColor);
+                x += textWidth(g2d, keyWord);
                 strIndex += keyLen;
                 posIndex++;
             }
         }
 
         g2d.dispose();
+    }
+
+    /**
+     * 计算文本实际绘制宽度：缺字形的 emoji 用回退字体度量，避免后续片段位置错位
+     */
+    private int textWidth(Graphics2D g2d, String s) {
+        Font base = getFont();
+        if (!FontFallback.needsFallback(base, s)) {
+            return g2d.getFontMetrics(base).stringWidth(s);
+        }
+        return FontFallback.textWidth(base, s, g2d.getFontMetrics(base),
+                g2d.getFontMetrics(FontFallback.fallbackFont(base)));
     }
 
     private List<Integer> keyWordPositions(String str, String key) {

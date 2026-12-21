@@ -62,6 +62,23 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
     private long lastWheelTime = 0;
 
     /**
+     * 滚动条自动隐藏：显示时的滑轨/滑块颜色
+     */
+    private Color autoHideThumbColor;
+
+    private Color autoHideTrackColor;
+
+    /**
+     * 停止滚动后延迟隐藏滚动条的定时器
+     */
+    private Timer autoHideTimer;
+
+    /**
+     * 滚动条是否已开启自动隐藏
+     */
+    private boolean autoHideScrollBarEnabled = false;
+
+    /**
      * 置为 true 时跳过 contentPanel.remove(int) 中的监听器清理。
      * 仅供 notifyItemMoved 移动组件时临时使用：组件并未被丢弃，摘除监听器会使其失去交互能力
      */
@@ -124,6 +141,76 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
             scrollUI.setTrackColor(trackColor);
         }
         //this.getVerticalScrollBar().setUI(new ScrollUI(thumbColor, trackColor));
+    }
+
+    /**
+     * 滚动条自动隐藏：默认不可见，滚动时露出，停止滚动 1.2 秒后再次隐藏。
+     * 只切换滑块颜色，不改变滚动条占位宽度，避免内容重排闪烁。
+     *
+     * @param thumbColor 显示时的滑块颜色
+     * @param trackColor 滑轨颜色（隐藏时滑块也用该色，色差消失即为视觉隐藏）
+     */
+    public void enableAutoHideScrollBar(Color thumbColor, Color trackColor) {
+        this.autoHideThumbColor = thumbColor;
+        this.autoHideTrackColor = trackColor;
+        if (autoHideTimer == null) {
+            autoHideTimer = new Timer(1200, e -> hideScrollBar());
+            autoHideTimer.setRepeats(false);
+        }
+        hideScrollBar();
+        if (autoHideScrollBarEnabled) {
+            return;
+        }
+        autoHideScrollBarEnabled = true;
+
+        // 滚轮滚动时露出滚动条；鼠标停在滚动条上或拖拽滑块时同样保持可见
+        MouseWheelListener showOnWheel = e -> showScrollBarTemporarily();
+        addMouseWheelListener(showOnWheel);
+        getVerticalScrollBar().addMouseWheelListener(showOnWheel);
+        getVerticalScrollBar().addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                showScrollBarTemporarily();
+            }
+
+            @Override
+            public void mousePressed(MouseEvent e) {
+                showScrollBarTemporarily();
+            }
+        });
+        getVerticalScrollBar().addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                showScrollBarTemporarily();
+            }
+        });
+    }
+
+    /**
+     * 露出滚动条并重置隐藏倒计时
+     */
+    private void showScrollBarTemporarily() {
+        if (scrollUI == null) {
+            return;
+        }
+        scrollUI.setThumbColor(autoHideThumbColor);
+        scrollUI.setTrackColor(autoHideTrackColor);
+        getVerticalScrollBar().repaint();
+        if (autoHideTimer != null) {
+            autoHideTimer.restart();
+        }
+    }
+
+    /**
+     * 隐藏滚动条：滑块与滑轨同色
+     */
+    private void hideScrollBar() {
+        if (scrollUI == null) {
+            return;
+        }
+        scrollUI.setThumbColor(autoHideTrackColor);
+        scrollUI.setTrackColor(autoHideTrackColor);
+        getVerticalScrollBar().repaint();
     }
 
     private void initComponents() {

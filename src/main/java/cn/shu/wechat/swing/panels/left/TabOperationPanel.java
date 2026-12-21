@@ -4,6 +4,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
+import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.SidebarNavButton;
 import cn.shu.wechat.swing.components.ThemeSwitchIcon;
 import cn.shu.wechat.swing.components.message.MainOperationPopupMenu;
@@ -19,7 +20,6 @@ import cn.shu.wechat.swing.panels.task.ScheduledTaskPanel;
 import cn.shu.wechat.swing.theme.Theme;
 import cn.shu.wechat.swing.theme.ThemeManager;
 import cn.shu.wechat.utils.AvatarUtil;
-import cn.shu.wechat.utils.IconUtil;
 import lombok.Getter;
 
 import javax.swing.*;
@@ -41,12 +41,12 @@ public class TabOperationPanel extends ParentAvailablePanel {
     /**
      * 导航栏宽度
      */
-    public static final int WIDTH = 56;
+    public static final int WIDTH = 68;
 
     /**
      * 导航按钮图标尺寸
      */
-    private static final int NAV_ICON_SIZE = 20;
+    private static final int NAV_ICON_SIZE = 30;
 
     /**
      * 会话列表视图
@@ -72,14 +72,14 @@ public class TabOperationPanel extends ParentAvailablePanel {
     private JLabel avatar;
     private JLabel avatarMenuButton;
 
-    private ImageIcon chatIconActive;
-    private ImageIcon chatIconNormal;
-    private ImageIcon contactIconNormal;
-    private ImageIcon contactIconActive;
-    private ImageIcon publicIcon;
-    private ImageIcon publicIconActive;
-    private ImageIcon taskIconNormal;
-    private ImageIcon taskIconActive;
+    private Icon chatIconActive;
+    private Icon chatIconNormal;
+    private Icon contactIconNormal;
+    private Icon contactIconActive;
+    private Icon publicIcon;
+    private Icon publicIconActive;
+    private Icon taskIconNormal;
+    private Icon taskIconActive;
 
     private MainOperationPopupMenu mainOperationPopupMenu;
 
@@ -127,30 +127,30 @@ public class TabOperationPanel extends ParentAvailablePanel {
 
         // 头像菜单按钮
         avatarMenuButton = new JLabel();
-        avatarMenuButton.setIcon(IconUtil.getIcon(this, "/image/menu.png", NAV_ICON_SIZE, NAV_ICON_SIZE));
+        avatarMenuButton.setIcon(LineIcons.menu(NAV_ICON_SIZE));
         avatarMenuButton.setCursor(handCursor);
 
         // 聊天
-        chatIconActive = IconUtil.getIcon(this, "/image/chat_active_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        chatIconNormal = IconUtil.getIcon(this, "/image/chat_normal_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        chatIconActive = LineIcons.chatActive(NAV_ICON_SIZE);
+        chatIconNormal = LineIcons.chat(NAV_ICON_SIZE);
         chatLabel = new SidebarNavButton();
         chatLabel.setIcon(chatIconActive);
 
         // 公众号
-        publicIcon = IconUtil.getIcon(this, "/image/public_contacts_normal.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        publicIconActive = IconUtil.getIcon(this, "/image/public_contacts_active.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        publicIcon = LineIcons.publicAccounts(NAV_ICON_SIZE);
+        publicIconActive = LineIcons.publicAccountsActive(NAV_ICON_SIZE);
         publicLabel = new SidebarNavButton();
         publicLabel.setIcon(publicIcon);
 
         // 联系人
-        contactIconNormal = IconUtil.getIcon(this, "/image/contact_normal_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        contactIconActive = IconUtil.getIcon(this, "/image/contacts_active_new.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        contactIconNormal = LineIcons.contacts(NAV_ICON_SIZE);
+        contactIconActive = LineIcons.contactsActive(NAV_ICON_SIZE);
         contactsLabel = new SidebarNavButton();
         contactsLabel.setIcon(contactIconNormal);
 
         // 定时任务
-        taskIconNormal = IconUtil.getIcon(this, "/image/clock.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
-        taskIconActive = IconUtil.getIcon(this, "/image/clock_active.png", NAV_ICON_SIZE, NAV_ICON_SIZE);
+        taskIconNormal = LineIcons.clock(NAV_ICON_SIZE);
+        taskIconActive = LineIcons.clockActive(NAV_ICON_SIZE);
         taskLabel = new SidebarNavButton();
         taskLabel.setIcon(taskIconNormal);
         taskLabel.setToolTipText("定时任务");
@@ -244,6 +244,11 @@ public class TabOperationPanel extends ParentAvailablePanel {
     private void refreshThemeButtons() {
         lightThemeLabel.setActive(ThemeManager.getTheme() == Theme.LIGHT);
         darkThemeLabel.setActive(ThemeManager.getTheme() == Theme.DARK);
+        // 图标颜色随选中态变化：选中为主色，未选中为次要文字色
+        lightThemeLabel.setIcon(new ThemeSwitchIcon(ThemeSwitchIcon.Type.LIGHT,
+                ThemeManager.getTheme() == Theme.LIGHT));
+        darkThemeLabel.setIcon(new ThemeSwitchIcon(ThemeSwitchIcon.Type.DARK,
+                ThemeManager.getTheme() == Theme.DARK));
     }
 
     private void initView() {
@@ -257,7 +262,7 @@ public class TabOperationPanel extends ParentAvailablePanel {
 
         // 类型视图与联系人之间的分隔线
         JSeparator separator = new JSeparator();
-        separator.setPreferredSize(new Dimension(26, 1));
+        separator.setPreferredSize(new Dimension(36, 1));
         separator.setForeground(Colors.SCROLL_BAR_TRACK_LIGHT);
         add(separator, new GBC(0, 3).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(8, 0, 8, 0));
 

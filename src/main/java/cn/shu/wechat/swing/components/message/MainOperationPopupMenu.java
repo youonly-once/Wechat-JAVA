@@ -2,6 +2,7 @@ package cn.shu.wechat.swing.components.message;
 
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.RCMainOperationMenuItemUI;
 import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.frames.CreateGroupDialog;
@@ -42,11 +43,11 @@ public class MainOperationPopupMenu extends RCPopupMenu {
                 showCreateGroupDialog();
             }
         });
-        createRoomMenuItem.setIcon(IconUtil.getIcon(this, "/image/chat.png", 20, 20));
+        createRoomMenuItem.setIcon(LineIcons.groupChat());
         createRoomMenuItem.setCursor(handCursor);
-        createRoomMenuItem.setHorizontalAlignment(SwingConstants.LEFT);
+        createRoomMenuItem.setHorizontalAlignment(SwingConstants.CENTER);
         statistics.setUI(new RCMainOperationMenuItemUI());
-        statistics.setIcon(IconUtil.getIcon(this, "/image/chart.png", 20, 20));
+        statistics.setIcon(LineIcons.statistics());
         statistics.addActionListener(e -> {
             ChartPopupMenu instance = ChartPopupMenu.getInstance(Core.getUserName());
             int posX =  (MainFrame.getContext().currentWindowWidth - instance.getWidth()) / 2;
@@ -54,7 +55,7 @@ public class MainOperationPopupMenu extends RCPopupMenu {
 
             instance.show(MainFrame.getContext(), posX, posY);
         });
-        statistics.setIconTextGap(5);
+        statistics.setIconTextGap(8);
         statistics.setCursor(handCursor);
 
         setting.setUI(new RCMainOperationMenuItemUI());
@@ -66,7 +67,7 @@ public class MainOperationPopupMenu extends RCPopupMenu {
                 dialog.setVisible(true);
             }
         });
-        setting.setIcon(IconUtil.getIcon(this,"/image/setting.png",20,20));
+        setting.setIcon(LineIcons.setting());
         setting.setCursor(handCursor);
 
         refreshAvatar.setUI(new RCMainOperationMenuItemUI());
@@ -76,8 +77,8 @@ public class MainOperationPopupMenu extends RCPopupMenu {
                 AvatarUtil.invalidateAvatarCache();
             }
         });
-        refreshAvatar.setIcon(IconUtil.getIcon(this, "/image/refresh_#707070.png", 20, 20));
-        refreshAvatar.setHorizontalAlignment(SwingConstants.LEFT);
+        refreshAvatar.setIcon(LineIcons.refreshAvatar());
+        refreshAvatar.setHorizontalAlignment(SwingConstants.CENTER);
         refreshAvatar.setCursor(handCursor);
 
         refreshIcon.setUI(new RCMainOperationMenuItemUI());
@@ -87,8 +88,8 @@ public class MainOperationPopupMenu extends RCPopupMenu {
                 IconUtil.destroyMapCache();
             }
         });
-        refreshIcon.setIcon(IconUtil.getIcon(this, "/image/refresh.png", 20, 20));
-        refreshIcon.setHorizontalAlignment(SwingConstants.LEFT);
+        refreshIcon.setIcon(LineIcons.refreshIcon());
+        refreshIcon.setHorizontalAlignment(SwingConstants.CENTER);
         refreshIcon.setCursor(handCursor);
 
 
@@ -99,7 +100,7 @@ public class MainOperationPopupMenu extends RCPopupMenu {
                 MainFrame.getContext().lock();
             }
         });
-        lock.setIcon(IconUtil.getIcon(this, "/image/lock.png",20,20));
+        lock.setIcon(LineIcons.lock());
         lock.setCursor(handCursor);
 
         this.add(createRoomMenuItem);

@@ -16,20 +16,20 @@ public class ContactsItemViewHolder extends ViewHolder {
     public JLabel avatar = new JLabel();
     public JLabel roomName = new JLabel();
     public MouseListener mouseListener;
-    public static final int HEIGHT = 50;
+    public static final int HEIGHT = 64;
     public ContactsItemViewHolder() {
         initComponents();
         initView();
     }
 
     private void initComponents() {
-        setPreferredSize(new Dimension(100, 50));
+        setPreferredSize(new Dimension(100, HEIGHT));
         setBackground(Colors.WINDOW_BACKGROUND);
         setBorder(new RCBorder(RCBorder.BOTTOM, Colors.SCROLL_BAR_TRACK_LIGHT));
         setOpaque(true);
         setForeground(Colors.DARK);
 
-        roomName.setFont(FontUtil.getDefaultFont(14));
+        roomName.setFont(FontUtil.getDefaultFont(16));
         roomName.setForeground(Colors.DARK);
     }
 

@@ -12,6 +12,7 @@ import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.panels.RightPanel;
 import cn.shu.wechat.swing.panels.UserInfoPanel;
 import cn.shu.wechat.utils.FontUtil;
+import cn.shu.wechat.utils.HtmlTextUtil;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.*;
@@ -112,7 +113,8 @@ public class ContactsItemsAdapter extends BaseAdapter<ContactsItemViewHolder> {
 
         new HeadLoadingSwingWorker(viewHolder.avatar, username).loadAvatar();
 
-        viewHolder.roomName.setText(ContactsTools.getContactDisplayNameByUserName(username));
+        // 联系人名称来自接口/数据库，可能残留 HTML 表情片段，绑定到界面时统一净化
+        viewHolder.roomName.setText(HtmlTextUtil.toDisplayText(ContactsTools.getContactDisplayNameByUserName(username)));
         if (viewHolder.mouseListener!=null){
             viewHolder.removeMouseListener(viewHolder.mouseListener);
         }

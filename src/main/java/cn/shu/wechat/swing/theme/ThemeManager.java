@@ -1,6 +1,7 @@
 package cn.shu.wechat.swing.theme;
 
 import cn.shu.wechat.configuration.WechatConfiguration;
+import cn.shu.wechat.swing.components.FallbackLabelUI;
 
 import javax.swing.*;
 import java.awt.*;
@@ -113,6 +114,8 @@ public final class ThemeManager {
      * 这些默认值使用动态颜色，之后新建的组件即使不显式设置颜色也能跟随主题。
      */
     public static void installUiDefaults() {
+        // 标签支持字形回退：微软雅黑缺 emoji/特殊符号字形时改用 Segoe UI Symbol 绘制，避免显示成方框
+        UIManager.put("LabelUI", FallbackLabelUI.class.getName());
         put("Panel.background", ThemeToken.WINDOW_BACKGROUND);
         put("Panel.foreground", ThemeToken.TEXT_PRIMARY);
         put("Label.foreground", ThemeToken.TEXT_PRIMARY);

@@ -3,6 +3,7 @@ package cn.shu.wechat.swing.components;
 import cn.shu.wechat.swing.components.message.JIMSendTextPane;
 import cn.shu.wechat.utils.EmojiUtil;
 import cn.shu.wechat.utils.FontUtil;
+import cn.shu.wechat.utils.HtmlTextUtil;
 import lombok.Builder;
 import lombok.Data;
 import lombok.Setter;
@@ -26,6 +27,11 @@ import java.util.regex.Pattern;
  */
 public class SizeAutoAdjustTextArea extends JIMSendTextPane {
     private final FontMetrics fontMetrics;
+
+    /**
+     * 缺字形字符所用的回退字体度量，懒加载
+     */
+    private FontMetrics fallbackMetrics;
 
     /**
      * 约束的组件最大宽度
@@ -54,7 +60,7 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
         setOpaque(false);
         //setLineWrap(true);
         //setWrapStyleWord(false);
-        this.setFont(FontUtil.getDefaultFont(14));
+        this.setFont(FontUtil.getDefaultFont(16));
         //setEditable(false);
 
         fontMetrics = getFontMetrics(getFont());
@@ -66,6 +72,10 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
         if (t == null) {
             return;
         }
+
+        // 本组件只用于展示（消息正文、发送者昵称、附件名、联系人信息等），
+        // 先把外部数据里残留的表情 span 等 HTML 片段转成纯文本，避免标签被原样画出来
+        t = HtmlTextUtil.toDisplayText(t);
 
         // 每一行的信息
         List<Line> lineEmojiInfoList = parseLineEmojiInfo(t);
@@ -115,6 +125,25 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
             highlightUrls(t);
         }
 
+        // 微软雅黑缺字形的 emoji 等字符改用回退字体，避免显示成方框；须在网址高亮之后执行
+        try {
+            FontFallback.applyToDocument(getStyledDocument(), getFont());
+        } catch (BadLocationException e) {
+            // 偏移由文档自身长度推出，不会越界
+        }
+    }
+
+    /**
+     * 取某个字符实际绘制时所用的字体度量：基础字体缺字形时用回退字体，保证宽度计算与绘制一致
+     */
+    private FontMetrics metricsFor(char c) {
+        if (fontMetrics.getFont().canDisplay(c)) {
+            return fontMetrics;
+        }
+        if (fallbackMetrics == null) {
+            fallbackMetrics = getFontMetrics(FontFallback.fallbackFont(fontMetrics.getFont()));
+        }
+        return fallbackMetrics;
     }
     /**
      * 精确计算单行的实际宽度和换行带来的高度
@@ -143,7 +172,7 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
             if (c == '\t') {
                 charWidth = (int) (expander.nextTabStop(width, i) - width);
             } else {
-                charWidth = fontMetrics.charWidth(c);
+                charWidth = metricsFor(c).charWidth(c);
             }
 
             if (width + charWidth > maxWidth) {
@@ -314,11 +343,17 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
     }
 
     private int getTextWidth(String text) {
-        TabExpander expander = (x, tabOffset) -> {
-            int tabSize = 22 * fontMetrics.charWidth(' ');
-            return ((x / tabSize) + 1) * tabSize;
-        };
-        return (int)Math.ceil(Utilities.getTabbedTextWidth(new Segment(text.toCharArray(), 0, text.length()), fontMetrics, 0f, expander, 0));
+        int tabSize = 22 * fontMetrics.charWidth(' ');
+        double width = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\t') {
+                width = ((width / tabSize) + 1) * tabSize;
+            } else {
+                width += metricsFor(c).charWidth(c);
+            }
+        }
+        return (int) Math.ceil(width);
     }
     private List<UrlInfo> parseUrl(String src) {
         List<UrlInfo> urlList = new ArrayList<>();

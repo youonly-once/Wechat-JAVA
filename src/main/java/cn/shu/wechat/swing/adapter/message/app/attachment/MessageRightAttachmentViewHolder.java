@@ -23,7 +23,7 @@ public class MessageRightAttachmentViewHolder extends MessageAttachmentViewHolde
 
     protected void initComponents() {
         super.initComponents();
-        messageBubble = new RCRightAttachmentMessageBubble(new Insets(8, 4, 8, 8));
+        messageBubble = new RCRightAttachmentMessageBubble(new Insets(10, 4, 10, 8));
         resend = new JLabel();
         resend.setIcon(IconUtil.getIcon(this,"/image/resend.png",20,20));
         resend.setToolTipText("文件发送失败，点击重新发送");

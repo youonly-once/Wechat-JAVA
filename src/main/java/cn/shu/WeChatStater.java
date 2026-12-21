@@ -65,7 +65,7 @@ public class WeChatStater {
 
     public static void main(String[] args) throws IOException, FontFormatException {
         // 启用抗锯齿
-        System.setProperty("awt.useSystemAAFontSettings", "on");
+        System.setProperty("awt.useSystemAAFontSettings", "lcd");
         System.setProperty("swing.aatext", "true");
 
 

@@ -1,6 +1,7 @@
 package cn.shu.wechat.swing.adapter.message.app;
 
 import cn.shu.wechat.swing.adapter.message.BaseMessageViewHolder;
+import cn.shu.wechat.swing.components.FallbackTextArea;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.message.RCAttachmentMessageBubble;
 
@@ -21,7 +22,7 @@ public abstract class MessageAppViewHolder extends BaseMessageViewHolder {
     /**
      * APP消息标题
      */
-    public final JTextArea title = new JTextArea();
+    public final JTextArea title = new FallbackTextArea();
 
     /**
      * 消息内容面板 由APP消息各类子类型实现

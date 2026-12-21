@@ -121,7 +121,8 @@ public final class AvatarUtil {
      */
     private static ImageIcon getFuzzUpAvatar(Contacts user) {
         Image avatar = createAvatar(ContactsTools.getContactDisplayNameByUserName(user),NORMAL_AVATAR_SIZE,NORMAL_AVATAR_SIZE);
-        return new ImageIcon(avatar);
+        ImageIcon icon = IconUtil.createDeviceAwareIcon(avatar, NORMAL_AVATAR_SIZE, NORMAL_AVATAR_SIZE);
+        return icon != null ? icon : new ImageIcon(avatar);
     }
 
     /**
@@ -400,17 +401,9 @@ public final class AvatarUtil {
     }
 
     public static ImageIcon getIconByImage(Image image) throws IOException {
-        // 圆角处理（假设返回一定是 BufferedImage）
+        // 圆角处理后按设备像素生成图标：125%/150% 缩放下直接使用放大变体绘制，不再被二次插值糊掉
         BufferedImage rounded = IconUtil.setRadius(image, image.getWidth(null), image.getHeight(null), 35);
-
-        // 创建最终缩放图像
-        BufferedImage finalImage = new BufferedImage(NORMAL_AVATAR_SIZE, NORMAL_AVATAR_SIZE, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2 = finalImage.createGraphics();
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g2.drawImage(rounded, 0, 0, NORMAL_AVATAR_SIZE, NORMAL_AVATAR_SIZE, null);
-        g2.dispose();
-
-        return new ImageIcon(finalImage);
+        return IconUtil.createDeviceAwareIcon(rounded, NORMAL_AVATAR_SIZE, NORMAL_AVATAR_SIZE);
     }
     /**
      * 添加用户头像

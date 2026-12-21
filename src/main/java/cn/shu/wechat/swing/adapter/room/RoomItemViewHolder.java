@@ -87,21 +87,22 @@ public class RoomItemViewHolder extends ViewHolder {
 
         avatar.setVerticalAlignment(SwingConstants.CENTER);
 
-        roomName.setFont(FontUtil.getDefaultFont(15));
+        // 字号由 FontUtil 统一按设备像素取整，125%/150% 缩放下字形都能落在整数像素上
+        roomName.setFont(FontUtil.getDefaultFont(16));
         roomName.setForeground(Colors.TEXT_PRIMARY);
         // 会话名/摘要可能很长，允许被压缩，避免挤压右侧时间与未读角标
         roomName.setMinimumSize(new Dimension(0, 0));
 
         brief.setForeground(Colors.TEXT_SECONDARY);
-        brief.setFont(FontUtil.getDefaultFont(12));
+        brief.setFont(FontUtil.getDefaultFont(14));
         brief.setMinimumSize(new Dimension(0, 0));
 
         atMe.setVisible(false);
         atMe.setForeground(Colors.RED);
-        atMe.setFont(FontUtil.getDefaultFont(12));
+        atMe.setFont(FontUtil.getDefaultFont(14));
 
         time.setForeground(Colors.TEXT_SECONDARY);
-        time.setFont(FontUtil.getDefaultFont(11));
+        time.setFont(FontUtil.getDefaultFont(14));
 
         mutePoint.setIcon(IconUtil.getIcon(this, "/image/red_point.png"));
         mutePoint.setVisible(false);

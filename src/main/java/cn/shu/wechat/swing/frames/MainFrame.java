@@ -27,11 +27,11 @@ import java.util.concurrent.locks.LockSupport;
 @Log4j2
 @Getter
 public class MainFrame extends JFrame {
-    public final static int DEFAULT_WIDTH = 900;
+    public final static int DEFAULT_WIDTH = 900+200;
     public static int DEFAULT_HEIGHT = 650;
-    public final static int MIN_DEFAULT_WIDTH = 900;
+    public final static int MIN_DEFAULT_WIDTH = 900+200;
     public final static int MIN_DEFAULT_HEIGHT = 650;
-    public final static int LEFT_PANEL_WIDTH = 250;
+    public final static int LEFT_PANEL_WIDTH = 250+100;
     /**
      * 无边框窗口四周用于拖拽缩放的留白
      */

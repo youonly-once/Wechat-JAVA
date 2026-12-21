@@ -34,11 +34,11 @@ public class AppearancePanel extends JPanel {
         setOpaque(false);
 
         JLabel title = new JLabel("外观");
-        title.setFont(FontUtil.getDefaultFont(15));
+        title.setFont(FontUtil.getDefaultFont(16));
         title.setForeground(Colors.TEXT_PRIMARY);
 
         JLabel hint = new JLabel("选择界面主题，切换后立即生效");
-        hint.setFont(FontUtil.getDefaultFont(12));
+        hint.setFont(FontUtil.getDefaultFont(14));
         hint.setForeground(Colors.TEXT_SECONDARY);
 
         lightCard = new ThemeCard(Theme.LIGHT);
@@ -161,7 +161,7 @@ public class AppearancePanel extends JPanel {
             g2.fillRoundRect(previewX + 82, previewY + 44, 30, 18, 8, 8);
 
             // 名称
-            g2.setFont(FontUtil.getDefaultFont(12));
+            g2.setFont(FontUtil.getDefaultFont(16));
             g2.setColor(selected ? Colors.MAIN_COLOR : Colors.TEXT_SECONDARY);
             String name = theme.getDisplayName();
             FontMetrics metrics = g2.getFontMetrics();

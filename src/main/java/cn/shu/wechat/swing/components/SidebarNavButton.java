@@ -16,9 +16,9 @@ public class SidebarNavButton extends CornerMarkJLabel {
 
     /**
      * 按钮尺寸。
-     * 需要容纳 20px 图标与绘制在图标右上角的未读角标，留出足够宽度避免角标被裁切。
+     * 需要容纳 30px 图标与绘制在图标右上角的未读角标，留出足够宽度避免角标被裁切。
      */
-    public static final int SIZE = 40;
+    public static final int SIZE = 48;
 
     private static final int ARC = 10;
 

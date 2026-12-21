@@ -41,7 +41,7 @@ public class FileEditorThumbnail extends JPanel {
 
 
         text = new JLabel();
-        text.setFont(FontUtil.getDefaultFont(12));
+        text.setFont(FontUtil.getDefaultFont(14));
         text.setText(path.substring(path.lastIndexOf(File.separator) + 1));
         text.setHorizontalAlignment(SwingConstants.CENTER);
     }

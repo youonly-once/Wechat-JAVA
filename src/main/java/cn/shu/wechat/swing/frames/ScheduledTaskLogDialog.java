@@ -128,7 +128,7 @@ public class ScheduledTaskLogDialog extends JDialog {
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel subtitle = new JLabel(task.getTaskName() + "  ·  配置 #" + task.getId() + "  ·  " + task.getBeanName());
-        subtitle.setFont(FontUtil.getDefaultFont(13));
+        subtitle.setFont(FontUtil.getDefaultFont(15));
         subtitle.setForeground(TEXT_TERTIARY);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -184,18 +184,18 @@ public class ScheduledTaskLogDialog extends JDialog {
                 new MatteBorder(1, 0, 0, 0, DIVIDER),
                 new EmptyBorder(10, 22, 12, 22)));
 
-        totalLabel.setFont(FontUtil.getDefaultFont(13));
+        totalLabel.setFont(FontUtil.getDefaultFont(15));
         totalLabel.setForeground(TEXT_SECONDARY);
 
-        pageLabel.setFont(FontUtil.getDefaultFont(13));
+        pageLabel.setFont(FontUtil.getDefaultFont(15));
         pageLabel.setForeground(TEXT_SECONDARY);
         pageLabel.setBorder(new EmptyBorder(0, 4, 0, 4));
 
-        previousButton.setFont(FontUtil.getDefaultFont(13));
+        previousButton.setFont(FontUtil.getDefaultFont(15));
         previousButton.setPreferredSize(new Dimension(78, 32));
         previousButton.addActionListener(e -> loadPage(page - 1));
 
-        nextButton.setFont(FontUtil.getDefaultFont(13));
+        nextButton.setFont(FontUtil.getDefaultFont(15));
         nextButton.setPreferredSize(new Dimension(78, 32));
         nextButton.addActionListener(e -> loadPage(page + 1));
 
@@ -287,14 +287,14 @@ public class ScheduledTaskLogDialog extends JDialog {
         center.setOpaque(false);
 
         JLabel timeLabel = new JLabel(formatTime(item.getStartTime()) + "  ·  " + triggerText(item));
-        timeLabel.setFont(FontUtil.getDefaultFont(13));
+        timeLabel.setFont(FontUtil.getDefaultFont(15));
         timeLabel.setForeground(Colors.DARKER);
         timeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         String summary = item.getResultMsg() == null || item.getResultMsg().isBlank()
                 ? "暂无结果说明" : item.getResultMsg();
         JLabel messageLabel = new JLabel(toSingleLine(summary));
-        messageLabel.setFont(FontUtil.getDefaultFont(13));
+        messageLabel.setFont(FontUtil.getDefaultFont(15));
         messageLabel.setForeground(TEXT_SECONDARY);
         messageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         messageLabel.setToolTipText(summary);
@@ -304,7 +304,7 @@ public class ScheduledTaskLogDialog extends JDialog {
         center.add(messageLabel);
 
         JLabel durationLabel = new JLabel(item.getDuration() == null ? "--" : item.getDuration() + " ms");
-        durationLabel.setFont(FontUtil.getDefaultFont(13));
+        durationLabel.setFont(FontUtil.getDefaultFont(15));
         durationLabel.setForeground(TEXT_SECONDARY);
         durationLabel.setVerticalAlignment(SwingConstants.CENTER);
         durationLabel.setBorder(new EmptyBorder(0, 8, 0, 2));
@@ -376,7 +376,7 @@ public class ScheduledTaskLogDialog extends JDialog {
         area.setEditable(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
-        area.setFont(FontUtil.getDefaultFont(13));
+        area.setFont(FontUtil.getDefaultFont(15));
         area.setBackground(Colors.CARD_BACKGROUND);
         area.setCaretPosition(0);
 
@@ -484,7 +484,7 @@ public class ScheduledTaskLogDialog extends JDialog {
             super(text);
             this.backgroundColor = backgroundColor;
             setOpaque(false);
-            setFont(FontUtil.getDefaultFont(13));
+            setFont(FontUtil.getDefaultFont(15));
             setForeground(foreground);
             setBorder(new EmptyBorder(3, 9, 3, 9));
         }

@@ -35,23 +35,26 @@ public class CornerMarkJLabel extends JLabel {
         int iconHeight = icon0 == null ? chatIcon.getIconHeight() : icon0.getIconHeight();
         int x = (this.getWidth() - iconWidth) / 2;
         int y = (this.getHeight() - iconHeight) / 2;
+        // 角标按图标宽度比例定位，图标放大后仍贴在右上角，不会压到图形中间
+        int markX = x + Math.round(iconWidth * 0.65f);
+        int markY = y - 2;
         ImageIcon icon = null;
         g.setColor(Color.WHITE);
-        g.setFont(FontUtil.getDefaultFont(12));
+        g.setFont(FontUtil.getDefaultFont(14));
         if (cornerText.length()>2){
             cornerText = "99";
         }
         if (cornerText.length()==2){
             icon  = IconUtil.getIcon(this, "/image/count_bg.png");
             g.drawImage(icon.getImage()
-                    ,x+13,y-2,null);
-            g.drawString(cornerText,x+17,y+11);
+                    ,markX,markY,null);
+            g.drawString(cornerText,markX+4,markY+13);
 
         }else {
             icon  = IconUtil.getIcon(this, "/image/red_point16.png");
             g.drawImage(icon.getImage()
-                    ,x+13,y-2,null);
-            g.drawString(cornerText,x+17,y+11);
+                    ,markX,markY,null);
+            g.drawString(cornerText,markX+4,markY+13);
         }
 
 

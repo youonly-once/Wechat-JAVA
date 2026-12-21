@@ -27,18 +27,19 @@ public class SearchResultMessageViewHolder extends SearchResultItemViewHolder {
     }
 
     private void initComponents() {
-        setPreferredSize(new Dimension(100, 60));
+        setPreferredSize(new Dimension(100, HEIGHT));
         setBackground(Colors.WINDOW_BACKGROUND);
         setBorder(new RCBorder(RCBorder.BOTTOM, Colors.CARD_BACKGROUND));
         setOpaque(true);
         setForeground(Colors.DARK);
 
 
-        roomName.setFont(FontUtil.getDefaultFont(14));
+        // 字号与会话列表对齐：发送人 16，摘要/时间 12
+        roomName.setFont(FontUtil.getDefaultFont(16));
         roomName.setForeground(Colors.DARK);
 
         brief.setForeground(Colors.DARK);
-        brief.setFont(FontUtil.getDefaultFont(12));
+        brief.setFont(FontUtil.getDefaultFont(14));
 
         nameBrief.setLayout(new BorderLayout());
         setBackground(Colors.WINDOW_BACKGROUND);
@@ -46,7 +47,7 @@ public class SearchResultMessageViewHolder extends SearchResultItemViewHolder {
         nameBrief.add(time, BorderLayout.EAST);
 
         time.setForeground(Colors.FONT_GRAY);
-        time.setFont(FontUtil.getDefaultFont(12));
+        time.setFont(FontUtil.getDefaultFont(14));
     }
 
     private void initView() {

@@ -62,6 +62,7 @@ import org.apache.commons.text.StringEscapeUtils;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.image.BufferedImage;
@@ -73,6 +74,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -1405,6 +1407,9 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             holder.time.setText(DateUtils.diff(messageTime, true));
         }
 
+        // 时间项支持点击切换：默认相对时间，点击后显示精确到秒的完整时间
+        bindTimeToggle(holder.time, messageTime);
+
         String senderId = ContactsTools.isRoomContact(item.getFromUsername()) && !item.getFromUsername().equals(Core.getUserName()) ? item.getFromMemberOfGroupUsername()
                 : item.getFromUsername();
 
@@ -1423,6 +1428,47 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             bindAvatarAction(holder.avatar, item,senderId,roomId);
         }
 
+    }
+
+
+    /**
+     * 时间项点击切换所需的三类客户端属性
+     */
+    private static final String TIME_FULL_TEXT = "messageTimeFullText";
+
+    private static final String TIME_RELATIVE_TEXT = "messageTimeRelativeText";
+
+    private static final String TIME_TOGGLE_INSTALLED = "messageTimeToggleInstalled";
+
+    /**
+     * 让消息时间项可点击：默认显示相对时间，点击后显示精确到秒的完整时间，再次点击恢复。
+     * 监听器只装一次，随消息列表复用；每次绑定都刷新记录的时间文本
+     *
+     * @param timeLabel   时间标签
+     * @param messageTime 本条消息的时间
+     */
+    private void bindTimeToggle(JLabel timeLabel, LocalDateTime messageTime) {
+        String fullText = messageTime.format(DateTimeFormatter.ofPattern(DateUtils.YYYY_MM_DD_HH_MM_SS));
+        timeLabel.putClientProperty(TIME_FULL_TEXT, fullText);
+        timeLabel.putClientProperty(TIME_RELATIVE_TEXT, timeLabel.getText());
+        timeLabel.setToolTipText("点击查看精确时间");
+        timeLabel.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        if (Boolean.TRUE.equals(timeLabel.getClientProperty(TIME_TOGGLE_INSTALLED))) {
+            return;
+        }
+        timeLabel.putClientProperty(TIME_TOGGLE_INSTALLED, Boolean.TRUE);
+        timeLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                Object full = timeLabel.getClientProperty(TIME_FULL_TEXT);
+                Object relative = timeLabel.getClientProperty(TIME_RELATIVE_TEXT);
+                if (full == null || relative == null) {
+                    return;
+                }
+                boolean showingFull = full.equals(timeLabel.getText());
+                timeLabel.setText(showingFull ? relative.toString() : full.toString());
+            }
+        });
     }
 
 

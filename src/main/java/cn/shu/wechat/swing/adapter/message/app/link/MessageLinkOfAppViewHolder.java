@@ -1,6 +1,7 @@
 package cn.shu.wechat.swing.adapter.message.app.link;
 
 import cn.shu.wechat.swing.adapter.message.app.MessageAppViewHolder;
+import cn.shu.wechat.swing.components.FallbackTextArea;
 import cn.shu.wechat.swing.components.message.RCAttachmentMessageBubble;
 
 import javax.swing.*;
@@ -34,7 +35,7 @@ public abstract class MessageLinkOfAppViewHolder extends MessageAppViewHolder {
 
     protected void initComponents() {
         super.initComponents();
-        desc = new JTextArea();
+        desc = new FallbackTextArea();
         icon = new JLabel();
         contentPanel.setLayout(new BorderLayout());
         contentPanel.setOpaque(false);

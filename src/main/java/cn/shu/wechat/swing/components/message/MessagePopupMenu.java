@@ -7,10 +7,7 @@ import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.*;
 import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
-import cn.shu.wechat.swing.components.Colors;
-import cn.shu.wechat.swing.components.RCMenuItemUI;
-import cn.shu.wechat.swing.components.RCPopupMenu;
-import cn.shu.wechat.swing.components.SizeAutoAdjustTextArea;
+import cn.shu.wechat.swing.components.*;
 import cn.shu.wechat.swing.frames.ForwardMsgDialog;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.*;
@@ -52,10 +49,14 @@ public class MessagePopupMenu extends RCPopupMenu {
     private void initMenuItem() {
         JMenuItem copy = new JMenuItem("复制");
         JMenuItem delItem = new JMenuItem("删除");
-        JMenuItem pause = new JMenuItem("启动/暂停");
+        JMenuItem pause = new JMenuItem("启动");
         JMenuItem forwardItem = new JMenuItem("转发");
 
-        copy.setUI(new RCMenuItemUI());
+        Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
+        copy.setUI(new RCMainOperationMenuItemUI());
+        copy.setIcon(LineIcons.copy());
+        copy.setIconTextGap(8);
+        copy.setCursor(handCursor);
         copy.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -89,7 +90,10 @@ public class MessagePopupMenu extends RCPopupMenu {
             }
         });
 
-        pause.setUI(new RCMenuItemUI());
+        pause.setUI(new RCMainOperationMenuItemUI());
+        pause.setIcon(LineIcons.playPause());
+        pause.setIconTextGap(8);
+        pause.setCursor(handCursor);
         pause.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -105,20 +109,25 @@ public class MessagePopupMenu extends RCPopupMenu {
                             Thread threadById = ThreadUtils.findThreadById(item.getThreadId());
                             if (threadById != null) {
                                 LockSupport.unpark(threadById);
+                                pause.setText("启动");
+                            }else{
+                                pause.setText("暂停");
                             }
-                            //pause.setText("暂停");
+
                         }else{
                             MessageTools.getMapPasue().put(filePath, true);
-                            //pause.setText("启动");
+                            pause.setText("暂停");
                         }
                     }else{
                         MessageTools.getMapPasue().put(filePath, true);
-                        // pause.setText("启动");
+                         pause.setText("暂停");
                     }
 
             }
         });
-        delItem.setUI(new RCMenuItemUI());
+        delItem.setUI(new RCMainOperationMenuItemUI());
+        delItem.setIcon(LineIcons.delete());
+        delItem.setCursor(handCursor);
         delItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -129,7 +138,9 @@ public class MessagePopupMenu extends RCPopupMenu {
             }
         });
 
-        forwardItem.setUI(new RCMenuItemUI());
+        forwardItem.setUI(new RCMainOperationMenuItemUI());
+        forwardItem.setIcon(LineIcons.forward());
+        forwardItem.setCursor(handCursor);
         forwardItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -140,7 +151,9 @@ public class MessagePopupMenu extends RCPopupMenu {
                 dialog.setVisible(true);
             }
         });
-        revokeItem.setUI(new RCMenuItemUI());
+        revokeItem.setUI(new RCMainOperationMenuItemUI());
+        revokeItem.setIcon(LineIcons.revoke());
+        revokeItem.setCursor(handCursor);
         revokeItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -166,7 +179,9 @@ public class MessagePopupMenu extends RCPopupMenu {
                 }
             }
         });
-        showPathItem.setUI(new RCMenuItemUI());
+        showPathItem.setUI(new RCMainOperationMenuItemUI());
+        showPathItem.setIcon(LineIcons.folder());
+        showPathItem.setCursor(handCursor);
         showPathItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -182,7 +197,9 @@ public class MessagePopupMenu extends RCPopupMenu {
             }
         });
 
-        asrItem.setUI(new RCMenuItemUI());
+        asrItem.setUI(new RCMainOperationMenuItemUI());
+        asrItem.setIcon(LineIcons.text());
+        asrItem.setCursor(handCursor);
         asrItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {

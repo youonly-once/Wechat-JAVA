@@ -6,7 +6,6 @@ import cn.shu.wechat.mapper.StatusMapper;
 import cn.shu.wechat.service.impl.IMsgHandlerFaceImpl;
 import cn.shu.wechat.swing.components.*;
 import cn.shu.wechat.swing.components.message.ChatEditorPopupMenu;
-import cn.shu.wechat.swing.frames.BombFrame;
 import cn.shu.wechat.swing.frames.ScreenShotFrame;
 import cn.shu.wechat.swing.listener.ExpressionListener;
 import cn.shu.wechat.swing.panels.ChartPopupMenu;
@@ -28,7 +27,7 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
     /**
      * 工具栏图标统一尺寸
      */
-    private static final int ICON_SIZE = 20;
+    private static final int ICON_SIZE = 40;
 
     private JPanel controlLabel;
     private JLabel fileLabel;
@@ -36,7 +35,6 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
     private JLabel cutLabel;
     private JLabel preventUndoLabel;
     private JLabel autoReplyLabel;
-    private JLabel bombMsgLabel;
     private JLabel chartMsgLabel;
 
     public static final MessageEditorExpressionPopup messageEditorExpressionPopup = new MessageEditorExpressionPopup();
@@ -56,20 +54,17 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
     private JScrollPane textScrollPane;
     private JPanel sendPanel;
     private RCButton sendButton;
-    private ImageIcon fileNormalIcon;
-    private ImageIcon fileActiveIcon;
-    private ImageIcon emotionNormalIcon;
-    private ImageIcon emotionActiveIcon;
-    private ImageIcon cutNormalIcon;
-    private ImageIcon cutActiveIcon;
-    private ImageIcon preventUndoNormalIcon;
-    private ImageIcon preventUndoActiveIcon;
-    private ImageIcon autoReplyNormalIcon;
-    private ImageIcon autoReplyActiveIcon;
-    private ImageIcon bombMsgNormalIcon;
-    ;
-    private ImageIcon bombMsgActiveIcon;
-    private ImageIcon chartNormalIcon;
+    private Icon fileNormalIcon;
+    private Icon fileActiveIcon;
+    private Icon emotionNormalIcon;
+    private Icon emotionActiveIcon;
+    private Icon cutNormalIcon;
+    private Icon cutActiveIcon;
+    private Icon preventUndoNormalIcon;
+    private Icon preventUndoActiveIcon;
+    private Icon autoReplyNormalIcon;
+    private Icon autoReplyActiveIcon;
+    private Icon chartNormalIcon;
 
     public ChatMessageEditorPanel(JPanel parent, String roomId) {
         super(parent);
@@ -81,7 +76,7 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
 
 
     }
-    private ImageIcon chartActiveIcon;
+    private Icon chartActiveIcon;
 
     private static void setStaticListeners() {
         messageEditorExpressionPopup.setExpressionListener(new ExpressionListener() {
@@ -106,22 +101,22 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
         controlLabel.setOpaque(false);
 
         fileLabel = new JLabel();
-        fileNormalIcon = IconUtil.getIcon(this, "/image/file.png", ICON_SIZE, ICON_SIZE);
-        fileActiveIcon = IconUtil.getIcon(this, "/image/file_active.png", ICON_SIZE, ICON_SIZE);
+        fileNormalIcon = LineIcons.file(ICON_SIZE);
+        fileActiveIcon = LineIcons.fileActive(ICON_SIZE);
         fileLabel.setIcon(fileNormalIcon);
         fileLabel.setCursor(handCursor);
         fileLabel.setToolTipText("发送文件/图片");
 
         expressionLabel = new JLabel();
-        emotionNormalIcon = IconUtil.getIcon(this, "/image/emotion.png", ICON_SIZE, ICON_SIZE);
-        emotionActiveIcon = IconUtil.getIcon(this, "/image/emotion_active.png", ICON_SIZE, ICON_SIZE);
+        emotionNormalIcon = LineIcons.emotion(ICON_SIZE);
+        emotionActiveIcon = LineIcons.emotionActive(ICON_SIZE);
         expressionLabel.setIcon(emotionNormalIcon);
         expressionLabel.setCursor(handCursor);
         expressionLabel.setToolTipText("表情");
 
         cutLabel = new JLabel();
-        cutNormalIcon = IconUtil.getIcon(this, "/image/cut.png", ICON_SIZE, ICON_SIZE);
-        cutActiveIcon = IconUtil.getIcon(this, "/image/cut_active.png", ICON_SIZE, ICON_SIZE);
+        cutNormalIcon = LineIcons.cut(ICON_SIZE);
+        cutActiveIcon = LineIcons.cutActive(ICON_SIZE);
         cutLabel.setIcon(cutNormalIcon);
         cutLabel.setCursor(handCursor);
         if (OSUtil.getOsType() == OSUtil.Windows) {
@@ -132,28 +127,21 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
 
 
         preventUndoLabel = new JLabel();
-        preventUndoNormalIcon = IconUtil.getIcon(this, "/image/prevent.png", ICON_SIZE, ICON_SIZE);
-        preventUndoActiveIcon = IconUtil.getIcon(this, "/image/prevent_active.png", ICON_SIZE, ICON_SIZE);
+        preventUndoNormalIcon = LineIcons.prevent(ICON_SIZE);
+        preventUndoActiveIcon = LineIcons.preventActive(ICON_SIZE);
         preventUndoLabel.setIcon(preventUndoNormalIcon);
         preventUndoLabel.setCursor(handCursor);
 
         autoReplyLabel = new JLabel();
-        autoReplyNormalIcon = IconUtil.getIcon(this, "/image/robot.png", ICON_SIZE, ICON_SIZE);
-        autoReplyActiveIcon = IconUtil.getIcon(this, "/image/robot_active.png", ICON_SIZE, ICON_SIZE);
+        autoReplyNormalIcon = LineIcons.robot(ICON_SIZE);
+        autoReplyActiveIcon = LineIcons.robotActive(ICON_SIZE);
         autoReplyLabel.setIcon(autoReplyNormalIcon);
         autoReplyLabel.setCursor(handCursor);
         setUndoAndAutoLabel();
 
-        bombMsgLabel = new JLabel();
-        bombMsgNormalIcon = IconUtil.getIcon(this, "/image/bomb.png", ICON_SIZE, ICON_SIZE);
-        bombMsgActiveIcon = IconUtil.getIcon(this, "/image/bomb_active.png", ICON_SIZE, ICON_SIZE);
-        bombMsgLabel.setIcon(bombMsgNormalIcon);
-        bombMsgLabel.setCursor(handCursor);
-
-
         chartMsgLabel = new JLabel();
-        chartNormalIcon = IconUtil.getIcon(this, "/image/chart.png", ICON_SIZE, ICON_SIZE);
-        chartActiveIcon = IconUtil.getIcon(this, "/image/chart_active.png", ICON_SIZE, ICON_SIZE);
+        chartNormalIcon = LineIcons.chart(ICON_SIZE);
+        chartActiveIcon = LineIcons.chartActive(ICON_SIZE);
         chartMsgLabel.setIcon(chartNormalIcon);
         chartMsgLabel.setCursor(handCursor);
 
@@ -161,7 +149,7 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
         new DropTarget(textEditor, textEditor);
         textEditor.setDragEnabled(true);
         textEditor.setBackground(Colors.CARD_BACKGROUND);
-        textEditor.setFont(FontUtil.getDefaultFont(14));
+        textEditor.setFont(FontUtil.getDefaultFont(20));
         textEditor.setMargin(new Insets(4, 6, 4, 6));
         textScrollPane = new JScrollPane(textEditor);
         textScrollPane.getVerticalScrollBar().setUI(new ScrollUI(Colors.SCROLL_BAR_THUMB, Colors.CARD_BACKGROUND));
@@ -177,7 +165,7 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
         sendButton = new RCButton("发 送", Colors.MAIN_COLOR, Colors.MAIN_COLOR_DARKER, Colors.MAIN_COLOR_DARKER);
         sendPanel.add(sendButton, BorderLayout.EAST);
         sendButton.setForeground(Colors.FONT_WHITE);
-        sendButton.setFont(FontUtil.getDefaultFont(13));
+        sendButton.setFont(FontUtil.getDefaultFont(16));
         sendButton.setPreferredSize(new Dimension(78, 30));
         sendButton.setToolTipText("Enter发送消息，Ctrl+Enter换行");
     }
@@ -193,7 +181,6 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
 
         controlLabel.add(fileLabel);
         controlLabel.add(cutLabel);
-        controlLabel.add(bombMsgLabel);
         controlLabel.add(autoReplyLabel);
         controlLabel.add(chartMsgLabel);
 
@@ -334,34 +321,6 @@ public class ChatMessageEditorPanel extends ParentAvailablePanel {
                 super.mouseClicked(e);
             }
         });
-        final BombFrame[] bombFrame = {null};
-
-        bombMsgLabel.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                bombMsgLabel.setIcon(bombMsgActiveIcon);
-                super.mouseEntered(e);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                bombMsgLabel.setIcon(bombMsgNormalIcon);
-                super.mouseExited(e);
-            }
-
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (bombFrame[0] == null) {
-                    bombFrame[0] = new BombFrame(shareRoomId);
-                    bombFrame[0].setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
-                } else {
-                    bombFrame[0].setVisible(true);
-                }
-
-                super.mouseClicked(e);
-            }
-        });
-
         preventUndoLabel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {

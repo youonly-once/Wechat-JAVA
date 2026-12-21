@@ -100,7 +100,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         emptyPanel.setBackground(PAGE_BACKGROUND);
 
         summaryLabel = new JLabel("正在加载任务...");
-        summaryLabel.setFont(FontUtil.getDefaultFont(13));
+        summaryLabel.setFont(FontUtil.getDefaultFont(15));
         summaryLabel.setForeground(TEXT_SECONDARY);
     }
 
@@ -136,7 +136,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel subtitle = new JLabel("让重复的工作自动完成");
-        subtitle.setFont(FontUtil.getDefaultFont(13));
+        subtitle.setFont(FontUtil.getDefaultFont(15));
         subtitle.setForeground(TEXT_SECONDARY);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -162,7 +162,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
                 new EmptyBorder(9, 22, 9, 22)));
 
         JLabel hint = new JLabel("任务逻辑通过项目中带 @WechatJob 注解的类实现");
-        hint.setFont(FontUtil.getDefaultFont(13));
+        hint.setFont(FontUtil.getDefaultFont(15));
         hint.setForeground(TEXT_TERTIARY);
 
         footer.add(summaryLabel, BorderLayout.WEST);
@@ -310,7 +310,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         String paramSummary = formatParams(task);
         boolean hasParams = !paramSummary.isEmpty();
         JLabel paramLabel = new JLabel(hasParams ? paramSummary : "无任务参数");
-        paramLabel.setFont(FontUtil.getDefaultFont(13));
+        paramLabel.setFont(FontUtil.getDefaultFont(15));
         paramLabel.setForeground(hasParams ? Colors.TEXT_SECONDARY : TEXT_TERTIARY);
         paramLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         paramLabel.setToolTipText(hasParams ? "任务参数：" + formatFullParams(task) : "该任务没有声明参数");
@@ -319,7 +319,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
                 ? "下次执行 " + (task.getNextFireTime() == null ? "--" : task.getNextFireTime())
                 : "调度已暂停";
         JLabel nextLabel = new JLabel(nextText);
-        nextLabel.setFont(FontUtil.getDefaultFont(13));
+        nextLabel.setFont(FontUtil.getDefaultFont(15));
         nextLabel.setForeground(TEXT_TERTIARY);
         nextLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -327,7 +327,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         JLabel lastLabel = new JLabel(task.getLastRunTime() == null
                 ? "上次执行 暂无记录"
                 : "上次执行 " + task.getLastRunTime() + (success ? " 成功" : " 失败"));
-        lastLabel.setFont(FontUtil.getDefaultFont(13));
+        lastLabel.setFont(FontUtil.getDefaultFont(15));
         lastLabel.setForeground(task.getLastRunTime() == null ? TEXT_TERTIARY
                 : success ? Colors.MAIN_COLOR_DARKER : Colors.RED);
         lastLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -543,7 +543,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel hintLabel = new JLabel(hint);
-        hintLabel.setFont(FontUtil.getDefaultFont(13));
+        hintLabel.setFont(FontUtil.getDefaultFont(15));
         hintLabel.setForeground(TEXT_TERTIARY);
         hintLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -623,7 +623,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
         SearchField(String placeholder) {
             this.placeholder = placeholder;
             setOpaque(false);
-            setFont(FontUtil.getDefaultFont(13));
+            setFont(FontUtil.getDefaultFont(15));
             setForeground(Colors.DARKER);
             setCaretColor(Color.GRAY);
             setBorder(new EmptyBorder(0, 30, 0, 10));
@@ -649,7 +649,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
                 Graphics2D placeholderGraphics = (Graphics2D) g.create();
                 placeholderGraphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                         RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                placeholderGraphics.setFont(FontUtil.getDefaultFont(13));
+                placeholderGraphics.setFont(FontUtil.getDefaultFont(15));
                 placeholderGraphics.setColor(new Color(178, 178, 178));
                 FontMetrics metrics = placeholderGraphics.getFontMetrics();
                 int textY = (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent();
@@ -733,7 +733,7 @@ public class ScheduledTaskPanel extends ParentAvailablePanel {
             super(text);
             this.backgroundColor = backgroundColor;
             setOpaque(false);
-            setFont(FontUtil.getDefaultFont(13));
+            setFont(FontUtil.getDefaultFont(15));
             setForeground(foreground);
             setBorder(new EmptyBorder(3, 9, 3, 9));
         }

@@ -1,9 +1,6 @@
 package cn.shu.wechat.swing.components.message;
 
-import cn.shu.wechat.swing.components.Colors;
-import cn.shu.wechat.swing.components.RCMenuItemUI;
-import cn.shu.wechat.swing.components.RCPopupMenu;
-import cn.shu.wechat.swing.components.RCTextEditor;
+import cn.shu.wechat.swing.components.*;
 import cn.shu.wechat.utils.ClipboardUtil;
 
 import javax.swing.*;
@@ -26,7 +23,11 @@ public class ChatEditorPopupMenu extends RCPopupMenu {
     }
 
     private void initMenuItem() {
-        selectAllItem.setUI(new RCMenuItemUI(80, 25));
+        Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
+        selectAllItem.setCursor(handCursor);
+        selectAllItem.setUI(new RCMainOperationMenuItemUI());
+        selectAllItem.setIcon(LineIcons.selectAll());
+        selectAllItem.setIconTextGap(8);
         selectAllItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -36,7 +37,10 @@ public class ChatEditorPopupMenu extends RCPopupMenu {
         });
 
 
-        copyItem.setUI(new RCMenuItemUI(80, 25));
+        copyItem.setUI(new RCMainOperationMenuItemUI());
+        copyItem.setIcon(LineIcons.copy());
+        copyItem.setIconTextGap(8);
+        copyItem.setCursor(handCursor);
         copyItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -50,7 +54,10 @@ public class ChatEditorPopupMenu extends RCPopupMenu {
         });
 
 
-        cutItem.setUI(new RCMenuItemUI(80, 25));
+        cutItem.setCursor(handCursor);
+        cutItem.setUI(new RCMainOperationMenuItemUI());
+        cutItem.setIcon(LineIcons.scissors());
+        cutItem.setIconTextGap(8);
         cutItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -62,8 +69,10 @@ public class ChatEditorPopupMenu extends RCPopupMenu {
                 }
             }
         });
-
-        pasteItem.setUI(new RCMenuItemUI(80, 25));
+        pasteItem.setCursor(handCursor);
+        pasteItem.setUI(new RCMainOperationMenuItemUI());
+        pasteItem.setIcon(LineIcons.paste());
+        pasteItem.setIconTextGap(8);
         pasteItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -73,7 +82,10 @@ public class ChatEditorPopupMenu extends RCPopupMenu {
             }
         });
 
-        deleteItem.setUI(new RCMenuItemUI(80, 25));
+        deleteItem.setCursor(handCursor);
+        deleteItem.setUI(new RCMainOperationMenuItemUI());
+        deleteItem.setIcon(LineIcons.delete());
+        deleteItem.setIconTextGap(8);
         deleteItem.addActionListener(new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {

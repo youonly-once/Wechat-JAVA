@@ -25,22 +25,23 @@ public class SearchResultFileItemViewHolder extends SearchResultItemViewHolder {
     }
 
     private void initComponents() {
-        setPreferredSize(new Dimension(100, 50));
+        setPreferredSize(new Dimension(100, HEIGHT));
         setBackground(Colors.WINDOW_BACKGROUND);
         setBorder(new RCBorder(RCBorder.BOTTOM, Colors.CARD_BACKGROUND));
         setForeground(Colors.DARK);
 
-        name.setFont(FontUtil.getDefaultFont(14));
+        // 字号与会话列表对齐：文件名 16，大小/时间 12
+        name.setFont(FontUtil.getDefaultFont(16));
         name.setForeground(Colors.DARK);
         name.setVerticalAlignment(SwingConstants.TOP);
         name.setPreferredSize(new Dimension(100, 35));
 
         dateTime.setForeground(Colors.FONT_GRAY);
         dateTime.setVisible(true);
-        dateTime.setFont(FontUtil.getDefaultFont(12));
+        dateTime.setFont(FontUtil.getDefaultFont(14));
 
         size.setForeground(Colors.FONT_GRAY);
-        size.setFont(FontUtil.getDefaultFont(12));
+        size.setFont(FontUtil.getDefaultFont(14));
 
 
     }

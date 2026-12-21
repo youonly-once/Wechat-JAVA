@@ -12,6 +12,7 @@ import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.frames.ImageViewerFrame;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.ChartUtil;
+import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.context.annotation.Lazy;
@@ -71,6 +72,11 @@ public class ChartPopupMenu extends RCPopupMenu {
         jMenuItem = new JMenuItem("导出好友属性");
         jMenuItem.addActionListener(e -> createAndShowChart("export"));
         this.add(jMenuItem);
+
+        // 右键菜单项属于主项，字号与默认主字号保持一致
+        for (java.awt.Component item : getComponents()) {
+            item.setFont(FontUtil.getDefaultFont(16));
+        }
     }
 
     /**

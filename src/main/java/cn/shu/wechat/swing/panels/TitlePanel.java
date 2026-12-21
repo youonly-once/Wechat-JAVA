@@ -1,11 +1,17 @@
 package cn.shu.wechat.swing.panels;
 
+import cn.shu.wechat.api.ContactsTools;
+import cn.shu.wechat.core.Core;
+import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
+import cn.shu.wechat.swing.components.LineIcons;
+import cn.shu.wechat.swing.components.UserInfoPopup;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.panels.chat.ChatMembersPanel;
 import cn.shu.wechat.swing.panels.chat.ChatPanel;
 import cn.shu.wechat.utils.FontUtil;
+import cn.shu.wechat.utils.HtmlTextUtil;
 import cn.shu.wechat.utils.IconUtil;
 
 import javax.swing.*;
@@ -31,15 +37,30 @@ public class TitlePanel extends ParentAvailablePanel {
      */
     private static final int HEIGHT = 46;
 
-    private JPanel titlePanel;
+    /**
+     * 群成员开关箭头尺寸
+     */
+    private static final int ARROW_SIZE = 18;
+
     private JLabel titleLabel;
     private JLabel statusLabel;
 
-    private JLabel roomInfoButton;
+    /**
+     * 与右侧状态文字等宽的左侧占位，保证标题真正居中
+     */
+    private final JLabel statusFiller = new JLabel();
+
+    private String roomId;
 
     public TitlePanel(JPanel parent) {
         super(parent);
-
+        initComponents();
+        setListeners();
+        initView();
+    }
+    public TitlePanel(JPanel parent,String roomId) {
+        super(parent);
+        this.roomId = roomId;
         initComponents();
         setListeners();
         initView();
@@ -49,18 +70,43 @@ public class TitlePanel extends ParentAvailablePanel {
         MouseListener mouseListener = new AbstractMouseListener() {
             @Override
             public void mouseReleased(MouseEvent e) {
-                ChatMembersPanel roomMemberPanel = ((ChatPanel) getParentPanel()).getChatMembersPanel();
-                if (roomMemberPanel.isVisible()) {
-                    roomInfoButton.setIcon(IconUtil.getIcon(this, "/image/options.png"));
-                    roomMemberPanel.setVisibleAndUpdateUI(false);
-                } else {
-                    roomInfoButton.setIcon(IconUtil.getIcon(this, "/image/options_restore.png"));
-                    roomMemberPanel.setVisibleAndUpdateUI(true);
+                if (!ContactsTools.isRoomContact(roomId)) {
+                    Contacts contacts = Core.getMemberMap().get(roomId);
+                    UserInfoPopup instance = UserInfoPopup.getInstance();
+                    instance.setContacts(contacts);
+                    instance.show(e.getComponent(), e.getX(), e.getY());
+                }else {
+                    ChatMembersPanel roomMemberPanel = ((ChatPanel) getParentPanel()).getChatMembersPanel();
+                    if (roomMemberPanel.isVisible()) {
+                        roomMemberPanel.setVisibleAndUpdateUI(false);
+                        updateArrow(false);
+                    } else {
+                        roomMemberPanel.setVisibleAndUpdateUI(true);
+                        updateArrow(true);
+                    }
                 }
             }
         };
 
-        roomInfoButton.addMouseListener(mouseListener);
+        titleLabel.addMouseListener(mouseListener);
+    }
+
+    /**
+     * 更新标题栏的展开箭头：展开为向上，收起为向下
+     *
+     * @param expanded 群成员面板是否展开
+     */
+    private void updateArrow(boolean expanded) {
+        titleLabel.setIcon(expanded ? LineIcons.chevronUp(ARROW_SIZE) : LineIcons.chevronDown(ARROW_SIZE));
+    }
+
+    /**
+     * 让左侧占位与右侧状态文字等宽，使中间标题保持居中
+     */
+    private void balanceTitleCentering() {
+        statusFiller.setPreferredSize(new Dimension(statusLabel.getPreferredSize().width, 1));
+        revalidate();
+        repaint();
     }
 
     /**
@@ -69,8 +115,8 @@ public class TitlePanel extends ParentAvailablePanel {
     public void hideRoomMembersPanel() {
         JPanel roomMemberPanel = ((ChatPanel) getParentPanel()).getChatMembersPanel();
         if (roomMemberPanel.isVisible()) {
-            roomInfoButton.setIcon(IconUtil.getIcon(this, "/image/options.png"));
             roomMemberPanel.setVisible(false);
+            updateArrow(false);
         }
     }
 
@@ -79,36 +125,33 @@ public class TitlePanel extends ParentAvailablePanel {
      */
     public void showRoomMembersPanel() {
         JPanel roomMemberPanel = ((ChatPanel) getParentPanel()).getChatMembersPanel();
-        roomInfoButton.setIcon(IconUtil.getIcon(this, "/image/options_restore.png"));
         roomMemberPanel.setVisible(true);
+        updateArrow(true);
     }
 
 
     private void initComponents() {
-        titlePanel = new JPanel(new GridBagLayout());
-        titlePanel.setOpaque(false);
-
         statusLabel = new JLabel("加载中...");
-        statusLabel.setFont(FontUtil.getDefaultFont(13));
+        statusLabel.setFont(FontUtil.getDefaultFont(20));
         statusLabel.setForeground(Colors.TEXT_SECONDARY);
-        statusLabel.setHorizontalAlignment(SwingConstants.LEFT);
+        statusLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         statusLabel.setIcon(IconUtil.getIcon(this, "/image/transparent.png"));
         statusLabel.setVisible(true);
 
-
-        roomInfoButton = new JLabel();
-        roomInfoButton.setIcon(IconUtil.getIcon(this, "/image/options.png"));
-        roomInfoButton.setHorizontalAlignment(JLabel.CENTER);
-        roomInfoButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        roomInfoButton.setVisible(false);
+        statusFiller.setOpaque(false);
 
         titleLabel = new JLabel("微信");
-        titleLabel.setFont(FontUtil.getDefaultFont(16));
+        titleLabel.setFont(FontUtil.getDefaultFont(20,Font.BOLD));
         titleLabel.setForeground(Colors.TEXT_PRIMARY);
+        titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        // 箭头作为标签图标显示在文字左侧，一个标签同时承载图标和标题
+        titleLabel.setHorizontalTextPosition(SwingConstants.RIGHT);
+        titleLabel.setIconTextGap(4);
+        titleLabel.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     private void initView() {
-        setLayout(new BorderLayout());
+        setLayout(new GridBagLayout());
         setBackground(Colors.CHAT_BACKGROUND_WHITE);
         setBorder(new CompoundBorder(
                 new MatteBorder(0, 0, 1, 0, Colors.LIGHT_GRAY),
@@ -116,26 +159,31 @@ public class TitlePanel extends ParentAvailablePanel {
         setPreferredSize(new Dimension(0, HEIGHT));
         setMaximumSize(new Dimension(Integer.MAX_VALUE, HEIGHT));
 
-        titlePanel.add(titleLabel, new GBC(0, 0).setFill(GBC.HORIZONTAL).setWeight(0, 1).setAnchor(GBC.WEST));
-        titlePanel.add(statusLabel, new GBC(1, 0).setFill(GBC.HORIZONTAL).setWeight(1, 1)
-                .setAnchor(GBC.WEST).setInsets(0, 12, 0, 0));
-        titlePanel.add(roomInfoButton, new GBC(2, 0).setFill(GBC.NONE).setWeight(0, 1)
-                .setAnchor(GBC.EAST).setInsets(0, 8, 0, 0));
+        // 左右两侧等宽：左侧占位镜像右侧状态文字，中间标题才能落在正中
+        add(statusFiller, new GBC(0, 0).setFill(GBC.HORIZONTAL).setWeight(1, 1));
+        add(titleLabel, new GBC(1, 0).setFill(GBC.NONE).setWeight(0, 1).setAnchor(GBC.CENTER));
+        add(statusLabel, new GBC(2, 0).setFill(GBC.NONE).setWeight(1, 1)
+                .setAnchor(GBC.EAST).setInsets(0, 12, 0, 0));
 
-        add(titlePanel, BorderLayout.CENTER);
+        balanceTitleCentering();
     }
 
 
     public void updateRoomTitle(String title) {
-        this.titleLabel.setText(title);
-
-        roomInfoButton.setVisible(true);
-
+        // 会话名/群名来自接口，可能残留 HTML 表情片段，显示前统一净化
+        this.titleLabel.setText(HtmlTextUtil.toDisplayText(title));
+        // 只有群聊能展开成员面板，单聊不显示箭头
+        if (ContactsTools.isRoomContact(roomId)) {
+            updateArrow(false);
+        } else {
+            this.titleLabel.setIcon(null);
+        }
     }
 
     public void showAppTitle() {
         this.titleLabel.setText("微信");
-        roomInfoButton.setVisible(false);
+        // 非会话场景没有可展开的群成员，去掉箭头
+        this.titleLabel.setIcon(null);
     }
 
     /**
@@ -146,6 +194,7 @@ public class TitlePanel extends ParentAvailablePanel {
     public void showStatusLabel(String text) {
         statusLabel.setIcon(IconUtil.getIcon(this, "/image/loading_small.gif"));
         this.statusLabel.setText(text);
+        balanceTitleCentering();
     }
 
 
@@ -155,5 +204,6 @@ public class TitlePanel extends ParentAvailablePanel {
     public void hideStatusLabel() {
         statusLabel.setIcon(IconUtil.getIcon(this, "/image/transparent.png"));
         this.statusLabel.setText("");
+        balanceTitleCentering();
     }
 }

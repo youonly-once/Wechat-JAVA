@@ -9,6 +9,7 @@ import javax.imageio.stream.ImageInputStream;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BaseMultiResolutionImage;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.URL;
@@ -124,6 +125,43 @@ public class IconUtil {
         g2.dispose();
         src.flush();
         return scaledImage;
+    }
+
+    /**
+     * 生成按设备像素渲染的图标。
+     * 图标在界面上的逻辑尺寸仍是 width×height（布局不受影响），同时附带一张按屏幕缩放放大的变体：
+     * Java2D 绘制时会按目标设备像素自动挑选变体，避免位图在 125%/150% 缩放下被插值放大而发虚。
+     *
+     * @param source 源图（需保留精度，通常为原始位图）
+     * @param width  逻辑宽度
+     * @param height 逻辑高度
+     * @return 图标；参数非法时返回 null
+     */
+    public static ImageIcon createDeviceAwareIcon(Image source, int width, int height) {
+        if (source == null || width <= 0 || height <= 0) {
+            return null;
+        }
+        double scale = FontUtil.getScale();
+        BufferedImage base = scaleImage(source, width, height);
+        int deviceWidth = Math.max(1, (int) Math.round(width * scale));
+        int deviceHeight = Math.max(1, (int) Math.round(height * scale));
+        if (deviceWidth == width && deviceHeight == height) {
+            return new ImageIcon(base);
+        }
+        return new ImageIcon(new BaseMultiResolutionImage(base, scaleImage(source, deviceWidth, deviceHeight)));
+    }
+
+    /**
+     * 高质量缩放，且不 flush 源图（同一源图要用来生成多个分辨率的变体）
+     */
+    private static BufferedImage scaleImage(Image source, int width, int height) {
+        BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = result.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g2.drawImage(source, 0, 0, width, height, null);
+        g2.dispose();
+        return result;
     }
 
     /**
@@ -415,7 +453,10 @@ public class IconUtil {
     }
 
     public static ImageIcon getIcon(Class<?> context, String path, int width, int height) {
-        String key = width > 0 && height > 0 ? String.format("%s@%dx%d", path, width, height) : path;
+        // 缓存键带上屏幕缩放：窗口拖到不同 DPI 的显示器后，设备像素变体需要重新生成
+        String key = width > 0 && height > 0
+                ? String.format("%s@%dx%d#%d", path, width, height, Math.round(FontUtil.getScale() * 100))
+                : String.format("%s#%d", path, Math.round(FontUtil.getScale() * 100));
 
         try {
             CompletableFuture<ImageIcon> future = ICON_CACHE.computeIfAbsent(key, e -> {
@@ -429,17 +470,23 @@ public class IconUtil {
                     }
                     ImageIcon rawIcon = new ImageIcon(url);
 
-                    if (width > 0 && height > 0) {
-                        Image scaledImage =  getScaledImage(rawIcon.getImage(), width, height);;
-                        rawIcon = new ImageIcon(scaledImage);
-                    }
-                    // 包装为主题感知图标：深色主题下自动换用亮色变体，组件无需重新设置图标。
-                    // 动图需要保留逐帧动画，不做调色处理
+                    // 动图需要保留逐帧动画，不做调色与设备像素变体处理
                     String lowerPath = path.toLowerCase();
                     if (lowerPath.endsWith(".gif")) {
+                        if (width > 0 && height > 0) {
+                            return new ImageIcon(getScaledImage(rawIcon.getImage(), width, height));
+                        }
                         return rawIcon;
                     }
-                    return new ThemeImageIcon(rawIcon);
+                    // 生成带设备像素变体的图标：125%/150% 缩放下直接按设备像素绘制，避免位图被插值放大
+                    ImageIcon deviceIcon = width > 0 && height > 0
+                            ? createDeviceAwareIcon(rawIcon.getImage(), width, height)
+                            : createDeviceAwareIcon(rawIcon.getImage(), rawIcon.getIconWidth(), rawIcon.getIconHeight());
+                    if (deviceIcon == null) {
+                        return null;
+                    }
+                    // 包装为主题感知图标：深色主题下自动换用亮色变体，组件无需重新设置图标
+                    return new ThemeImageIcon(deviceIcon);
                 }).whenComplete((result, ex) -> {
                     // 结果为null或发生异常时，从缓存移除，允许后续重试
                     if (ex != null) {

@@ -99,7 +99,7 @@ public final class LoginFrame extends JFrame {
         contentPanel.setBackground(Color.WHITE);
 
         titleJLabel = new JLabel(WechatConfiguration.getInstance().getLoginTitle());
-        titleJLabel.setFont(FontUtil.getDefaultFont(14, Font.BOLD));
+        titleJLabel.setFont(FontUtil.getDefaultFont(16, Font.BOLD));
         if (OSUtil.getOsType() != OSUtil.Mac_OS) {
             setUndecorated(true);
         }
@@ -131,7 +131,7 @@ public final class LoginFrame extends JFrame {
 
 
         statusLabel = new JLabel();
-        statusLabel.setFont(FontUtil.getDefaultFont(14));
+        statusLabel.setFont(FontUtil.getDefaultFont(16));
         statusLabel.setForeground(Colors.FONT_GRAY);
         statusLabel.setText("正在加载二维码...");
         statusLabel.setVisible(true);

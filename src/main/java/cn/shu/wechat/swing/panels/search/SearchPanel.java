@@ -76,7 +76,7 @@ public class SearchPanel extends ParentAvailablePanel {
 
     private void initComponent() {
         searchTextField = new RCSearchTextField();
-        searchTextField.setFont(FontUtil.getDefaultFont(14));
+        searchTextField.setFont(FontUtil.getDefaultFont(16));
         searchTextField.setForeground(Colors.DARK);
     }
 

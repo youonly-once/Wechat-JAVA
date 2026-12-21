@@ -26,11 +26,11 @@ public abstract class BaseMessageViewHolder extends ViewHolder {
         revoke.setBorder(new EmptyBorder(0,5,0,5));
 
         time.setForeground(Colors.FONT_GRAY);
-        time.setFont(FontUtil.getDefaultFont(12));
+        time.setFont(FontUtil.getDefaultFont(14));
         time.setHorizontalAlignment(SwingConstants.CENTER);
         time.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
 
-        sender.setFont(FontUtil.getDefaultFont(12));
+        sender.setFont(FontUtil.getDefaultFont(16));
         sender.setForeground(Colors.FONT_GRAY);
 
     }

@@ -152,21 +152,6 @@ public class IMsgHandlerFaceImpl implements IMsgHandlerFace {
             } catch (NumberFormatException e) {
             }
         }
-        //============炸弹消息===================
-        if (msg.getPlainText().equals("[Bomb]") || msg.getPlainText().equals("[炸弹]")) {
-            String userName = Core.getUserSelf().getUsername();
-            if (!msg.getFromUserName().equals(userName)) {
-                for (int i = 0; i < 1; i++) {
-                    messages.add(TextMessage.builder()
-                            .content("[Bomb]")
-                            .toUsername(msg.getFromUserName())
-                            .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())
-                            .build());
-                }
-                return messages;
-            }
-        }
-
         /**
          * 自己发的消息
          * 回复时则发送给接收方，而不是消息发送者

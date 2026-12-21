@@ -34,7 +34,7 @@ public enum Theme {
             ThemeToken.CARD_BACKGROUND, rgb(255, 255, 255),
             ThemeToken.BADGE_BACKGROUND, rgb(245, 74, 74),
             ThemeToken.TEXT_PRIMARY, rgb(30, 30, 30),
-            ThemeToken.TEXT_SECONDARY, rgb(153, 153, 153),
+            ThemeToken.TEXT_SECONDARY, rgb(138, 138, 138),
             ThemeToken.DARK, rgb(32, 33, 36),
             ThemeToken.SCROLL_BAR_TRACK_LIGHT, rgb(232, 232, 232),
             ThemeToken.PROGRESS_BAR_START, rgb(178, 226, 129),

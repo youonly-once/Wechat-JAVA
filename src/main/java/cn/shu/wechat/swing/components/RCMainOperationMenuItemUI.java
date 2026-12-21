@@ -14,9 +14,9 @@ public class RCMainOperationMenuItemUI extends BasicMenuItemUI {
     public void installUI(JComponent c) {
         super.installUI(c);
 
-        c.setPreferredSize(new Dimension(150, 40));
+        c.setPreferredSize(new Dimension(160, 44));
         c.setBackground(Colors.CARD_BACKGROUND);
-        c.setFont(FontUtil.getDefaultFont(13));
+        c.setFont(FontUtil.getDefaultFont(16));
         c.setBorder(new RCBorder(RCBorder.BOTTOM, Colors.LIGHT_GRAY));
 
         JMenuItem item = (JMenuItem) c;
@@ -39,30 +39,30 @@ public class RCMainOperationMenuItemUI extends BasicMenuItemUI {
         // 背景
         paintBackground(g, item, active ? selectionBackground : item.getBackground());
 
-        Icon icon = item.getIcon();
-        int iconWidth = icon == null ? 0 : icon.getIconWidth();
-        int iconHeight = icon == null ? 0 : icon.getIconHeight();
-        int gap = icon == null ? 0 : item.getIconTextGap();
+        // 图标与文字用 Swing 自带的复合标签布局算法定位（按整数像素给出矩形），
+        // 不再手算坐标 drawString；文字仍交给父类的 paintText 绘制，
+        // 这样会走组件的 FontRenderContext 与文本抗锯齿设置，不会出现半像素错位导致的发虚
         Font font = item.getFont();
-        FontMetrics fm = g.getFontMetrics(font);
-        String text = item.getText();
-        int textWidth = text == null ? 0 : fm.stringWidth(text);
+        FontMetrics fm = item.getFontMetrics(font);
+        Rectangle viewRect = new Rectangle();
+        SwingUtilities.calculateInnerArea(item, viewRect);
+        Rectangle iconRect = new Rectangle();
+        Rectangle textRect = new Rectangle();
+        String text = SwingUtilities.layoutCompoundLabel(item, fm, item.getText(), item.getIcon(),
+                item.getVerticalAlignment(), item.getHorizontalAlignment(),
+                item.getVerticalTextPosition(), item.getHorizontalTextPosition(),
+                viewRect, iconRect, textRect, item.getIconTextGap());
 
-        // 图标与文字作为整体水平居中
-        int totalWidth = iconWidth + gap + textWidth;
-        int startX = Math.max(0, (item.getWidth() - totalWidth) / 2);
-        int centerY = item.getHeight() / 2;
-
+        Icon icon = item.getIcon();
         if (icon != null) {
-            icon.paintIcon(item, g, startX, centerY - iconHeight / 2);
+            icon.paintIcon(item, g, iconRect.x, iconRect.y);
         }
 
         if (text != null && !text.isEmpty()) {
             g.setFont(font);
             g.setColor(Colors.FONT_BLACK);
-            int textX = startX + iconWidth + gap;
-            int textY = centerY + (fm.getAscent() - fm.getDescent()) / 2;
-            g.drawString(text, textX, textY);
+            // 父类负责实际绘制：按整数坐标 + 组件字体渲染上下文输出文字
+            paintText(g, item, textRect, text);
         }
     }
 

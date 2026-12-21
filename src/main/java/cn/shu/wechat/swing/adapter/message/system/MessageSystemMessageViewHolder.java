@@ -43,7 +43,7 @@ public class MessageSystemMessageViewHolder extends BaseMessageViewHolder {
         text.setOpaque(false);           // 背景透明
         text.setFocusable(false);        // 不可聚焦
        // text.setHorizontalTextPosition(SwingConstants.CENTER);
-        text.setFont(FontUtil.getDefaultFont(12));
+        text.setFont(FontUtil.getDefaultFont(14));
         text.setForeground(Colors.TEXT_PRIMARY);
        // text.setColumns(20);
         textPanel = new JPanel() {
@@ -65,7 +65,7 @@ public class MessageSystemMessageViewHolder extends BaseMessageViewHolder {
             }
         };
 
-        textPanel.setFont(FontUtil.getDefaultFont(12));
+        textPanel.setFont(FontUtil.getDefaultFont(14));
         textPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
     }
 

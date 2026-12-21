@@ -5,6 +5,7 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
+import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
@@ -12,7 +13,7 @@ import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
 import cn.shu.wechat.utils.DateUtils;
 import cn.shu.wechat.utils.FontUtil;
-import cn.shu.wechat.utils.IconUtil;
+import cn.shu.wechat.utils.HtmlTextUtil;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -94,10 +95,11 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
         Contacts contacts = Core.getMemberMap().get(roomItem.getRoomId());
 
 
+        // 会话名与摘要来自接口/数据库，可能残留 HTML 表情片段，绑定到界面时统一净化
         if (contacts != null){
-            viewHolder.roomName.setText(ContactsTools.getContactDisplayNameByUserName(contacts));
+            viewHolder.roomName.setText(HtmlTextUtil.toDisplayText(ContactsTools.getContactDisplayNameByUserName(contacts)));
         }else {
-            viewHolder.roomName.setText(roomItem.getName());
+            viewHolder.roomName.setText(HtmlTextUtil.toDisplayText(roomItem.getName()));
         }
         new HeadLoadingSwingWorker(viewHolder.avatar,roomItem.getRoomId()).loadAvatar();
 
@@ -108,12 +110,12 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
 
 
         // 消息
-        viewHolder.brief.setText(roomItem.getLastMessage());
-        if (roomItem.getLastMessage() != null && roomItem.getLastMessage().length() > 15) {
-            viewHolder.brief.setText(roomItem.getLastMessage().substring(0, 15) + "...");
-        } else {
-            viewHolder.brief.setText(roomItem.getLastMessage());
-        }
+        viewHolder.brief.setText(HtmlTextUtil.toDisplayText(roomItem.getLastMessage()));
+//        if (roomItem.getLastMessage() != null && roomItem.getLastMessage().length() > 15) {
+//            viewHolder.brief.setText(roomItem.getLastMessage().substring(0, 15) + "...");
+//        } else {
+//            viewHolder.brief.setText(roomItem.getLastMessage());
+//        }
 
         // 时间
         if (roomItem.getLocalDateTime() != null) {
@@ -176,8 +178,9 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
             this.position = position;
             this.myRoomId = myRoomId;
             JMenuItem delItem = new JMenuItem("删除");
-            delItem.setFont(FontUtil.getDefaultFont(14));
-            delItem.setIcon(IconUtil.getIcon(this, "/image/delete.png"));
+            delItem.setFont(FontUtil.getDefaultFont(16));
+            delItem.setIcon(LineIcons.delete());
+            delItem.setIconTextGap(8);
             //按 roomId 定位删除，不依赖缓存的位置值：
             //局部移动更新（notifyItemMoved）后未重绑的会话，其监听器中的 position 已过期
             delItem.addActionListener(e -> RoomsPanel.getContext().removeItem(roomId));

@@ -69,7 +69,7 @@ public abstract class MessageVoiceViewHolder extends BaseMessageViewHolder {
         progressBar.setMaximum(100);
 
         // 文本区：负责显示内容，背景透明，让外层 Panel 的白色露出来
-       // asrTextArea.setFont(FontUtil.getDefaultFont(12));
+       // asrTextArea.setFont(FontUtil.getDefaultFont(14));
        // asrTextArea.setForeground(new Color(100, 100, 100));
         asrTextArea.setOpaque(false);
         asrTextArea.setEditable(false);

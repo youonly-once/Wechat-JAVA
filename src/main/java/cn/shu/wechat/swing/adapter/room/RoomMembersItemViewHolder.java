@@ -26,7 +26,7 @@ public class RoomMembersItemViewHolder extends ViewHolder {
         setLayout(new BorderLayout(0, 0));
 
         // 设置 roomName 样式
-        roomName.setFont(FontUtil.getDefaultFont(12));
+        roomName.setFont(FontUtil.getDefaultFont(16));
         roomName.setForeground(Colors.FONT_BLACK);
         roomName.setHorizontalAlignment(SwingConstants.CENTER);
 

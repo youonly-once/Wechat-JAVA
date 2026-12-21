@@ -29,7 +29,7 @@ public class RCRemindUserMenuItemUI extends BasicMenuItemUI {
         super.installUI(c);
         c.setPreferredSize(new Dimension(width, height));
         c.setBackground(Colors.CARD_BACKGROUND);
-        c.setFont(FontUtil.getDefaultFont(12));
+        c.setFont(FontUtil.getDefaultFont(16));
         selectionForeground = Colors.FONT_BLACK;
         selectionBackground = Colors.SCROLL_BAR_TRACK_LIGHT;
         c.setBorder(null);

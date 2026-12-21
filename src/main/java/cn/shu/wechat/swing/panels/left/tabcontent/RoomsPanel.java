@@ -79,6 +79,8 @@ public class RoomsPanel extends ParentAvailablePanel {
         roomItemsListView = new RCListView<>();
         roomItemsListView.getVerticalScrollBar().setUnitIncrement(RoomItemViewHolder.HEIGHT / 3);
         roomItemsListView.setScrollBarColor(Colors.SCROLL_BAR_TRACK_LIGHT, Colors.WINDOW_BACKGROUND);
+        // 会话列表滚动条默认隐藏，滚轮滚动时才露出，停止滚动后自动收起
+        roomItemsListView.enableAutoHideScrollBar(Colors.SCROLL_BAR_TRACK_LIGHT, Colors.WINDOW_BACKGROUND);
     }
 
     private void initView() {

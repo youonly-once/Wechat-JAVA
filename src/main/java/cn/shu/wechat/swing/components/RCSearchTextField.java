@@ -28,7 +28,7 @@ public class RCSearchTextField extends JTextField {
         setForeground(Colors.TEXT_PRIMARY);
         setCaretColor(Color.GRAY);
 
-        setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         documentListener = new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {

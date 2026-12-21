@@ -75,7 +75,7 @@ public class WindowTitleBar extends JPanel {
         JLabel label = new JLabel("微信");
         label.setIcon(IconUtil.getIcon(this, "/image/ic_launcher.png", ICON_SIZE, ICON_SIZE));
         label.setIconTextGap(8);
-        label.setFont(FontUtil.getDefaultFont(13));
+        label.setFont(FontUtil.getDefaultFont(16));
         label.setForeground(Colors.TEXT_SECONDARY);
         return label;
     }

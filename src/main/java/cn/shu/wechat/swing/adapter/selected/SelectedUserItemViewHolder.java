@@ -33,7 +33,7 @@ public class SelectedUserItemViewHolder extends ViewHolder {
         setOpaque(true);
         setForeground(Colors.FONT_BLACK);
 
-        disPlayNameLabel.setFont(FontUtil.getDefaultFont(13));
+        disPlayNameLabel.setFont(FontUtil.getDefaultFont(16));
         disPlayNameLabel.setForeground(Colors.FONT_BLACK);
 
         icon.setIcon(IconUtil.getIcon(this, "/image/remove.png", 18, 18));

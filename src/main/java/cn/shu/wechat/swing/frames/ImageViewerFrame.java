@@ -3,6 +3,7 @@ package cn.shu.wechat.swing.frames;
 import cn.shu.wechat.swing.ImageViewer.ImageLabel;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.FileChooserUtil;
+import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.RCMenuItemUI;
 import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.OSUtil;
@@ -124,6 +125,13 @@ public class ImageViewerFrame extends JFrame {
         saveAsItem.setUI(new RCMenuItemUI());
         narrowItem.setUI(new RCMenuItemUI());
         enlargeItem.setUI(new RCMenuItemUI());
+
+        saveAsItem.setIcon(LineIcons.saveAs());
+        narrowItem.setIcon(LineIcons.zoomOut());
+        enlargeItem.setIcon(LineIcons.zoomIn());
+        saveAsItem.setIconTextGap(8);
+        narrowItem.setIconTextGap(8);
+        enlargeItem.setIconTextGap(8);
 
         popupMenu.add(saveAsItem);
 

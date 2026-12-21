@@ -173,10 +173,10 @@ public class ScheduledTaskEditDialog extends JDialog {
         enabledSwitch.setSelected(true);
 
         previewLabel = new JLabel();
-        previewLabel.setFont(FontUtil.getDefaultFont(13));
+        previewLabel.setFont(FontUtil.getDefaultFont(15));
 
         errorLabel = new JLabel(" ");
-        errorLabel.setFont(FontUtil.getDefaultFont(13));
+        errorLabel.setFont(FontUtil.getDefaultFont(15));
         errorLabel.setForeground(Colors.RED);
 
         saveButton = new RCButton(createMode ? "创建任务" : "保存修改", Colors.MAIN_COLOR,
@@ -366,7 +366,7 @@ public class ScheduledTaskEditDialog extends JDialog {
             labelText = labelText + " *";
         }
         JLabel label = new JLabel(labelText);
-        label.setFont(FontUtil.getDefaultFont(13));
+        label.setFont(FontUtil.getDefaultFont(15));
         label.setForeground(TEXT_SECONDARY);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -376,7 +376,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         row.add(field);
         if (spec.hasDescription()) {
             JLabel hint = new JLabel(spec.description());
-            hint.setFont(FontUtil.getDefaultFont(13));
+            hint.setFont(FontUtil.getDefaultFont(15));
             hint.setForeground(TEXT_TERTIARY);
             hint.setAlignmentX(Component.LEFT_ALIGNMENT);
             row.add(Box.createVerticalStrut(4));
@@ -431,7 +431,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         row.setOpaque(false);
 
         JLabel label = new JLabel(labelText);
-        label.setFont(FontUtil.getDefaultFont(13));
+        label.setFont(FontUtil.getDefaultFont(15));
         label.setForeground(TEXT_SECONDARY);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -457,7 +457,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         name.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel beanName = new JLabel(editingTask.getBeanName());
-        beanName.setFont(FontUtil.getDefaultFont(13));
+        beanName.setFont(FontUtil.getDefaultFont(15));
         beanName.setForeground(TEXT_TERTIARY);
         beanName.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -469,7 +469,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         String paramText = currentParamsText();
         if (!paramText.isEmpty()) {
             JLabel params = new JLabel(paramText);
-            params.setFont(FontUtil.getDefaultFont(13));
+            params.setFont(FontUtil.getDefaultFont(15));
             params.setForeground(new Color(110, 110, 110));
             params.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(Box.createVerticalStrut(4));
@@ -520,12 +520,12 @@ public class ScheduledTaskEditDialog extends JDialog {
         row.setOpaque(false);
 
         JLabel label = new JLabel("Cron 表达式");
-        label.setFont(FontUtil.getDefaultFont(13));
+        label.setFont(FontUtil.getDefaultFont(15));
         label.setForeground(TEXT_SECONDARY);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel hint = new JLabel("秒 分 时 日 月 周");
-        hint.setFont(FontUtil.getDefaultFont(13));
+        hint.setFont(FontUtil.getDefaultFont(15));
         hint.setForeground(TEXT_TERTIARY);
 
         JPanel labelRow = new JPanel(new BorderLayout());
@@ -570,7 +570,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel hint = new JLabel("启用后按 Cron 表达式自动执行");
-        hint.setFont(FontUtil.getDefaultFont(13));
+        hint.setFont(FontUtil.getDefaultFont(15));
         hint.setForeground(TEXT_TERTIARY);
         hint.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -841,7 +841,7 @@ public class ScheduledTaskEditDialog extends JDialog {
         PresetButton(String text, String cron) {
             super(text);
             this.cron = cron;
-            setFont(FontUtil.getDefaultFont(13));
+            setFont(FontUtil.getDefaultFont(15));
             setForeground(new Color(100, 100, 100));
             setContentAreaFilled(false);
             setBorderPainted(false);

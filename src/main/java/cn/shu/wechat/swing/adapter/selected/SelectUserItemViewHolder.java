@@ -31,7 +31,7 @@ public class SelectUserItemViewHolder extends ViewHolder {
         setBorder(new RCBorder(RCBorder.BOTTOM, Colors.LIGHT_GRAY));
         setOpaque(true);
         setForeground(Colors.FONT_BLACK);
-        disPlayNameLabel.setFont(FontUtil.getDefaultFont(13));
+        disPlayNameLabel.setFont(FontUtil.getDefaultFont(16));
         disPlayNameLabel.setForeground(Colors.FONT_BLACK);
 
         icon.setIcon(IconUtil.getIcon(this, "/image/uncheck.png"));

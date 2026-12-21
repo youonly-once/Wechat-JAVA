@@ -17,6 +17,7 @@ import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
+import cn.shu.wechat.utils.FontUtil;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.collections4.CollectionUtils;
 
@@ -87,7 +88,7 @@ public class ChatMembersPanel extends ParentAvailablePanel {
         listView.setScrollBarColor(Colors.SCROLL_BAR_THUMB, Colors.WINDOW_BACKGROUND);
         listView.setContentPanelBackground(Colors.CARD_BACKGROUND);
         listView.getContentPanel().setBackground(Colors.CARD_BACKGROUND);
-        listView.getContentPanel().setLayout(new GridLayout(0, 8, 0, 0));
+        listView.getContentPanel().setLayout(new GridLayout(0, 6, 0, 6));
         listView.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         operationPanel.setPreferredSize(new Dimension(60, 80));
         operationPanel.setBackground(Colors.CARD_BACKGROUND);
@@ -95,6 +96,7 @@ public class ChatMembersPanel extends ParentAvailablePanel {
 
         leaveButton = new RCButton("退出群聊", Colors.WINDOW_BACKGROUND_LIGHT, Colors.WINDOW_BACKGROUND, Colors.SCROLL_BAR_TRACK_LIGHT);
         leaveButton.setForeground(Colors.RED);
+        leaveButton.setFont(FontUtil.getDefaultFont(16));
         leaveButton.setPreferredSize(new Dimension(180, 30));
 
     }

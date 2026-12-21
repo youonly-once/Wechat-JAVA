@@ -60,9 +60,9 @@ public abstract class MessageAttachmentViewHolder extends BaseMessageViewHolder 
         progressBar.setUI(new GradientProgressBarUI());
         progressBar.setVisible(true);
 
-        sizeLabel.setFont(FontUtil.getDefaultFont(12));
+        sizeLabel.setFont(FontUtil.getDefaultFont(14));
         sizeLabel.setForeground(Colors.FONT_GRAY);
-        sizeLabel.setPreferredSize(new Dimension(100, 10));
+        sizeLabel.setPreferredSize(new Dimension(100, 20));
 
     }
     protected void initView(){

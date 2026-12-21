@@ -23,7 +23,7 @@ public class MessageLeftAttachmentViewHolder extends MessageAttachmentViewHolder
 
     protected void initComponents() {
         super.initComponents();
-        messageBubble = new RCLeftAttachmentMessageBubble(new Insets(8, 10, 8, 8));
+        messageBubble = new RCLeftAttachmentMessageBubble(new Insets(10, 10, 10, 8));
         progressBar.setBorder(new EmptyBorder(0, messageBubble.getSalientPointPixel(), 0, 0));
     }
 

@@ -111,7 +111,7 @@ public class MessageVideoViewHolder extends BaseMessageViewHolder {
         int timeHeight = 10;
         timeLabel.setBounds(slaveImgWidth - timeWidth - margin, slaveImgHeight - timeHeight - margin, timeWidth, timeHeight);
         timeLabel.setOpaque(false);
-        timeLabel.setFont(FontUtil.getDefaultFont(10));
+        timeLabel.setFont(FontUtil.getDefaultFont(12));
         timeLabel.setHorizontalAlignment(SwingConstants.RIGHT);
         timeLabel.setForeground(Color.white);
         contentLayeredPane.add(timeLabel, 200, 0);
