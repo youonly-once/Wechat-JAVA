@@ -1199,6 +1199,17 @@
     app_msg_type,
     file_path,
     msg_desc,
+    (CASE app_msg_type
+    WHEN 0 THEN 0
+    WHEN 1 THEN 1
+    WHEN 3 THEN 3
+    WHEN 5 THEN 5
+    WHEN 6 THEN 6
+    WHEN 8 THEN 8
+    WHEN 33 THEN 33
+    WHEN 2000 THEN 2000
+    ELSE 5   -- 所有未知类型 → 默认 LinkResultMap
+    END) AS effective_app_msg_type,
     create_time,
     plaintext,
     from_remarkname,
