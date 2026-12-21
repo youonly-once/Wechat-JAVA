@@ -60,9 +60,13 @@ public class FileOfAppMessage extends AppMessage implements ResourceMessageInter
 
     @Override
     public String getExt() {
-        int i = this.getFileName().lastIndexOf(".");
+        String fileName = this.getFileName();
+        if (fileName == null) {
+            return "";
+        }
+        int i = fileName.lastIndexOf(".");
         if (i != -1) {
-            return this.getFileName().substring(i);
+            return fileName.substring(i);
         }
         return "";
     }

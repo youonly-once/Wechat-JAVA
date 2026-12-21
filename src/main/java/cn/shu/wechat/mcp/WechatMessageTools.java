@@ -145,12 +145,12 @@ public class WechatMessageTools {
      * @return 历史消息文本，查询失败时返回失败原因
      */
     @Tool(name = "queryHistoryMessages", description = "查询与指定微信联系人或群聊的历史消息记录，按时间倒序返回，接收对象可用备注名、群名称或微信UserName，图片/语音等非文本消息以占位符表示")
-    public String queryHistoryMessages(
+    public List<Message> queryHistoryMessages(
             @ToolParam(description = "聊天对象：联系人备注名、群名称或微信UserName") String to,
             @ToolParam(description = "查询的消息条数，取值范围 1-100") int count) {
         String userName = resolveUserName(to);
         if (userName == null) {
-            return notFound(to);
+            return List.of();
         }
         Contacts contacts = Core.getMemberMap().get(userName);
         String remarkName = ContactsTools.getContactRemarkNameByUserName(contacts);
@@ -161,18 +161,18 @@ public class WechatMessageTools {
             messages = messageMapper.selectByPageAi(0, limit, userName, remarkName, nickName, null);
         } catch (Exception e) {
             log.error("查询历史消息失败", e);
-            return "查询失败：" + e.getMessage();
+            return List.of();
         }
         if (messages == null || messages.isEmpty()) {
-            return "未查询到与「" + to + "」的历史消息";
+            return List.of();
         }
-        StringBuilder builder = new StringBuilder();
-        builder.append("与「").append(to).append("」的历史消息（按时间倒序，共 ")
-                .append(messages.size()).append(" 条）：");
-        for (Message message : messages) {
-            builder.append("\n").append(formatHistoryMessage(message));
-        }
-        return builder.toString();
+//        StringBuilder builder = new StringBuilder();
+//        builder.append("与「").append(to).append("」的历史消息（按时间倒序，共 ")
+//                .append(messages.size()).append(" 条）：");
+//        for (Message message : messages) {
+//            builder.append("\n").append(formatHistoryMessage(message));
+//        }
+        return messages;
     }
 
     /**

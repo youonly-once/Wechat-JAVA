@@ -1211,7 +1211,7 @@
     ELSE 5   -- 所有未知类型 → 默认 LinkResultMap
     END) AS effective_app_msg_type,
     create_time,
-    plaintext,
+    plaintext,file_name,
     from_remarkname,
     from_nickname,
     from_member_of_group_nickname,
