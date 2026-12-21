@@ -46,7 +46,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
     }
 
     public void setRoomName(JLabel roomName, String name) {
-        roomName.setText("<html><div style='text-align:center;'>" + HtmlTextUtil.toDisplayText(name) + "</div></html>");
+        roomName.setText(HtmlTextUtil.toDisplayText(name));
     }
     @Override
     public void onBindViewHolder(RoomMembersItemViewHolder viewHolder, int position) {

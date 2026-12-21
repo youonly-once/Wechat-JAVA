@@ -9,14 +9,21 @@ import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.TextMessage;
+import cn.shu.wechat.entity.subtype.VoiceMessage;
 import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
+import cn.shu.wechat.mapper.MessageMapper;
 import dev.langchain4j.agent.tool.P;
+import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * 微信消息发送工具。
@@ -34,6 +41,19 @@ public class WechatMessageTools {
      * 通过工具发送的文本消息，末尾统一追加该标记，便于接收方区分 AI 自动回复
      */
     private static final String AI_REPLY_SUFFIX = "\n【本消息由AI生成并由对方确认后自动发送】";
+
+    /**
+     * 单次查询历史消息的最大条数，避免返回内容过大
+     */
+    private static final int MAX_HISTORY_MESSAGE_COUNT = 100;
+
+    /**
+     * 历史消息时间展示格式
+     */
+    private static final DateTimeFormatter HISTORY_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    @Resource
+    private MessageMapper messageMapper;
 
     /**
      * 向指定联系人或群聊发送文本消息
@@ -114,6 +134,93 @@ public class WechatMessageTools {
                 .toUsername(userName)
                 .build();
         return sendWithAiReplyMark(fileMessage, "文件「" + fileName + "」已发送给「" + to + "」", userName);
+    }
+
+    /**
+     * 查询与指定联系人或群聊的历史消息记录。
+     * 按消息时间倒序返回，图片、语音等非文本消息以占位符表示。
+     *
+     * @param to    聊天对象：备注名、群名称或微信 UserName
+     * @param count 查询条数，取值范围 1-100
+     * @return 历史消息文本，查询失败时返回失败原因
+     */
+    @Tool(name = "queryHistoryMessages", description = "查询与指定微信联系人或群聊的历史消息记录，按时间倒序返回，接收对象可用备注名、群名称或微信UserName，图片/语音等非文本消息以占位符表示")
+    public String queryHistoryMessages(
+            @ToolParam(description = "聊天对象：联系人备注名、群名称或微信UserName") String to,
+            @ToolParam(description = "查询的消息条数，取值范围 1-100") int count) {
+        String userName = resolveUserName(to);
+        if (userName == null) {
+            return notFound(to);
+        }
+        Contacts contacts = Core.getMemberMap().get(userName);
+        String remarkName = ContactsTools.getContactRemarkNameByUserName(contacts);
+        String nickName = ContactsTools.getContactNickNameByUserName(contacts);
+        int limit = Math.min(Math.max(count, 1), MAX_HISTORY_MESSAGE_COUNT);
+        List<Message> messages;
+        try {
+            messages = messageMapper.selectByPageAi(0, limit, userName, remarkName, nickName, null);
+        } catch (Exception e) {
+            log.error("查询历史消息失败", e);
+            return "查询失败：" + e.getMessage();
+        }
+        if (messages == null || messages.isEmpty()) {
+            return "未查询到与「" + to + "」的历史消息";
+        }
+        StringBuilder builder = new StringBuilder();
+        builder.append("与「").append(to).append("」的历史消息（按时间倒序，共 ")
+                .append(messages.size()).append(" 条）：");
+        for (Message message : messages) {
+            builder.append("\n").append(formatHistoryMessage(message));
+        }
+        return builder.toString();
+    }
+
+    /**
+     * 单条历史消息格式：时间 发送方：内容
+     */
+    private String formatHistoryMessage(Message message) {
+        LocalDateTime time = message.getMessageTime() != null ? message.getMessageTime() : message.getCreateTime();
+        return (time == null ? "" : time.format(HISTORY_TIME_FORMATTER))
+                + " " + historySender(message)
+                + "：" + historyContent(message);
+    }
+
+    /**
+     * 历史消息发送方：本人发送显示「我」，群聊优先取群成员显示名
+     */
+    private String historySender(Message message) {
+        if (Boolean.TRUE.equals(message.getIsSend())) {
+            return "我";
+        }
+        if (StringUtils.isNotBlank(message.getFromMemberOfGroupDisplayname())) {
+            return message.getFromMemberOfGroupDisplayname();
+        }
+        if (StringUtils.isNotBlank(message.getFromMemberOfGroupNickname())) {
+            return message.getFromMemberOfGroupNickname();
+        }
+        if (StringUtils.isNotBlank(message.getFromRemarkname())) {
+            return message.getFromRemarkname();
+        }
+        if (StringUtils.isNotBlank(message.getFromNickname())) {
+            return message.getFromNickname();
+        }
+        return "未知发送方";
+    }
+
+    /**
+     * 历史消息内容：语音优先取转写文本，其次取纯文本，最后用消息描述占位
+     */
+    private String historyContent(Message message) {
+        if (message instanceof VoiceMessage voice && StringUtils.isNotBlank(voice.getVoiceText())) {
+            return voice.getVoiceText();
+        }
+        if (StringUtils.isNotBlank(message.getPlaintext())) {
+            return message.getPlaintext();
+        }
+        if (StringUtils.isNotBlank(message.getMsgDesc())) {
+            return message.getMsgDesc();
+        }
+        return "[消息]";
     }
 
     private String sendText(String to, String content) {

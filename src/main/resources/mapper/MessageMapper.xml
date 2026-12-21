@@ -1197,6 +1197,7 @@
     select
     msg_type,
     app_msg_type,
+    file_path,
     msg_desc,
     create_time,
     plaintext,
