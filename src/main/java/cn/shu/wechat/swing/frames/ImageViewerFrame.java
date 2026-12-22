@@ -2,13 +2,8 @@ package cn.shu.wechat.swing.frames;
 
 import cn.shu.wechat.swing.ImageViewer.ImageGroupSource;
 import cn.shu.wechat.swing.ImageViewer.ImageLabel;
-import cn.shu.wechat.swing.components.FileChooserUtil;
-import cn.shu.wechat.swing.components.LineIcons;
-import cn.shu.wechat.swing.components.RCMenuItemUI;
-import cn.shu.wechat.utils.ExecutorServiceUtil;
-import cn.shu.wechat.utils.FontUtil;
-import cn.shu.wechat.utils.IconUtil;
-import cn.shu.wechat.utils.OSUtil;
+import cn.shu.wechat.swing.components.*;
+import cn.shu.wechat.utils.*;
 import lombok.extern.log4j.Log4j2;
 
 import javax.imageio.ImageIO;
@@ -91,10 +86,9 @@ public class ImageViewerFrame extends JFrame {
     private OverlayButton closeButton;
     private JLabel titleLabel;
     private JPanel controlPanel;
-    private JPopupMenu popupMenu;
+    private RCPopupMenu popupMenu;
     private JMenuItem saveAsItem;
-    private JMenuItem enlargeItem;
-    private JMenuItem narrowItem;
+    private JMenuItem copyItem;
     private boolean windowMax;
     private Rectangle desktopBounds;
     private Rectangle normalBounds;
@@ -178,22 +172,19 @@ public class ImageViewerFrame extends JFrame {
     }
 
     private void initComponents() {
-        popupMenu = new JPopupMenu();
-        enlargeItem = new JMenuItem("放大");
-        narrowItem = new JMenuItem("缩小");
+        popupMenu = new RCPopupMenu();
+        copyItem = new JMenuItem("复制");
         saveAsItem = new JMenuItem("另存为");
-
-        for (JMenuItem item : new JMenuItem[]{saveAsItem, enlargeItem, narrowItem}) {
-            item.setUI(new RCMenuItemUI());
-            item.setIconTextGap(8);
+        Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
+        for (JMenuItem item : new JMenuItem[]{saveAsItem, copyItem}) {
+            item.setUI(new RCMainOperationMenuItemUI());
+            item.setCursor(handCursor);
         }
         saveAsItem.setIcon(LineIcons.saveAs());
-        enlargeItem.setIcon(LineIcons.zoomIn());
-        narrowItem.setIcon(LineIcons.zoomOut());
+        copyItem.setIcon(LineIcons.copy());
 
         popupMenu.add(saveAsItem);
-        popupMenu.add(enlargeItem);
-        popupMenu.add(narrowItem);
+        popupMenu.add(copyItem);
 
         setIconImage(IconUtil.getIcon(this, "/image/ic_launcher.png").getImage());
 
@@ -315,8 +306,15 @@ public class ImageViewerFrame extends JFrame {
         prevButton.setAction(this::goPrev);
         nextButton.setAction(this::goNext);
 
-        enlargeItem.addActionListener(e -> imageLabel.scaleImage(0.15F));
-        narrowItem.addActionListener(e -> imageLabel.scaleImage(-0.15F));
+        copyItem.addActionListener(e -> {
+            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+                String imagePath = source == null ? null : source.getCurrentPath();
+                if (imagePath == null) {
+                    return;
+                }
+                ClipboardUtil.copyImage(imagePath);
+            });
+        });
         saveAsItem.addActionListener(e -> saveAs());
 
         bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "image-viewer-prev", this::goPrev);
