@@ -260,10 +260,11 @@ public class TabOperationPanel extends ParentAvailablePanel {
         add(chatLabel, new GBC(0, 1).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(2, 0, 6, 0));
         add(publicLabel, new GBC(0, 2).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 6, 0));
 
-        // 类型视图与联系人之间的分隔线
+        // 类型视图与联系人之间的分隔线，使用导航栏专用分割线色，避免与浅色背景过近看不出层次
         JSeparator separator = new JSeparator();
         separator.setPreferredSize(new Dimension(36, 1));
-        separator.setForeground(Colors.SCROLL_BAR_TRACK_LIGHT);
+        separator.setForeground(Colors.SIDE_BAR_DIVIDER);
+        separator.setBackground(Colors.SIDE_BAR_DIVIDER);
         add(separator, new GBC(0, 3).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(8, 0, 8, 0));
 
         add(contactsLabel, new GBC(0, 4).setFill(GBC.NONE).setWeight(1, 0).setAnchor(GBC.CENTER).setInsets(0, 0, 6, 0));

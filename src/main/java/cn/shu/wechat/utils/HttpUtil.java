@@ -139,7 +139,7 @@ public class HttpUtil {
                 lastException = e;
                 // content-length 不匹配、连接被重置等网络抖动类异常才重试
                 if (isRetryableIoException(e) && attempt < MAX_RETRY) {
-                    long backoff = 1000L * attempt; // 1s, 2s, 3s
+                    long backoff = 500L * attempt; // 1s, 2s, 3s
                     log.warn("请求失败（第 {}/{} 次），{}ms 后重试: {} - {}", attempt, MAX_RETRY, backoff, url, e.getMessage());
                     Thread.sleep(backoff);
                 } else {

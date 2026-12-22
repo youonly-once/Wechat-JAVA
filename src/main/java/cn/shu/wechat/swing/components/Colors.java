@@ -37,6 +37,10 @@ public class Colors {
      * 导航按钮悬浮态背景
      */
     public static final Color SIDE_BAR_ITEM_HOVER = ThemeColor.of(ThemeToken.SIDE_BAR_ITEM_HOVER);
+    /**
+     * 导航栏内部分割线颜色
+     */
+    public static final Color SIDE_BAR_DIVIDER = ThemeColor.of(ThemeToken.SIDE_BAR_DIVIDER);
     public static final Color DARKER = ThemeColor.of(ThemeToken.DARKER);
     public static final Color WINDOW_BACKGROUND = ThemeColor.of(ThemeToken.WINDOW_BACKGROUND);
     /**

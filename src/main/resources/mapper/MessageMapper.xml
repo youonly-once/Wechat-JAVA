@@ -1212,10 +1212,13 @@
     END) AS effective_app_msg_type,
     create_time,
     plaintext,file_name,
+    from_username,
     from_remarkname,
     from_nickname,
+    from_member_of_group_username,
     from_member_of_group_nickname,
     from_member_of_group_displayname,
+    to_username,
     to_remarkname,
     to_nickname,
     voice_text

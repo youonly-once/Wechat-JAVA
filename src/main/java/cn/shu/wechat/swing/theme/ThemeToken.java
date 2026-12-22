@@ -57,6 +57,10 @@ public enum ThemeToken {
      */
     SIDE_BAR_ITEM_HOVER,
     /**
+     * 导航栏内部分割线
+     */
+    SIDE_BAR_DIVIDER,
+    /**
      * 深色文字（用于浅色背景上的标题）
      */
     DARKER,

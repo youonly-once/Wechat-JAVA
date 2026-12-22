@@ -21,9 +21,12 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 微信消息发送工具。
@@ -140,22 +143,22 @@ public class WechatMessageTools {
      * 查询与指定联系人或群聊的历史消息记录。
      * 按消息时间倒序返回，图片、语音等非文本消息以占位符表示。
      *
-     * @param to    聊天对象：备注名、群名称或微信 UserName
+     * @param name    聊天对象：备注名、群名称或微信 UserName
      * @param count 查询条数，取值范围 1-100
      * @return 历史消息文本，查询失败时返回失败原因
      */
     @Tool(name = "queryHistoryMessages", description = "查询与指定微信联系人或群聊的历史消息记录，按时间倒序返回，接收对象可用备注名、群名称或微信UserName，图片/语音等非文本消息以占位符表示")
-    public List<Message> queryHistoryMessages(
-            @ToolParam(description = "聊天对象：联系人备注名、群名称或微信UserName") String to,
+    public List<Map<String, Object>> queryHistoryMessages(
+            @ToolParam(description = "聊天对象：联系人备注名、群名称或微信UserName") String name,
             @ToolParam(description = "查询的消息条数，取值范围 1-100") int count) {
-        String userName = resolveUserName(to);
+        String userName = resolveUserName(name);
         if (userName == null) {
             return List.of();
         }
         Contacts contacts = Core.getMemberMap().get(userName);
         String remarkName = ContactsTools.getContactRemarkNameByUserName(contacts);
         String nickName = ContactsTools.getContactNickNameByUserName(contacts);
-        int limit = Math.min(Math.max(count, 1), MAX_HISTORY_MESSAGE_COUNT);
+        int limit = Math.clamp(count, 1, MAX_HISTORY_MESSAGE_COUNT);
         List<Message> messages;
         try {
             messages = messageMapper.selectByPageAi(0, limit, userName, remarkName, nickName, null);
@@ -166,13 +169,39 @@ public class WechatMessageTools {
         if (messages == null || messages.isEmpty()) {
             return List.of();
         }
+
+            List<Map<String, Object>> list = messages.stream().map(e -> {
+                Map<String, Object> map = new HashMap<>();
+                map.put("消息类型描述", e.getMsgDesc());
+                map.put("发送时间", e.getCreateTime());
+                try {
+                    Field filePath = e.getClass().getDeclaredField("filePath");
+                    filePath.setAccessible(true);
+                    Object value = filePath.get(e);
+                    map.put("附件消息文件路径", value);
+                } catch (NoSuchFieldException | IllegalAccessException ex) {
+
+                }
+
+                map.put("消息内容", e instanceof VoiceMessage && StringUtils.isNotEmpty(((VoiceMessage) e).getVoiceText())
+                        ? ((VoiceMessage) e).getVoiceText() : e.getPlaintext());
+
+                map.put("发送方名称", Core.getUserName().equals(e.getFromUsername())||Core.getUserName().equals(e.getFromMemberOfGroupUsername()) ? "我" : (StringUtils.isNotEmpty(e.getFromMemberOfGroupDisplayname()) ? e.getFromMemberOfGroupDisplayname()
+                                                                                               : (StringUtils.isNotEmpty(e.getFromMemberOfGroupNickname()) ? e.getFromMemberOfGroupNickname() :
+                                                                                                  (StringUtils.isNotEmpty(e.getFromRemarkname()) ? e.getFromRemarkname() : e.getFromNickname()))));
+                map.put("接收方名称", Core.getUserName().equals(e.getToUsername()) ? "我" : (StringUtils.isNotEmpty(e.getToRemarkname()) ? e.getToRemarkname() : e.getToNickname()));
+                return map;
+
+
+            }).toList();
+            return list;
+
 //        StringBuilder builder = new StringBuilder();
 //        builder.append("与「").append(to).append("」的历史消息（按时间倒序，共 ")
 //                .append(messages.size()).append(" 条）：");
 //        for (Message message : messages) {
 //            builder.append("\n").append(formatHistoryMessage(message));
 //        }
-        return messages;
     }
 
     /**
