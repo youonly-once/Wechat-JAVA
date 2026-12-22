@@ -112,7 +112,7 @@ public class HttpUtil {
     private final static WechatConfiguration config = SpringContextHolder.getBean(WechatConfiguration.class);
 
     /** 最大重试次数（针对 content-length 不匹配等网络抖动类 IOException） */
-    private static final int MAX_RETRY = 1;
+    private static final int MAX_RETRY = 3;
 
     public static<R> R doPost(String url, String jsonBody, HttpResponse.BodyHandler<R> bodyHandler) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
@@ -167,6 +167,7 @@ public class HttpUtil {
         return msg.contains("fixed content-length")
                 || msg.contains("BUFFER_UNDERFLOW")
                 || msg.contains("Connection reset")
+                || msg.contains("no bytes")
                 || msg.contains("broken pipe")
                 || msg.contains("recv failure");
     }
