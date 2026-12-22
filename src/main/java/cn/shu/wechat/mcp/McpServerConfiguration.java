@@ -21,4 +21,11 @@ public class McpServerConfiguration {
                 .toolObjects(wechatMessageTools)
                 .build();
     }
+
+    @Bean
+    public ToolCallbackProvider jenkinsToolsCallbackProvider(JenkinsTools jenkinsTools) {
+        return MethodToolCallbackProvider.builder()
+                .toolObjects(jenkinsTools)
+                .build();
+    }
 }
