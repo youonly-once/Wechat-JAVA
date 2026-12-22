@@ -22,7 +22,9 @@ import java.awt.*;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -156,6 +158,11 @@ public class RoomsPanel extends ParentAvailablePanel {
      * @param item 房间Item
      */
     private void addRoomFirst(RoomItem item) {
+        //联系人信息缺失时 RoomItem 构造出来 roomId 为空，插入会变成永远匹配不到的幽灵项，直接丢弃
+        if (item == null || item.getRoomId() == null || item.getRoomId().isEmpty()) {
+            log.warn("丢弃无法创建的房间条目：联系人为空");
+            return;
+        }
         roomItemList.addFirst(item);
         //首项局部插入：仅创建并绑定新条目插入视图头部，不做整表重建
         //(整表重建会重绑全部会话并为每个会话派发一次头像加载任务)
@@ -204,14 +211,60 @@ public class RoomsPanel extends ParentAvailablePanel {
      */
     public void addRoomOrUpdateRoom(String roomId, String latestMsg, int newReadCount, Boolean isMute, boolean hasNewMsg, boolean atMe) {
 
-        //更新聊天列表
-        Set<String> recentContacts = Core.getRecentContacts();
-        if (recentContacts.add(roomId)) {
-            //添加新房间并制定
+        //添加与去重判断必须在同一线程内完成，统一收敛到EDT执行
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> addRoomOrUpdateRoom(roomId, latestMsg, newReadCount, isMute, hasNewMsg, atMe));
+            return;
+        }
+        if (roomId == null || roomId.isEmpty()) {
+            return;
+        }
+        //是否已存在一律以左侧列表自身为准，避免额外的全局集合与列表不一致
+        if (indexOfRoom(roomId) < 0) {
+            //添加新房间并置顶
             addRoomFirst(roomId, latestMsg, newReadCount, hasNewMsg, atMe);
         } else {
             //更新消息 置顶
             updateRoomItem(roomId, newReadCount, latestMsg, LocalDateTime.now(), isMute, hasNewMsg, atMe);
+        }
+    }
+
+    /**
+     * 查找房间在列表中的位置
+     *
+     * @param roomId 房间id
+     * @return 位置，不存在返回-1
+     */
+    private int indexOfRoom(String roomId) {
+        for (int i = 0; i < roomItemList.size(); i++) {
+            if (Objects.equals(roomItemList.get(i).getRoomId(), roomId)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * 会话是否已在左侧列表中
+     *
+     * @param roomId 房间id
+     */
+    public boolean containsRoom(String roomId) {
+        return indexOfRoom(roomId) >= 0;
+    }
+
+    /**
+     * 会话不在列表中时补建到首位，已存在则不做任何处理
+     *
+     * @param roomId 房间id
+     */
+    public void addRoomIfAbsent(String roomId) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> addRoomIfAbsent(roomId));
+            return;
+        }
+        if (indexOfRoom(roomId) < 0) {
+            addRoomFirst(roomId);
         }
     }
 
@@ -221,8 +274,26 @@ public class RoomsPanel extends ParentAvailablePanel {
      * @param items 房间列表
      */
     public void addRoom(List<RoomItem> items) {
-        roomItemList.addAll(items);
-        roomItemsListView.notifyItemAppend(roomItemsListView.getContentPanel().getComponentCount(), items.size());
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        Set<String> appendedIds = new HashSet<>();
+        List<RoomItem> appendedItems = new ArrayList<>();
+        for (RoomItem item : items) {
+            if (item == null || item.getRoomId() == null || item.getRoomId().isEmpty()) {
+                continue;
+            }
+            //已存在或本批次内重复的会话直接跳过，避免列表出现重复项
+            if (indexOfRoom(item.getRoomId()) >= 0 || !appendedIds.add(item.getRoomId())) {
+                continue;
+            }
+            appendedItems.add(item);
+        }
+        if (appendedItems.isEmpty()) {
+            return;
+        }
+        roomItemList.addAll(appendedItems);
+        roomItemsListView.notifyItemAppend(roomItemsListView.getContentPanel().getComponentCount(), appendedItems.size());
     }
 
 
@@ -244,7 +315,6 @@ public class RoomsPanel extends ParentAvailablePanel {
         if (pos == -1){
             return;
         }
-        Core.getRecentContacts().remove(roomId);
         ChatPanelContainer.getContext().removeCard(roomId);
         roomItemsListView.getAdapter().setSelectedViewHolder(null);
         roomItemList.remove(pos);
@@ -257,17 +327,7 @@ public class RoomsPanel extends ParentAvailablePanel {
      * @param roomId 房间ID
      */
     public void removeItem(String roomId){
-        int pos = -1;
-      //  roomItemsListView.notifyDataSetChanged(false);
-       // roomItemsListView.scrollToPosition(0);
-        for (int i = 0; i < roomItemList.size(); i++) {
-            if (roomItemList.get(i).getRoomId() .equals(roomId)){
-                pos = i;
-                break;
-            }
-
-        }
-        removeItem(pos,roomId);
+        removeItem(indexOfRoom(roomId), roomId);
     }
     /**
      * 更新房间消息为已读
@@ -286,7 +346,7 @@ public class RoomsPanel extends ParentAvailablePanel {
         int count = 0;
         for (int i = 0; i < roomItemList.size(); i++) {
             RoomItem item = roomItemList.get(i);
-            if (item.getRoomId().equals(roomId)) {
+            if (Objects.equals(item.getRoomId(), roomId)) {
                 item.setUnreadCount(0);
                 item.setHasNewMsg(false);
                 roomItemsListView.notifyItemChanged(i);
@@ -328,7 +388,7 @@ public class RoomsPanel extends ParentAvailablePanel {
 
         for (int i = 0; i < roomItemList.size(); i++) {
             RoomItem item = roomItemList.get(i);
-            if (item.getRoomId().equals(roomId)) {
+            if (Objects.equals(item.getRoomId(), roomId)) {
                 //找到对应房间
                 if (isMute != null) {
                     item.setMute(isMute);
@@ -364,6 +424,19 @@ public class RoomsPanel extends ParentAvailablePanel {
             }
         }
 
+        //列表中不存在该会话：去重记录与列表可能不一致，或会话曾被移除，
+        //此时不能静默返回，否则本条消息、未读数与该会话都会永久丢失
+        if (Core.getMemberMap().get(roomId) == null) {
+            log.warn("更新房间失败：会话{}不在列表且联系人信息缺失，忽略本次更新", roomId);
+            return;
+        }
+        boolean hasMsg = Boolean.TRUE.equals(hasNewMsg) || newReadCount > 0;
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> addRoomFirst(roomId, lastMsg, newReadCount, hasMsg, atMe));
+            return;
+        }
+        log.warn("更新房间失败：会话{}不在列表中，已补建", roomId);
+        addRoomFirst(roomId, lastMsg, newReadCount, hasMsg, atMe);
     }
 
     /**

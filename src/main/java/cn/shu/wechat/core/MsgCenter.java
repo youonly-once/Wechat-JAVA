@@ -292,8 +292,8 @@ public class MsgCenter {
                 }
                 List<RoomItem> rooms = new ArrayList<>();
                 for (String userId : msg.getStatusNotifyUserName().split(",")) {
-                    if (Core.getRecentContacts().add(userId)
-                            && Core.getMemberMap().containsKey(userId)
+                    //是否重复由会话列表自身去重，这里只做联系人有效性过滤
+                    if (Core.getMemberMap().containsKey(userId)
                             && !Core.getMemberMap().get(userId).isManualCreate()) {
                         Contacts roomContact = Core.getMemberMap().get(userId);
                         if (roomContact != null) {
@@ -309,12 +309,10 @@ public class MsgCenter {
                 String toUserName = msg.getToUserName();
                 //更新聊天列表未读数量
                 RoomsPanel.getContext().hasRead(toUserName);
-                if (Core.getRecentContacts().add(toUserName)
-                        && Core.getMemberMap().containsKey(toUserName)
+                if (Core.getMemberMap().containsKey(toUserName)
                         && !Core.getMemberMap().get(toUserName).isManualCreate()) {
-                    SwingUtilities.invokeLater(() -> {
-                        RoomsPanel.getContext().addRoomFirst(toUserName);
-                    });
+                    //会话不在列表中时才补建，已存在则由列表自身判断，避免重复插入
+                    RoomsPanel.getContext().addRoomIfAbsent(toUserName);
                 }
             }
             default -> log.debug("忽略系统通知：statusNotifyCode={}", msg.getStatusNotifyCode());

@@ -1,10 +1,12 @@
 package cn.shu.wechat.swing.frames;
 
+import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.configuration.WechatConfiguration;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.response.wxinit.WxInitResponse;
+import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.LoginInfo;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.exception.WebWXException;
@@ -356,7 +358,16 @@ public final class LoginFrame extends JFrame {
             SpringContextHolder.getBean(LoginInfoMapper.class).insert(loginInfo);
 
             WxInitResponse wxInitResponse = loginService.webWxInit();
-
+            //初始化列表的联系人
+            List<RoomItem> roomItems = new ArrayList<>();
+            for (Contacts contacts : wxInitResponse.getContactList()) {
+                if (contacts==null){
+                    return;
+                }
+                ContactsTools.addContacts(contacts);
+                RoomItem roomItem = new RoomItem(contacts, "", 0, false);
+                roomItems.add(roomItem);
+            }
             wechatConfiguration.setBasePath(wechatConfiguration.getBasePath() + File.separator + MD5Util.MD5(Core.getNickName())+ File.separator);
 
 
@@ -367,12 +378,8 @@ public final class LoginFrame extends JFrame {
             log.info("登录成功");
             openMainFrame();
 
-            //初始化聊天列表
-            Set<String> recentContacts = Core.getRecentContacts();
+            //初始化聊天列表：直接用本次 init 返回的最近联系人构建左侧会话
             SwingUtilities.invokeLater(() -> {
-                List<RoomItem> roomItems = recentContacts.stream()
-                        .map(userId -> new RoomItem(Core.getMemberMap().get(userId), "", 0, false))
-                        .collect(Collectors.toList());
                 RoomsPanel.getContext().addRoom(roomItems);
             });
             ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
@@ -390,14 +397,13 @@ public final class LoginFrame extends JFrame {
                 objectDownloadTask.setType(DownloadType.GetContacts);
                 DownloadManager.submitAwait(objectDownloadTask);
 
-                List<RoomItem> roomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
-                        .filter(e -> Core.getRecentContacts().add(e))
+                List<RoomItem> chatSetRoomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
                         .map(userId -> Core.getMemberMap().get(userId))
                         .filter(Objects::nonNull)
                         .map(e -> new RoomItem(e, "", 0, false))
                         .toList();
                 SwingUtilities.invokeLater(() -> {
-                    RoomsPanel.getContext().addRoom(roomItems);
+                    RoomsPanel.getContext().addRoom(chatSetRoomItems);
                 });
                 ContactsPanel.getContext().notifyDataSetChanged();
 

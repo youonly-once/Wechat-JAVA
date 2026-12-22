@@ -377,14 +377,7 @@ public class LoginServiceImpl implements LoginService {
         Core.setNickName(me.getNickname());
         Core.setUserSelf(me);
         ContactsTools.addContacts(me);
-        //初始化列表的联系人
-        //最近聊天的联系人
 
-        Set<String> recentContacts = Core.getRecentContacts();
-        for (Contacts contacts : wxInitResponse.getContactList()) {
-            ContactsTools.addContacts(contacts);
-            recentContacts.add(contacts.getUsername());
-        }
         return wxInitResponse;
     }
 

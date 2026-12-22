@@ -6,9 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArraySet;
 
 
 /**
@@ -62,15 +60,6 @@ public class Core {
      */
     @Getter @Setter
     static private Map<String, String> contactHeadImgPath = new ConcurrentHashMap<>();
-
-
-    /**
-     * 所有好友最新头像路径
-     * 多线程下载 用安全ConcurrentHashMap
-     */
-    @Getter @Setter
-    static private Set<String> recentContacts = new CopyOnWriteArraySet<>();
-
 
 
     /**

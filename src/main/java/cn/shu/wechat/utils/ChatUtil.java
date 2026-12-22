@@ -28,20 +28,19 @@ public final class ChatUtil {
 
     /**
      * 打开或创建新聊天房
+     * UI线程调用
      */
     public static void openOrCreateDirectChat(String userId) {
         //注意先后顺序，否则可能不能激活
-        if (Core.getRecentContacts().add(userId)) {
+        if (RoomsPanel.getContext().containsRoom(userId)) {
+            ChatPanelContainer.getContext().createAndShow(userId);
+            //房间列表激活
+            RoomsPanel.getContext().activeItem(userId);
+        } else {
             //创建一层聊天面板
             ChatPanelContainer.getContext().createAndShow(userId);
             //房间不存在，创建左侧聊天房
-
             createDirectChat(userId);
-
-        } else {
-            ChatPanelContainer.getContext().createAndShow(userId);
-            //房间列表激活 //TODO有问题
-            RoomsPanel.getContext().activeItem(userId);
         }
 
         //右侧面板显示聊天框
