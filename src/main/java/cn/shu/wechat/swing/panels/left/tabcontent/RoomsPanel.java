@@ -3,7 +3,9 @@ package cn.shu.wechat.swing.panels.left.tabcontent;
 import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
+import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.RoomItem;
+import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.adapter.room.RoomItemViewHolder;
 import cn.shu.wechat.swing.adapter.room.RoomItemsAdapter;
 import cn.shu.wechat.swing.components.Colors;
@@ -14,8 +16,10 @@ import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.swing.panels.left.TabOperationPanel;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
+import cn.shu.wechat.utils.SpringContextHolder;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.swing.*;
 import java.awt.*;
@@ -171,6 +175,67 @@ public class RoomsPanel extends ParentAvailablePanel {
 
         roomItemsListView.notifyItemInserted(holder, 0);
         roomItemsListView.scrollToPosition(0);
+        //新建会话没有携带消息时，从数据库回填该会话最新一条消息
+        loadLatestMessageIfAbsent(item);
+    }
+
+    /**
+     * 房间创建时最后一条消息为空，则异步从数据库加载该会话最新一条消息回填，
+     * 避免新建的会话在左侧列表显示为空消息
+     *
+     * @param item 房间条目
+     */
+    private void loadLatestMessageIfAbsent(RoomItem item) {
+        if (item == null) {
+            return;
+        }
+        String roomId = item.getRoomId();
+        if (roomId == null || roomId.isEmpty() || StringUtils.isNotBlank(item.getLastMessage())) {
+            return;
+        }
+        Contacts contacts = Core.getMemberMap().get(roomId);
+        if (contacts == null) {
+            return;
+        }
+        ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
+            Message latest;
+            try {
+                latest = SpringContextHolder.getBean(MessageMapper.class).selectLastMessage(roomId,contacts.getRemarkname(),contacts.getNickname());
+            } catch (Exception e) {
+                log.warn("加载会话{}最新消息失败：{}", roomId, e.getMessage());
+                return;
+            }
+            if (latest == null || StringUtils.isBlank(latest.getPlaintext())) {
+                return;
+            }
+            String latestMsg = latest.getPlaintext();
+            LocalDateTime time = latest.getMessageTime();
+            SwingUtilities.invokeLater(() -> applyLatestMessageIfAbsent(roomId, latestMsg, time));
+        });
+    }
+
+    /**
+     * 把数据库中最新的消息回填到会话条目（仅在该会话仍无消息时）
+     *
+     * @param roomId    房间id
+     * @param latestMsg 最新消息
+     * @param time      消息时间
+     */
+    private void applyLatestMessageIfAbsent(String roomId, String latestMsg, LocalDateTime time) {
+        int index = indexOfRoom(roomId);
+        if (index < 0) {
+            return;
+        }
+        RoomItem item = roomItemList.get(index);
+        //等待期间可能已收到新消息，此时保留新消息，避免被旧数据覆盖
+        if (StringUtils.isNotBlank(item.getLastMessage())) {
+            return;
+        }
+        item.setLastMessage(latestMsg);
+        if (time != null) {
+            item.setLocalDateTime(time);
+        }
+        roomItemsListView.notifyItemChanged(index);
     }
 
     public boolean addVisibleType(Contacts.ContactsType type) {
@@ -294,6 +359,8 @@ public class RoomsPanel extends ParentAvailablePanel {
         }
         roomItemList.addAll(appendedItems);
         roomItemsListView.notifyItemAppend(roomItemsListView.getContentPanel().getComponentCount(), appendedItems.size());
+        //批量新建的会话没有携带消息时，逐个从数据库回填最新一条消息
+        appendedItems.forEach(this::loadLatestMessageIfAbsent);
     }
 
 

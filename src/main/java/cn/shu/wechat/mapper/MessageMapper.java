@@ -32,7 +32,9 @@ public interface MessageMapper extends BaseMapper<Message> {
 
     int batchInsert(@Param("list") List<Message> list);
 
-    Message selectLastMessage(String roomId);
+    Message selectLastMessage( @Param("userName") String userName
+            , @Param("remarkName") String remarkName
+            , @Param("nickName") String nickName);
 
     /**
      * 按微信消息ID查询消息
