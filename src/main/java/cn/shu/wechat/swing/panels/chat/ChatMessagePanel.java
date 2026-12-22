@@ -145,7 +145,7 @@ public class ChatMessagePanel extends ParentAvailablePanel implements SendMsgLis
 
         chatMessageViewerPanel.setBorder(new RCBorder(RCBorder.BOTTOM, Colors.LIGHT_GRAY));
 
-        adapter = new MessageAdapter(messageItems);
+        adapter = new MessageAdapter(messageItems, roomId);
         adapter.setSendMsgListener(this);
 
         chatMessageViewerPanel.getMessageListView().setAdapter(adapter);

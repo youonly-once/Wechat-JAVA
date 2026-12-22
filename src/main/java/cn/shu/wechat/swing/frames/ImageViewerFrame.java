@@ -1,119 +1,180 @@
 package cn.shu.wechat.swing.frames;
 
+import cn.shu.wechat.swing.ImageViewer.ImageGroupSource;
 import cn.shu.wechat.swing.ImageViewer.ImageLabel;
-import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.FileChooserUtil;
 import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.RCMenuItemUI;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
+import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
 import cn.shu.wechat.utils.OSUtil;
-import lombok.Setter;
+import lombok.extern.log4j.Log4j2;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
-import java.util.HashMap;
-import java.util.Map;
 
 
 /**
- * Created by song on 2017/6/25.
+ * 图片查看器。
+ * <p>
+ * 深色沉浸式界面，支持一组图片左右翻页：浏览顺序与消息顺序一致，同一张图片被多次发送时依次展示。
+ * 翻到当前已加载图片的头部后，会继续从数据库加载更早的图片，因此不受聊天面板已加载消息条数的限制。
+ *
+ * @author song
  */
+@Log4j2
 public class ImageViewerFrame extends JFrame {
-    private static final int controlPanelHeight = 30;
-    private static final Point origin = new Point();
+    private static final Color VIEWER_BACKGROUND = new Color(0x1B1B1B);
+    private static final Color CHROME_BACKGROUND = new Color(0x242424);
+    private static final Color CHROME_BORDER = new Color(0x3A3A3A);
+    private static final Color TITLE_COLOR = new Color(0xB4B4B4);
+    private static final Color GLYPH_COLOR = new Color(0xE8E8E8);
+    private static final Color NAV_BUTTON_BASE = new Color(0, 0, 0, 115);
+    private static final Color NAV_BUTTON_BORDER = new Color(255, 255, 255, 36);
+    private static final Color NAV_BUTTON_HOVER = new Color(0, 0, 0, 175);
+    private static final Color NAV_BUTTON_PRESSED = new Color(0, 0, 0, 220);
+    private static final Color WINDOW_BUTTON_HOVER = new Color(255, 255, 255, 30);
+    private static final Color WINDOW_BUTTON_PRESSED = new Color(255, 255, 255, 50);
+    private static final Color CLOSE_BUTTON_HOVER = new Color(0xC42B1C);
+    private static final Color CLOSE_BUTTON_PRESSED = new Color(0xA32316);
+    private static final Color COUNTER_BACKGROUND = new Color(0, 0, 0, 140);
+    private static final Color COUNTER_TEXT = new Color(0xEBEBEB);
+
+    private static final int CONTROL_PANEL_HEIGHT = 44;
+    private static final int WINDOW_BUTTON_WIDTH = 46;
+    private static final int WINDOW_BUTTON_HEIGHT = 32;
+    private static final float WINDOW_BUTTON_GLYPH_RATIO = 0.6F;
+    private static final int NAV_BUTTON_SIZE = 64;
+    private static final int NAV_MARGIN = 24;
+    private static final int COUNTER_WIDTH = 220;
+    private static final int COUNTER_HEIGHT = 24;
+    private static final int COUNTER_BOTTOM_MARGIN = 14;
+    /**
+     * 首次打开时的窗口尺寸占可用桌面的比例
+     */
+    private static final double INITIAL_WIDTH_RATIO = 0.66;
+    private static final double INITIAL_HEIGHT_RATIO = 0.8;
+    /**
+     * 窗口边缘可拖拽调整大小的感应宽度
+     */
+    private static final int RESIZE_BORDER = 6;
+
+    private static final int EDGE_NONE = 0;
+    private static final int EDGE_NORTH = 1;
+    private static final int EDGE_SOUTH = 1 << 1;
+    private static final int EDGE_WEST = 1 << 2;
+    private static final int EDGE_EAST = 1 << 3;
+
+    private final Point origin = new Point();
     private int minWidth;
     private int minHeight;
-    private int maxWidth;
-    private int maxHeight;
-    private ImageLabel imageLabel;
-    private String imagePath;
-    private final Toolkit tooKit;
-    private Image image;
+    /**
+     * 首次打开时的固定尺寸
+     */
+    private int initialWidth;
+    private int initialHeight;
+
+    private final ImageLabel imageLabel = new ImageLabel();
+    private final JLayeredPane imageLayer = new JLayeredPane();
+    private final CounterPill counterLabel = new CounterPill();
+    private OverlayButton prevButton;
+    private OverlayButton nextButton;
+    private OverlayButton minButton;
+    private OverlayButton maxButton;
+    private OverlayButton closeButton;
+    private JLabel titleLabel;
+    private JPanel controlPanel;
     private JPopupMenu popupMenu;
     private JMenuItem saveAsItem;
     private JMenuItem enlargeItem;
     private JMenuItem narrowItem;
-    private JPanel controlPanel;
-    private JLabel closeLabel;
-    private JLabel maxLabel;
-    private JLabel minLabel;
-    private ImageIcon maxIcon;
-    private ImageIcon restoreIcon;
-    private boolean windowMax; // 当前窗口是否已最大化
-    private Rectangle desktopBounds; // 去除任务栏后窗口的大小
+    private boolean windowMax;
+    private Rectangle desktopBounds;
     private Rectangle normalBounds;
-    private int actualWidth;
-    private int actualHeight;
-    @Setter
-    private boolean isGif;
-    private static final Map<String,ImageViewerFrame> instances = new HashMap<>();
+    private ResizeHandler resizeHandler;
+    private int resizeEdge = EDGE_NONE;
+    private Point resizePressPoint;
+    private Rectangle resizePressBounds;
+
+    private ImageGroupSource source;
+
+    /**
+     * 图片加载请求代次，防止快速翻页时旧图异步返回后覆盖新图
+     */
+    private int requestGeneration;
+
+    private boolean disposed;
+
     private ImageViewerFrame() {
-        tooKit = Toolkit.getDefaultToolkit();
-        isGif = imagePath != null && IconUtil.isGifByFileName(imagePath);
+        initBounds();
+        initSize();
         initComponents();
         initView();
-        initSize();
-
         setListeners();
+        applyInitialBounds();
     }
+
+    /**
+     * 打开单张图片
+     */
     public static void topShow(String imagePath) throws IOException {
-
-        if (instances.containsKey(imagePath)) {
-            instances.get(imagePath).topShow();
-        }else{
-            BufferedImage read = ImageIO.read(new File(imagePath));
-            ImageViewerFrame imageViewerFrame = new ImageViewerFrame();
-            instances.put(imagePath, imageViewerFrame);
-            imageViewerFrame.topShow(read);
-        }
+        topShow(ImageGroupSource.single(imagePath));
     }
-    public void topShow() {
-        super.setVisible(false);
-        this.toFront();
 
-        // 1. 如果最小化了，则恢复
-        if ((this.getExtendedState() & JFrame.ICONIFIED) == JFrame.ICONIFIED) {
-            this.setExtendedState(JFrame.NORMAL);
-        }
-        this.setVisible(true);
-    }
-    public void topShow(Image read) {
-        super.setVisible(false);
-        this.setImage(read);
-        this.toFront();
-
-        // 1. 如果最小化了，则恢复
-        if ((this.getExtendedState() & JFrame.ICONIFIED) == JFrame.ICONIFIED) {
-            this.setExtendedState(JFrame.NORMAL);
-        }
-        this.setVisible(true);
+    /**
+     * 打开一组图片，显示组内当前位置
+     */
+    public static void topShow(ImageGroupSource source) {
+        new ImageViewerFrame().open(source);
     }
 
     public static ImageViewerFrame getInstance() {
-        //return ImageViewerFrame.InstanceHolder.instance;
         return new ImageViewerFrame();
     }
 
-    public void setImage(Image image) {
-        this.image = image;
-
-        try {
-            initImageAndFrameBounds();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        initBounds();
-
+    /**
+     * 打开单张内存图片（图表、大头像等）
+     */
+    public void topShow(Image image) {
+        open(ImageGroupSource.single(image));
     }
 
-    private static final class InstanceHolder {
-        static final ImageViewerFrame instance = new ImageViewerFrame();
+    private void open(ImageGroupSource source) {
+        this.source = source;
+        setVisible(true);
+        renderCurrent();
+    }
+
+    private void initSize() {
+        // 窗口可拖拽缩放到的最小尺寸
+        minWidth = 360;
+        minHeight = 320;
+
+        // 首次打开的固定尺寸：约占可用桌面的 66% × 80%，之后由用户自己调整
+        initialWidth = Math.max(minWidth, (int) Math.round(desktopBounds.width * INITIAL_WIDTH_RATIO));
+        initialHeight = Math.max(minHeight, (int) Math.round(desktopBounds.height * INITIAL_HEIGHT_RATIO));
+    }
+
+    private void initBounds() {
+        // 去除任务栏后的可用桌面区域
+        desktopBounds = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+    }
+
+    /**
+     * 首次打开使用固定的较大尺寸并居中展示，翻页不再随图片尺寸变化
+     */
+    private void applyInitialBounds() {
+        setSize(initialWidth, initialHeight);
+        setLocation(desktopBounds.x + Math.max(0, (desktopBounds.width - initialWidth) / 2),
+                desktopBounds.y + Math.max(0, (desktopBounds.height - initialHeight) / 2));
+        normalBounds = getBounds();
     }
 
     private void initComponents() {
@@ -122,271 +183,160 @@ public class ImageViewerFrame extends JFrame {
         narrowItem = new JMenuItem("缩小");
         saveAsItem = new JMenuItem("另存为");
 
-        saveAsItem.setUI(new RCMenuItemUI());
-        narrowItem.setUI(new RCMenuItemUI());
-        enlargeItem.setUI(new RCMenuItemUI());
-
+        for (JMenuItem item : new JMenuItem[]{saveAsItem, enlargeItem, narrowItem}) {
+            item.setUI(new RCMenuItemUI());
+            item.setIconTextGap(8);
+        }
         saveAsItem.setIcon(LineIcons.saveAs());
-        narrowItem.setIcon(LineIcons.zoomOut());
         enlargeItem.setIcon(LineIcons.zoomIn());
-        saveAsItem.setIconTextGap(8);
-        narrowItem.setIconTextGap(8);
-        enlargeItem.setIconTextGap(8);
+        narrowItem.setIcon(LineIcons.zoomOut());
 
         popupMenu.add(saveAsItem);
+        popupMenu.add(enlargeItem);
+        popupMenu.add(narrowItem);
 
-        if (isGif) {
-            this.setResizable(false);
-        } else {
-            popupMenu.add(enlargeItem);
-            popupMenu.add(narrowItem);
-        }
-
-        imageLabel = new ImageLabel(isGif);
         setIconImage(IconUtil.getIcon(this, "/image/ic_launcher.png").getImage());
+
+        prevButton = new OverlayButton(NAV_BUTTON_SIZE, NAV_BUTTON_SIZE, true,
+                NAV_BUTTON_HOVER, NAV_BUTTON_PRESSED, GLYPH_COLOR, ImageViewerFrame::paintChevronLeft);
+        prevButton.setBaseBackground(NAV_BUTTON_BASE);
+        prevButton.setBorderColor(NAV_BUTTON_BORDER);
+        prevButton.setGlyphRatio(0.58F);
+        prevButton.setToolTipText("上一张");
+        nextButton = new OverlayButton(NAV_BUTTON_SIZE, NAV_BUTTON_SIZE, true,
+                NAV_BUTTON_HOVER, NAV_BUTTON_PRESSED, GLYPH_COLOR, ImageViewerFrame::paintChevronRight);
+        nextButton.setBaseBackground(NAV_BUTTON_BASE);
+        nextButton.setBorderColor(NAV_BUTTON_BORDER);
+        nextButton.setGlyphRatio(0.58F);
+        nextButton.setToolTipText("下一张");
+        prevButton.setVisible(false);
+        nextButton.setVisible(false);
+
+        counterLabel.setVisible(false);
 
         if (OSUtil.getOsType() == OSUtil.Windows) {
             setUndecorated(true);
-            getRootPane().setBorder(new LineBorder(new Color(204, 204, 204)));
+            getRootPane().setBorder(new LineBorder(CHROME_BORDER));
 
-            Dimension controlLabelSize = new Dimension(30, 30);
-            Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
-            maxIcon = IconUtil.getIcon(this, "/image/window_max.png");
-            restoreIcon = IconUtil.getIcon(this, "/image/window_restore.png");
-            ControlLabelMouseListener listener = new ControlLabelMouseListener();
+            minButton = new OverlayButton(WINDOW_BUTTON_WIDTH, WINDOW_BUTTON_HEIGHT, false,
+                    WINDOW_BUTTON_HOVER, WINDOW_BUTTON_PRESSED,
+                    GLYPH_COLOR, ImageViewerFrame::paintMinGlyph);
+            minButton.setGlyphRatio(WINDOW_BUTTON_GLYPH_RATIO);
+            minButton.setToolTipText("最小化");
+            maxButton = new OverlayButton(WINDOW_BUTTON_WIDTH, WINDOW_BUTTON_HEIGHT, false,
+                    WINDOW_BUTTON_HOVER, WINDOW_BUTTON_PRESSED,
+                    GLYPH_COLOR, ImageViewerFrame::paintMaxGlyph);
+            maxButton.setGlyphRatio(WINDOW_BUTTON_GLYPH_RATIO);
+            maxButton.setToolTipText("最大化");
+            closeButton = new OverlayButton(WINDOW_BUTTON_WIDTH, WINDOW_BUTTON_HEIGHT, false,
+                    CLOSE_BUTTON_HOVER, CLOSE_BUTTON_PRESSED,
+                    GLYPH_COLOR, ImageViewerFrame::paintCloseGlyph);
+            closeButton.setGlyphRatio(WINDOW_BUTTON_GLYPH_RATIO);
+            closeButton.setToolTipText("关闭");
 
-            closeLabel = new JLabel();
-            closeLabel.setIcon(IconUtil.getIcon(this, "/image/close.png"));
-            closeLabel.setHorizontalAlignment(JLabel.CENTER);
-            closeLabel.setOpaque(true);
-            closeLabel.addMouseListener(listener);
-            closeLabel.setPreferredSize(controlLabelSize);
-            closeLabel.setCursor(handCursor);
+            titleLabel = new JLabel();
+            titleLabel.setFont(FontUtil.getDefaultFont(14));
+            titleLabel.setForeground(TITLE_COLOR);
+            titleLabel.setBorder(new EmptyBorder(0, 16, 0, 0));
 
-            maxLabel = new JLabel();
-            maxLabel.setIcon(maxIcon);
-            maxLabel.setHorizontalAlignment(JLabel.CENTER);
-            maxLabel.setOpaque(true);
-            maxLabel.addMouseListener(listener);
-            maxLabel.setPreferredSize(controlLabelSize);
-            maxLabel.setCursor(handCursor);
+            JPanel windowButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
+            windowButtons.setOpaque(false);
+            windowButtons.setBorder(new EmptyBorder(0, 0, 0, 10));
+            windowButtons.add(minButton);
+            windowButtons.add(maxButton);
+            windowButtons.add(closeButton);
 
-            minLabel = new JLabel();
-            minLabel.setIcon(IconUtil.getIcon(this, "/image/window_min.png"));
-            minLabel.setHorizontalAlignment(JLabel.CENTER);
-            minLabel.setOpaque(true);
-            minLabel.addMouseListener(listener);
-            minLabel.setPreferredSize(controlLabelSize);
-            minLabel.setCursor(handCursor);
-
-            controlPanel = new JPanel();
-            controlPanel.setLayout(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-            controlPanel.add(minLabel);
-            controlPanel.add(maxLabel);
-            controlPanel.add(closeLabel);
+            controlPanel = new JPanel(new BorderLayout());
+            controlPanel.setOpaque(true);
+            controlPanel.setBackground(CHROME_BACKGROUND);
+            controlPanel.setPreferredSize(new Dimension(100, CONTROL_PANEL_HEIGHT));
+            controlPanel.add(titleLabel, BorderLayout.CENTER);
+            controlPanel.add(windowButtons, BorderLayout.EAST);
         }
-    }
-
-    private void initBounds() {
-        Toolkit tk = Toolkit.getDefaultToolkit();
-        Dimension screenSize = tk.getScreenSize();
-        //上面这种方式获取的是整个显示屏幕的大小，包含了任务栏的高度。
-        Insets screenInsets = Toolkit.getDefaultToolkit()
-                .getScreenInsets(getGraphicsConfiguration());
-        desktopBounds = new Rectangle(
-                screenInsets.left, screenInsets.top,
-                screenSize.width - screenInsets.left - screenInsets.right,
-                screenSize.height - screenInsets.top - screenInsets.bottom);
-
-        normalBounds = new Rectangle(this.getLocation(), new Dimension(actualWidth, actualHeight));
-
     }
 
     private void initView() {
-        if (OSUtil.getOsType() == OSUtil.Windows) {
-            controlPanel.setPreferredSize(new Dimension(100, controlPanelHeight));
+        getContentPane().setBackground(VIEWER_BACKGROUND);
+        // 由内容面板负责深色背景，图片层保持透明
+        imageLayer.setOpaque(false);
+
+        imageLayer.setLayout(null);
+        imageLayer.add(imageLabel, Integer.valueOf(0));
+        imageLayer.add(prevButton, Integer.valueOf(1));
+        imageLayer.add(nextButton, Integer.valueOf(1));
+        imageLayer.add(counterLabel, Integer.valueOf(1));
+        imageLayer.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                layoutOverlay();
+            }
+        });
+
+        if (controlPanel != null) {
             add(controlPanel, BorderLayout.NORTH);
+
+            // 无系统边框的窗口自己实现边缘拖拽调整大小
+            resizeHandler = new ResizeHandler();
+            setGlassPane(resizeHandler);
+            resizeHandler.setVisible(true);
         }
-        add(imageLabel);
+        add(imageLayer, BorderLayout.CENTER);
     }
 
+    /**
+     * 图片铺满窗口，翻页按钮与页码悬浮在图片上方
+     */
+    private void layoutOverlay() {
+        int width = imageLayer.getWidth();
+        int height = imageLayer.getHeight();
+        imageLabel.setBounds(0, 0, width, height);
 
-    private void initSize() {
-        // 窗口最小宽度、高度
-        minWidth = 200;
-        minHeight = 200;
-
-        // 窗口最大宽度、高度
-        Dimension screenSize = tooKit.getScreenSize();
-        int screenSizeWidth = (int) screenSize.getWidth();
-        int screenSizeHeight = (int) screenSize.getHeight();
-
-        maxWidth = (int) (screenSizeWidth * 0.6);
-        maxHeight = (int) (screenSizeHeight * 0.8);
+        int buttonY = (height - NAV_BUTTON_SIZE) / 2;
+        prevButton.setBounds(NAV_MARGIN, buttonY, NAV_BUTTON_SIZE, NAV_BUTTON_SIZE);
+        nextButton.setBounds(width - NAV_MARGIN - NAV_BUTTON_SIZE, buttonY, NAV_BUTTON_SIZE, NAV_BUTTON_SIZE);
+        // 页码只占中间一小块区域，避免遮挡图片的拖拽与滚轮缩放
+        counterLabel.setBounds((width - COUNTER_WIDTH) / 2,
+                height - COUNTER_HEIGHT - COUNTER_BOTTOM_MARGIN, COUNTER_WIDTH, COUNTER_HEIGHT);
     }
-
-
-    private void initImageAndFrameBounds() throws IOException {
-        if (imagePath != null) {
-            image = ImageIO.read(new File(imagePath));
-        } else {
-            if (image == null) {
-                throw new RuntimeException("必须至少提供imagePath 或 image");
-            }
-        }
-
-        scaleImage();
-
-        if (OSUtil.getOsType() == OSUtil.Windows) {
-            this.setSize(new Dimension(actualWidth, actualHeight + controlPanelHeight));
-        } else {
-            this.setSize(new Dimension(actualWidth, actualHeight));
-        }
-
-        this.setLocation((tooKit.getScreenSize().width - actualWidth) / 2, (tooKit.getScreenSize().height - actualHeight) / 2);
-    }
-
-
-    private void scaleImage() {
-        int imageWidth = image.getWidth(null);
-        int imageHeight = image.getHeight(null);
-        float imageScale = imageWidth * 1.0F / imageHeight; // 图像宽高比
-
-        actualWidth = imageWidth;
-        actualHeight = imageHeight;
-
-        if (imageWidth >= imageHeight) {
-            if (imageWidth > maxWidth) {
-                actualWidth = maxWidth;
-                actualHeight = (int) (actualWidth / imageScale);
-            } else if (imageWidth < minWidth) {
-                actualWidth = minWidth;
-                actualHeight = (int) (actualWidth / imageScale);
-
-            }
-        } else {
-            if (imageHeight > maxHeight) {
-                actualHeight = maxHeight;
-                actualWidth = (int) (actualHeight * imageScale);
-            } else if (imageHeight < minHeight) {
-                actualHeight = minHeight;
-                actualWidth = (int) (actualHeight * imageScale);
-            }
-        }
-
-
-        // 如果图片宽度大于最小显示宽度，需要调整图片大小， 使图片布满整个窗口
-        if (imageWidth > minWidth || imageHeight > minHeight) {
-            // 图片的实际大小
-            int h = actualHeight;
-            int w = actualWidth;
-            if (OSUtil.getOsType() == OSUtil.Windows) {
-                h = actualHeight - 2/* - controlPanelHeight - 2*/;
-                w -= 2; // 减去边框
-            } else if (OSUtil.getOsType() == OSUtil.Mac_OS) {
-                h = actualHeight - 22;
-            }
-
-            if (!isGif) {
-                image = image.getScaledInstance(w, h, Image.SCALE_SMOOTH);
-            }
-        }
-
-        if (!isGif) {
-            imageLabel.setSourceImage(image);
-        } else {
-            imageLabel.setSourceGifImage(imagePath);
-        }
-    }
-
 
     private void setListeners() {
-
         imageLabel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (e.getButton() == MouseEvent.BUTTON3) {
+                    updateMenuState();
                     popupMenu.show(imageLabel, e.getX(), e.getY());
                 }
-                super.mouseClicked(e);
             }
         });
 
-        enlargeItem.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                imageLabel.scaleImage(0.15F);
-            }
-        });
+        imageLabel.setZoomChangedListener(this::updateNavigation);
 
-        narrowItem.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                imageLabel.scaleImage(-0.15F);
-            }
-        });
+        prevButton.setAction(this::goPrev);
+        nextButton.setAction(this::goNext);
 
-        saveAsItem.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                JFileChooser chooser = FileChooserUtil.create();
-                chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-                chooser.setDialogType(JFileChooser.SAVE_DIALOG);
-                chooser.showDialog(ImageViewerFrame.this, "保存");
-                File file = chooser.getSelectedFile();
+        enlargeItem.addActionListener(e -> imageLabel.scaleImage(0.15F));
+        narrowItem.addActionListener(e -> imageLabel.scaleImage(-0.15F));
+        saveAsItem.addActionListener(e -> saveAs());
 
-                if (file != null) {
-                    // 如果用户没有输入扩展名，自动加上扩展名
-                    String path = file.getAbsolutePath();
-                    int startPos = imagePath.lastIndexOf(".");
-                    String suffix = "";
-                    if (startPos > -1) {
-                        suffix = imagePath.substring(startPos);
-                    }
-
-                    if (path.indexOf(".") < 0) {
-                        path += suffix;
-                    }
-
-                    try (FileOutputStream outputStream = new FileOutputStream(path);
-                         FileInputStream inputStream = new FileInputStream(imagePath)) {
-
-                        byte[] buffer = new byte[2048];
-                        int len = -1;
-                        while ((len = inputStream.read(buffer)) > -1) {
-                            outputStream.write(buffer, 0, len);
-                        }
-                    } catch (FileNotFoundException e1) {
-                        e1.printStackTrace();
-                    } catch (IOException e1) {
-                        e1.printStackTrace();
-                    }
-                }
-            }
-        });
-
-        addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-                    setVisible(false);
-                    dispose();
-                }
-                super.keyPressed(e);
-            }
-        });
+        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "image-viewer-prev", this::goPrev);
+        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "image-viewer-next", this::goNext);
+        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "image-viewer-close", this::dispose);
 
         if (OSUtil.getOsType() == OSUtil.Windows) {
-            MouseAdapter mouseAdapter = new MouseAdapter() {
+            closeButton.setAction(this::dispose);
+            maxButton.setAction(this::maxOrRestoreWindow);
+            minButton.setAction(() -> setExtendedState(JFrame.ICONIFIED));
+
+            MouseAdapter dragAdapter = new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     if (e.getClickCount() >= 2) {
                         maxOrRestoreWindow();
                     }
-
-                    super.mouseClicked(e);
                 }
 
+                @Override
                 public void mousePressed(MouseEvent e) {
                     // 当鼠标按下的时候获得窗口当前的位置
                     origin.x = e.getX();
@@ -394,129 +344,625 @@ public class ImageViewerFrame extends JFrame {
                 }
             };
 
-            MouseMotionListener mouseMotionListener = new MouseMotionAdapter() {
+            MouseMotionListener dragMotionListener = new MouseMotionAdapter() {
+                @Override
                 public void mouseDragged(MouseEvent e) {
                     // 当鼠标拖动时获取窗口当前位置
                     Point p = getLocation();
-                    // 设置窗口的位置
-                    setLocation(p.x + e.getX() - origin.x, p.y + e.getY()
-                            - origin.y);
+                    setLocation(p.x + e.getX() - origin.x, p.y + e.getY() - origin.y);
                 }
             };
 
-            controlPanel.addMouseListener(mouseAdapter);
-            controlPanel.addMouseMotionListener(mouseMotionListener);
-            imageLabel.addMouseListener(mouseAdapter);
-            imageLabel.addMouseMotionListener(mouseMotionListener);
+            controlPanel.addMouseListener(dragAdapter);
+            controlPanel.addMouseMotionListener(dragMotionListener);
+            titleLabel.addMouseListener(dragAdapter);
+            titleLabel.addMouseMotionListener(dragMotionListener);
+            // 图片区域内拖拽用于平移缩放后的图片，不再同时移动窗口；双击仍然切换最大化
+            imageLabel.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    if (e.getClickCount() >= 2) {
+                        maxOrRestoreWindow();
+                    }
+                }
+            });
 
-            this.addMouseListener(mouseAdapter);
-            this.addMouseMotionListener(mouseMotionListener);
+            this.addMouseListener(dragAdapter);
+            this.addMouseMotionListener(dragMotionListener);
+        }
+    }
+
+    private void bindKey(KeyStroke keyStroke, String actionKey, Runnable action) {
+        rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(keyStroke, actionKey);
+        rootPane.getActionMap().put(actionKey, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
+        });
+    }
+
+    private void goPrev() {
+        if (source == null) {
+            return;
+        }
+        if (source.hasPrev()) {
+            source.movePrev();
+            renderCurrent();
+        } else if (source.canLoadOlder()) {
+            loadOlderThenPrev();
+        }
+    }
+
+    private void goNext() {
+        if (source == null) {
+            return;
+        }
+        if (source.hasNext()) {
+            source.moveNext();
+            renderCurrent();
+        }
+    }
+
+    /**
+     * 已加载的图片翻到头后，从数据库补一批更早的图片再翻页
+     */
+    private void loadOlderThenPrev() {
+        final ImageGroupSource current = source;
+        current.setLoadingOlder(true);
+        updateNavigation();
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            ImageGroupSource.OlderResult result = null;
+            try {
+                result = current.queryOlder();
+            } catch (Exception e) {
+                log.error("加载更早的图片失败", e);
+            }
+            ImageGroupSource.OlderResult finalResult = result;
+            SwingUtilities.invokeLater(() -> {
+                if (disposed) {
+                    return;
+                }
+                int added = current.applyOlder(finalResult);
+                current.setLoadingOlder(false);
+                if (added > 0) {
+                    current.movePrev();
+                    renderCurrent();
+                } else {
+                    updateNavigation();
+                }
+            });
+        });
+    }
+
+    /**
+     * 显示当前图片，图片读取放到后台线程
+     */
+    private void renderCurrent() {
+        if (source == null) {
+            return;
+        }
+        ImageGroupSource.ImageItem item = source.getCurrent();
+        if (item == null) {
+            return;
+        }
+        updateTitle();
+        updateMenuState();
+        updateNavigation();
+        final int generation = ++requestGeneration;
+
+        if (item.getImage() != null) {
+            applyImage(item.getImage(), generation);
+            return;
+        }
+
+        final File file = new File(item.getPath());
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            BufferedImage image = null;
+            if (file.exists() && file.length() > 0) {
+                try {
+                    image = ImageIO.read(file);
+                } catch (IOException e) {
+                    log.warn("读取图片失败：{}，{}", file.getAbsolutePath(), e.getMessage());
+                }
+            }
+            BufferedImage finalImage = image;
+            SwingUtilities.invokeLater(() -> applyImage(finalImage, generation));
+        });
+    }
+
+    private void applyImage(Image image, int generation) {
+        if (disposed || generation != requestGeneration) {
+            if (image != null) {
+                image.flush();
+            }
+            return;
+        }
+        if (image == null) {
+            imageLabel.showMessage("图片已失效");
+            return;
+        }
+        // 窗口尺寸固定，图片始终居中显示
+        imageLabel.setSourceImage(image);
+    }
+
+    private void updateTitle() {
+        if (titleLabel == null || source == null) {
+            return;
+        }
+        String path = source.getCurrentPath();
+        titleLabel.setText(path == null ? "图片预览" : new File(path).getName());
+    }
+
+    private void updateMenuState() {
+        saveAsItem.setEnabled(source != null && source.getCurrentPath() != null);
+    }
+
+    private void updateNavigation() {
+        if (source == null) {
+            return;
+        }
+        int total = source.size();
+        boolean showPrev = total > 1 || source.hasOlderAvailable();
+        prevButton.setVisible(showPrev);
+        nextButton.setVisible(total > 1);
+        counterLabel.setVisible(showPrev);
+        prevButton.setEnabled(source.hasPrev() || source.canLoadOlder());
+        nextButton.setEnabled(source.hasNext());
+
+        StringBuilder text = new StringBuilder();
+        if (source.isLoadingOlder()) {
+            text.append("加载中...");
+        } else {
+            text.append(source.getIndex() + 1).append(" / ").append(total);
+            float zoom = imageLabel.getZoom();
+            if (Math.abs(zoom - 1.0F) >= 0.01F) {
+                text.append("   ").append(Math.round(zoom * 100)).append("%");
+            }
+        }
+        counterLabel.setText(text.toString());
+    }
+
+    private void saveAs() {
+        String imagePath = source == null ? null : source.getCurrentPath();
+        if (imagePath == null) {
+            return;
+        }
+        JFileChooser chooser = FileChooserUtil.create();
+        chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+        chooser.setDialogType(JFileChooser.SAVE_DIALOG);
+        chooser.showDialog(this, "保存");
+        File file = chooser.getSelectedFile();
+        if (file == null) {
+            return;
+        }
+
+        // 如果用户没有输入扩展名，自动加上扩展名
+        String path = file.getAbsolutePath();
+        int startPos = imagePath.lastIndexOf(".");
+        String suffix = "";
+        if (startPos > -1) {
+            suffix = imagePath.substring(startPos);
+        }
+        if (path.indexOf(".") < 0) {
+            path += suffix;
+        }
+
+        try (FileOutputStream outputStream = new FileOutputStream(path);
+             FileInputStream inputStream = new FileInputStream(imagePath)) {
+            byte[] buffer = new byte[2048];
+            int len;
+            while ((len = inputStream.read(buffer)) > -1) {
+                outputStream.write(buffer, 0, len);
+            }
+        } catch (IOException e) {
+            log.error("另存图片失败：{}", e.getMessage(), e);
         }
     }
 
     private void maxOrRestoreWindow() {
         if (windowMax) {
             ImageViewerFrame.this.setBounds(normalBounds);
-            maxLabel.setIcon(maxIcon);
+            maxButton.setPainter(ImageViewerFrame::paintMaxGlyph);
+            maxButton.setToolTipText("最大化");
             windowMax = false;
         } else {
             ImageViewerFrame.this.setBounds(desktopBounds);
-            maxLabel.setIcon(restoreIcon);
+            maxButton.setPainter(ImageViewerFrame::paintRestoreGlyph);
+            maxButton.setToolTipText("向下还原");
             windowMax = true;
-        }
-    }
-    private void removeListeners() {
-        // 移除 imageLabel 的鼠标监听器
-        for (MouseListener l : imageLabel.getMouseListeners()) {
-            imageLabel.removeMouseListener(l);
-        }
-
-        // 移除菜单项的动作监听器
-        for (ActionListener l : enlargeItem.getActionListeners()) {
-            enlargeItem.removeActionListener(l);
-        }
-        for (ActionListener l : narrowItem.getActionListeners()) {
-            narrowItem.removeActionListener(l);
-        }
-        for (ActionListener l : saveAsItem.getActionListeners()) {
-            saveAsItem.removeActionListener(l);
-        }
-
-        // 移除 ESC 监听
-        for (KeyListener l : getKeyListeners()) {
-            removeKeyListener(l);
-        }
-
-        // 移除 Windows 下自定义的拖拽和双击逻辑
-        if (OSUtil.getOsType() == OSUtil.Windows) {
-            for (MouseListener l : controlPanel.getMouseListeners()) {
-                controlPanel.removeMouseListener(l);
-            }
-            for (MouseMotionListener l : controlPanel.getMouseMotionListeners()) {
-                controlPanel.removeMouseMotionListener(l);
-            }
-
-            for (MouseListener l : imageLabel.getMouseListeners()) {
-                imageLabel.removeMouseListener(l);
-            }
-            for (MouseMotionListener l : imageLabel.getMouseMotionListeners()) {
-                imageLabel.removeMouseMotionListener(l);
-            }
-
-
-            for (MouseListener l : getMouseListeners()) {
-                removeMouseListener(l);
-            }
-            for (MouseMotionListener l : getMouseMotionListeners()) {
-                removeMouseMotionListener(l);
-            }
-        }
-    }
-    private class ControlLabelMouseListener extends MouseAdapter {
-        @Override
-        public void mouseClicked(MouseEvent e) {
-            if (e.getComponent() == closeLabel) {
-                ImageViewerFrame.this.setVisible(false);
-                ImageViewerFrame.this.dispose();
-
-            } else if (e.getComponent() == maxLabel) {
-                maxOrRestoreWindow();
-            } else if (e.getComponent() == minLabel) {
-                ImageViewerFrame.this.setExtendedState(JFrame.ICONIFIED);
-            }
-        }
-
-        @Override
-        public void mouseEntered(MouseEvent e) {
-            ((JLabel) e.getSource()).setBackground(Colors.LIGHT_GRAY);
-            super.mouseEntered(e);
-        }
-
-        @Override
-        public void mouseExited(MouseEvent e) {
-            ((JLabel) e.getSource()).setBackground(Colors.WINDOW_BACKGROUND);
-            super.mouseExited(e);
         }
     }
 
     @Override
     public void dispose() {
-        if (image != null) {
-            image.flush();
-            image = null;
+        if (disposed) {
+            super.dispose();
+            return;
         }
-        instances.entrySet().removeIf(entry -> entry.getValue().equals(this));
-        // 主动释放旧图资源
+        disposed = true;
+        requestGeneration++;
+        source = null;
         imageLabel.clearImage();
-        removeListeners();
         super.dispose();
     }
+
+    @Override
     public void setVisible(boolean visible) {
         if (!visible) {
-            this.dispose();
+            dispose();
+            return;
         }
         super.setVisible(visible);
     }
+
+    // ------------------------------------------------------------------
+    // 窗口边缘拖拽调整大小
+    // ------------------------------------------------------------------
+
+    /**
+     * 透明玻璃层：只在窗口边缘一圈响应鼠标，其余区域直接穿透给下面的图片与按钮，
+     * 让无系统边框的窗口也能像原生窗口一样拖拽边缘调整大小。
+     */
+    private final class ResizeHandler extends JComponent {
+        private ResizeHandler() {
+            setOpaque(false);
+            MouseAdapter adapter = new MouseAdapter() {
+                @Override
+                public void mouseMoved(MouseEvent e) {
+                    setCursor(resizeCursor(edgeAt(e.getX(), e.getY(), getWidth(), getHeight())));
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    setCursor(null);
+                }
+
+                @Override
+                public void mousePressed(MouseEvent e) {
+                    if (!SwingUtilities.isLeftMouseButton(e) || windowMax) {
+                        return;
+                    }
+                    resizeEdge = edgeAt(e.getX(), e.getY(), getWidth(), getHeight());
+                    if (resizeEdge == EDGE_NONE) {
+                        return;
+                    }
+                    resizePressPoint = e.getLocationOnScreen();
+                    resizePressBounds = ImageViewerFrame.this.getBounds();
+                }
+
+                @Override
+                public void mouseDragged(MouseEvent e) {
+                    if (resizeEdge == EDGE_NONE || resizePressPoint == null || resizePressBounds == null) {
+                        return;
+                    }
+                    Point current = e.getLocationOnScreen();
+                    int dx = current.x - resizePressPoint.x;
+                    int dy = current.y - resizePressPoint.y;
+                    Rectangle bounds = new Rectangle(resizePressBounds);
+                    if ((resizeEdge & EDGE_EAST) != 0) {
+                        bounds.width = Math.max(minWidth, resizePressBounds.width + dx);
+                    }
+                    if ((resizeEdge & EDGE_SOUTH) != 0) {
+                        bounds.height = Math.max(minHeight, resizePressBounds.height + dy);
+                    }
+                    if ((resizeEdge & EDGE_WEST) != 0) {
+                        int width = Math.max(minWidth, resizePressBounds.width - dx);
+                        bounds.x = resizePressBounds.x + resizePressBounds.width - width;
+                        bounds.width = width;
+                    }
+                    if ((resizeEdge & EDGE_NORTH) != 0) {
+                        int height = Math.max(minHeight, resizePressBounds.height - dy);
+                        bounds.y = resizePressBounds.y + resizePressBounds.height - height;
+                        bounds.height = height;
+                    }
+                    ImageViewerFrame.this.setBounds(bounds);
+                }
+
+                @Override
+                public void mouseReleased(MouseEvent e) {
+                    if (resizeEdge == EDGE_NONE) {
+                        return;
+                    }
+                    resizeEdge = EDGE_NONE;
+                    resizePressPoint = null;
+                    resizePressBounds = null;
+                    normalBounds = ImageViewerFrame.this.getBounds();
+                }
+            };
+            addMouseListener(adapter);
+            addMouseMotionListener(adapter);
+        }
+
+        @Override
+        public boolean contains(int x, int y) {
+            // 只有指针落在边缘感应区内才把事件交给玻璃层，其它位置继续穿透
+            return !windowMax && edgeAt(x, y, getWidth(), getHeight()) != EDGE_NONE;
+        }
+    }
+
+    private static int edgeAt(int x, int y, int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return EDGE_NONE;
+        }
+        int edge = EDGE_NONE;
+        if (x <= RESIZE_BORDER) {
+            edge |= EDGE_WEST;
+        } else if (x >= width - RESIZE_BORDER) {
+            edge |= EDGE_EAST;
+        }
+        if (y <= RESIZE_BORDER) {
+            edge |= EDGE_NORTH;
+        } else if (y >= height - RESIZE_BORDER) {
+            edge |= EDGE_SOUTH;
+        }
+        return edge;
+    }
+
+    private static Cursor resizeCursor(int edge) {
+        switch (edge) {
+            case EDGE_NORTH:
+                return Cursor.getPredefinedCursor(Cursor.N_RESIZE_CURSOR);
+            case EDGE_SOUTH:
+                return Cursor.getPredefinedCursor(Cursor.S_RESIZE_CURSOR);
+            case EDGE_WEST:
+                return Cursor.getPredefinedCursor(Cursor.W_RESIZE_CURSOR);
+            case EDGE_EAST:
+                return Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR);
+            case EDGE_NORTH | EDGE_WEST:
+                return Cursor.getPredefinedCursor(Cursor.NW_RESIZE_CURSOR);
+            case EDGE_NORTH | EDGE_EAST:
+                return Cursor.getPredefinedCursor(Cursor.NE_RESIZE_CURSOR);
+            case EDGE_SOUTH | EDGE_WEST:
+                return Cursor.getPredefinedCursor(Cursor.SW_RESIZE_CURSOR);
+            case EDGE_SOUTH | EDGE_EAST:
+                return Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR);
+            default:
+                return Cursor.getDefaultCursor();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 悬浮控件
+    // ------------------------------------------------------------------
+
+    /**
+     * 悬浮在图片上方的圆形/圆角按钮：半透明底 + 矢量字形，悬停时底色加深
+     */
+    private static final class OverlayButton extends JComponent {
+        private final boolean circular;
+        private final Color hoverBackground;
+        private final Color pressedBackground;
+        private final Color glyphColor;
+        private LineIcons.Painter painter;
+        private Runnable action;
+        private boolean hover;
+        private boolean pressed;
+        /**
+         * 常态底色，为 null 时常态不画底色（标题栏按钮只在悬停时出现底色）
+         */
+        private Color baseBackground;
+        /**
+         * 圆形按钮的外圈描边色
+         */
+        private Color borderColor;
+        /**
+         * 字形占按钮短边的比例
+         */
+        private float glyphRatio = 0.42F;
+
+        private OverlayButton(int width, int height, boolean circular,
+                              Color hoverBackground, Color pressedBackground,
+                              Color glyphColor, LineIcons.Painter painter) {
+            this.circular = circular;
+            this.hoverBackground = hoverBackground;
+            this.pressedBackground = pressedBackground;
+            this.glyphColor = glyphColor;
+            this.painter = painter;
+            setPreferredSize(new Dimension(width, height));
+            setCursor(new Cursor(Cursor.HAND_CURSOR));
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    pressed = false;
+                    repaint();
+                }
+
+                @Override
+                public void mousePressed(MouseEvent e) {
+                    if (SwingUtilities.isLeftMouseButton(e) && isEnabled()) {
+                        pressed = true;
+                        repaint();
+                    }
+                }
+
+                @Override
+                public void mouseReleased(MouseEvent e) {
+                    boolean trigger = pressed && SwingUtilities.isLeftMouseButton(e)
+                            && contains(e.getPoint()) && isEnabled() && action != null;
+                    pressed = false;
+                    repaint();
+                    if (trigger) {
+                        action.run();
+                    }
+                }
+            });
+        }
+
+        private void setAction(Runnable action) {
+            this.action = action;
+        }
+
+        private void setPainter(LineIcons.Painter painter) {
+            this.painter = painter;
+            repaint();
+        }
+
+        private void setBaseBackground(Color baseBackground) {
+            this.baseBackground = baseBackground;
+            repaint();
+        }
+
+        private void setBorderColor(Color borderColor) {
+            this.borderColor = borderColor;
+            repaint();
+        }
+
+        private void setGlyphRatio(float glyphRatio) {
+            this.glyphRatio = glyphRatio;
+            repaint();
+        }
+
+        @Override
+        public boolean isOpaque() {
+            return false;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_NORMALIZE);
+
+            if (isEnabled()) {
+                Color background = null;
+                if (pressed) {
+                    background = pressedBackground;
+                } else if (hover) {
+                    background = hoverBackground;
+                } else if (circular) {
+                    background = baseBackground;
+                }
+                if (background != null) {
+                    g2.setColor(background);
+                    if (circular) {
+                        g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
+                    } else {
+                        g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
+                    }
+                }
+                if (circular && borderColor != null) {
+                    g2.setColor(borderColor);
+                    g2.setStroke(new BasicStroke(1.0F));
+                    g2.drawOval(0, 0, getWidth() - 1, getHeight() - 1);
+                }
+            }
+
+            float alpha = isEnabled() ? 1.0F : 0.35F;
+            Color color = new Color(glyphColor.getRed(), glyphColor.getGreen(),
+                    glyphColor.getBlue(), Math.round(255 * alpha));
+
+            // 字形按 20×20 画布设计，等比缩放后线宽恒为 1.6px
+            double glyphScale = Math.min(getWidth(), getHeight()) * glyphRatio / 20.0;
+            g2.translate((getWidth() - 20 * glyphScale) / 2.0, (getHeight() - 20 * glyphScale) / 2.0);
+            g2.scale(glyphScale, glyphScale);
+            g2.setStroke(new BasicStroke(1.6F / (float) glyphScale,
+                    BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            painter.paint(g2, color);
+            g2.dispose();
+        }
+    }
+
+    /**
+     * 页码胶囊：半透明圆角底 + 居中白色文字
+     */
+    private static final class CounterPill extends JComponent {
+        private String text = "";
+
+        private CounterPill() {
+            setOpaque(false);
+        }
+
+        private void setText(String text) {
+            if (!text.equals(this.text)) {
+                this.text = text;
+                repaint();
+            }
+        }
+
+        @Override
+        public boolean isOpaque() {
+            return false;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            if (text == null || text.isEmpty()) {
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            // 自绘文字必须带上系统字体渲染提示，避免文字发虚
+            Toolkit toolkit = Toolkit.getDefaultToolkit();
+            Object desktopHints = toolkit.getDesktopProperty("awt.font.desktophints");
+            if (desktopHints instanceof RenderingHints hints) {
+                g2.addRenderingHints(hints);
+            }
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setFont(FontUtil.getDefaultFont(13));
+            FontMetrics metrics = g2.getFontMetrics();
+
+            int pillWidth = metrics.stringWidth(text) + 24;
+            int pillHeight = 24;
+            int x = (getWidth() - pillWidth) / 2;
+            int y = (getHeight() - pillHeight) / 2;
+
+            g2.setColor(COUNTER_BACKGROUND);
+            g2.fillRoundRect(x, y, pillWidth, pillHeight, pillHeight, pillHeight);
+            g2.setColor(COUNTER_TEXT);
+            int textX = x + 12;
+            int textY = y + (pillHeight - metrics.getHeight()) / 2 + metrics.getAscent();
+            g2.drawString(text, textX, textY);
+            g2.dispose();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 矢量字形（坐标基于 20×20 画布）
+    // ------------------------------------------------------------------
+
+    private static void paintChevronLeft(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        // 与微信一致的大号细线箭头，画布内尽量舒展
+        g2.drawLine(14, 4, 7, 10);
+        g2.drawLine(7, 10, 14, 16);
+    }
+
+    private static void paintChevronRight(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        g2.drawLine(6, 4, 13, 10);
+        g2.drawLine(13, 10, 6, 16);
+    }
+
+    private static void paintMinGlyph(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        g2.drawLine(5, 10, 15, 10);
+    }
+
+    private static void paintMaxGlyph(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        g2.drawRect(5, 5, 10, 10);
+    }
+
+    private static void paintRestoreGlyph(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        g2.drawRect(5, 7, 9, 9);
+        g2.drawLine(7, 7, 7, 5);
+        g2.drawLine(7, 5, 15, 5);
+        g2.drawLine(15, 5, 15, 13);
+        g2.drawLine(15, 13, 13, 13);
+    }
+
+    private static void paintCloseGlyph(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        g2.drawLine(6, 6, 14, 14);
+        g2.drawLine(14, 6, 6, 14);
+    }
 }
-
-

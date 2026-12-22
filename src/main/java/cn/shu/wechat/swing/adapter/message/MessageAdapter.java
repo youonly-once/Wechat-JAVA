@@ -16,6 +16,7 @@ import cn.shu.wechat.entity.subtype.app.ProgramOfAppMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.service.VoiceAsrService;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
+import cn.shu.wechat.swing.ImageViewer.ImageGroupSource;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageLeftAttachmentViewHolder;
 import cn.shu.wechat.swing.adapter.message.app.attachment.MessageRightAttachmentViewHolder;
@@ -89,6 +90,10 @@ import java.util.function.Consumer;
 @Log4j2
 public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
     private final List<Message> messageItems;
+    /**
+     * 当前会话 id，图片查看器据此向前加载历史图片
+     */
+    private final String roomId;
     private final MessagePopupMenu popupMenu = new MessagePopupMenu();
 
     @Setter
@@ -99,9 +104,11 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * 构造消息列表适配器
      *
      * @param messageItems 消息列表数据源，ViewHolder 按该列表下标创建与绑定
+     * @param roomId       当前会话 id
      */
-    public MessageAdapter(List<Message> messageItems) {
+    public MessageAdapter(List<Message> messageItems, String roomId) {
         this.messageItems = messageItems;
+        this.roomId = roomId;
     }
 
 
@@ -838,12 +845,8 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             if (IconUtil.isGIFByFile(item.getFilePath())) {
                 FileUtil.openFileWithDefaultApplication(item.getFilePath());
             } else {
-                //小图片 用自带图片查看器
-                try {
-                    ImageViewerFrame.topShow(item.getFilePath());
-                } catch (IOException ex) {
-                    log.error(ex.getMessage(), ex);
-                }
+                //小图片 用自带图片查看器，按消息顺序支持左右翻页
+                ImageViewerFrame.topShow(ImageGroupSource.fromChat(roomId, messageItems, item));
             }
         });
     }

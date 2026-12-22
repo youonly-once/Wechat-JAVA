@@ -1204,6 +1204,30 @@
     order by message_time desc
     limit #{start},#{end}
   </select>
+  <!-- 图片查看器向前翻页：查询早于指定时间的图片消息（msgType=3），按消息时间倒序 -->
+  <select id="selectImageBefore" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from message
+    where (
+    from_username = #{userName,jdbcType=VARCHAR}
+    or to_username = #{userName,jdbcType=VARCHAR}
+    <if test="remarkName!=null and  remarkName!=''">
+      or to_remarkname = #{remarkName,jdbcType=VARCHAR}
+      or from_remarkname = #{remarkName,jdbcType=VARCHAR}
+    </if>
+    <if test="nickName!=null and  nickName!=''">
+      or to_nickname = #{nickName,jdbcType=VARCHAR}
+      or from_nickname = #{nickName,jdbcType=VARCHAR}
+    </if>
+    )
+    and msg_type = 3
+    <if test="beforeTime != null">
+      and message_time &lt; #{beforeTime,jdbcType=VARCHAR,typeHandler=cn.shu.wechat.typehandler.LocalDateTimeTextHandler}
+    </if>
+    order by message_time desc
+    limit #{limit}
+  </select>
   <select id="selectByPageAi" resultMap="BaseResultMap">
     select
     msg_type,

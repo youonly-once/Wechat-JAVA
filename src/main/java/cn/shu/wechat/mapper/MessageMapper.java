@@ -4,6 +4,7 @@ import cn.shu.wechat.entity.Message;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -52,6 +53,24 @@ public interface MessageMapper extends BaseMapper<Message> {
             , @Param("userName") String userName
             , @Param("remarkName") String remarkName
             , @Param("nickName") String nickName, @Param("type") Integer type);
+
+    /**
+     * 查询指定会话中早于指定时间的图片消息（msgType=3），按消息时间倒序。
+     * <p>
+     * 用于图片查看器从当前已加载的图片继续向前翻页，不受聊天面板消息条数限制。
+     *
+     * @param userName   会话 id
+     * @param remarkName 会话备注名
+     * @param nickName   会话昵称
+     * @param beforeTime 时间上界（不含）
+     * @param limit      本次最多返回条数
+     * @return 图片消息列表，按消息时间倒序
+     */
+    List<Message> selectImageBefore(@Param("userName") String userName,
+                                    @Param("remarkName") String remarkName,
+                                    @Param("nickName") String nickName,
+                                    @Param("beforeTime") LocalDateTime beforeTime,
+                                    @Param("limit") int limit);
 
     List<Message> selectByPageAi(@Param("start") int start
             , @Param("end") int end

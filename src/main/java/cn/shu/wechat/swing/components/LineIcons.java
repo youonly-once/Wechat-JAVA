@@ -270,6 +270,20 @@ public class LineIcons implements Icon {
         return create(size, false, LineIcons::paintChevronUp);
     }
 
+    /**
+     * 图片查看器翻页箭头：向左
+     */
+    public static Icon chevronLeft(int size) {
+        return create(size, false, LineIcons::paintChevronLeft);
+    }
+
+    /**
+     * 图片查看器翻页箭头：向右
+     */
+    public static Icon chevronRight(int size) {
+        return create(size, false, LineIcons::paintChevronRight);
+    }
+
     // ------------------------------------------------------------------
     // 工厂方法：设置窗口导航图标
     // ------------------------------------------------------------------
@@ -660,6 +674,24 @@ public class LineIcons implements Icon {
         g2.setColor(color);
         line(g2, 5.6f, 12.4f, 10.0f, 8.0f);
         line(g2, 10.0f, 8.0f, 14.4f, 12.4f);
+    }
+
+    /**
+     * 向左箭头
+     */
+    private static void paintChevronLeft(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        line(g2, 12.4f, 5.6f, 8.0f, 10.0f);
+        line(g2, 8.0f, 10.0f, 12.4f, 14.4f);
+    }
+
+    /**
+     * 向右箭头
+     */
+    private static void paintChevronRight(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        line(g2, 7.6f, 5.6f, 12.0f, 10.0f);
+        line(g2, 12.0f, 10.0f, 7.6f, 14.4f);
     }
 
     /**

@@ -4,89 +4,105 @@ package cn.shu.wechat.swing.ImageViewer;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.awt.image.BufferedImage;
 
 /**
- * Created by song on 26/06/2017.
+ * 图片查看器中的图片绘制组件。
+ * <p>
+ * 直接按「适配比例 + 缩放倍数」的仿射变换绘制原图，不再为每个缩放级别生成整张位图：
+ * 内存占用只剩原图本身，缩放/拖拽时只重绘可见区域，避免卡顿和内存暴涨。
+ * 大图按控件尺寸等比缩小展示，小图保持原始尺寸不放大。
+ *
+ * @author song
  */
 public class ImageLabel extends JLabel {
-    int drawX = -1;
-    int drawY = -1;
-    private Image lastImage;
-    private int xDistance = 0;
-    private int yDistance = 0;
 
-    int x = -1;
-    int y = -1;
-    float maxScale = 3.0F;
-    float minScale = 0.2F;
+    /**
+     * 相对适配比例的最大放大倍数
+     */
+    private static final float MAX_ZOOM = 5.0F;
+    /**
+     * 相对适配比例的最小缩小倍数
+     */
+    private static final float MIN_ZOOM = 0.1F;
+    /**
+     * 回正到适配尺寸的容差
+     */
+    private static final float ZOOM_SNAP = 0.05F;
+    /**
+     * 切图淡入时长（毫秒）
+     */
+    private static final int FADE_DURATION = 140;
+    private static final int FADE_INTERVAL = 16;
 
-
-    private boolean firstDraw = true;
-    private boolean scaleImage = false;
     private Image sourceImage;
-    private Image drawImage;
-    // 图片缩放比例
-    private float scale = 1.0F;
+    /**
+     * 用户缩放倍数，1.0 表示按窗口适配
+     */
+    private float zoom = 1.0F;
+    /**
+     * 相对居中位置的平移量
+     */
+    private int offsetX;
+    private int offsetY;
+    private int lastX;
+    private int lastY;
 
-    private boolean isGif;
-    private String sourceGifImage;
+    /**
+     * 切图淡入进度，1.0 表示完全显示
+     */
+    private float fade = 1.0F;
+    private Timer fadeTimer;
 
-    public ImageLabel(boolean isGif) {
-        this.isGif = isGif;
-        if (!isGif) {
-            setListeners();
-        }
+    /**
+     * 缩放倍数变化回调，用于刷新页码区域的缩放比例
+     */
+    private Runnable zoomChangedListener;
+
+    public ImageLabel() {
+        setHorizontalAlignment(CENTER);
+        setVerticalAlignment(CENTER);
+        setOpaque(false);
+        setForeground(new Color(0xD5D5D5));
+        setListeners();
     }
 
     private void setListeners() {
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                firstDraw = true;
+                clampOffsets();
                 repaint();
-                super.componentResized(e);
             }
         });
 
         MouseAdapter listener = new MouseAdapter() {
             @Override
             public void mouseWheelMoved(MouseWheelEvent e) {
-                // 是否向上滚动
-                boolean up = e.getWheelRotation() < 0;
-                float increment;
-                if (up) {
-                    increment = 0.15F;
-                } else {
-                    increment = -0.15F;
-                }
-                scaleImage(increment);
-
-                super.mouseWheelMoved(e);
+                scaleImage(e.getWheelRotation() < 0 ? 0.15F : -0.15F);
             }
 
             @Override
             public void mousePressed(MouseEvent e) {
-                x = e.getX();
-                y = e.getY();
-                super.mousePressed(e);
+                lastX = e.getX();
+                lastY = e.getY();
             }
 
             @Override
             public void mouseDragged(MouseEvent e) {
-
-                if (e.getModifiers() == InputEvent.BUTTON1_MASK) {
-                    xDistance = e.getX() - x;
-                    yDistance = e.getY() - y;
-
-                    x = e.getX();
-                    y = e.getY();
-
-                    repaint();
-                    //moveImage();
+                if (!SwingUtilities.isLeftMouseButton(e) || sourceImage == null) {
+                    return;
                 }
-
-                super.mouseDragged(e);
+                int oldX = offsetX;
+                int oldY = offsetY;
+                offsetX += e.getX() - lastX;
+                offsetY += e.getY() - lastY;
+                lastX = e.getX();
+                lastY = e.getY();
+                clampOffsets();
+                // 图片没有超出窗口时平移不会生效，避免无意义的整块重绘
+                if (offsetX != oldX || offsetY != oldY) {
+                    repaint();
+                }
             }
         };
 
@@ -94,163 +110,192 @@ public class ImageLabel extends JLabel {
         addMouseMotionListener(listener);
         addMouseListener(listener);
     }
-    private BufferedImage getScaledImageBuffered(Image src, float scale) {
-        int w = (int) (src.getWidth(null) * scale);
-        int h = (int) (src.getHeight(null) * scale);
 
-        BufferedImage scaled = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2d = scaled.createGraphics();
-        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g2d.drawImage(src, 0, 0, w, h, null);
-        g2d.dispose();
-        return scaled;
+    /**
+     * 设置要显示的图片，同时重置缩放、平移状态并做一次淡入
+     */
+    public void setSourceImage(Image image) {
+        if (this.sourceImage == image && image != null) {
+            return;
+        }
+        clearImage();
+        setText(null);
+        this.sourceImage = image;
+        this.zoom = 1.0F;
+        this.offsetX = 0;
+        this.offsetY = 0;
+        startFadeIn();
+        notifyZoomChanged();
+        repaint();
+    }
+
+    /**
+     * 显示占位提示（例如图片文件已失效）
+     */
+    public void showMessage(String message) {
+        clearImage();
+        setText(message);
+        setHorizontalAlignment(CENTER);
+        setVerticalAlignment(CENTER);
+        repaint();
     }
 
     @Override
     protected void paintComponent(Graphics g) {
-        if (isGif) {
-            super.paintComponent(g);
+        super.paintComponent(g);
+        if (sourceImage == null || getText() != null) {
+            return;
+        }
+        int viewWidth = getWidth();
+        int viewHeight = getHeight();
+        int imageWidth = sourceImage.getWidth(null);
+        int imageHeight = sourceImage.getHeight(null);
+        if (viewWidth <= 0 || viewHeight <= 0 || imageWidth <= 0 || imageHeight <= 0) {
             return;
         }
 
-        Graphics2D g2d = (Graphics2D) g.create();
-        g2d.setFont(getFont());
-        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        double scale = fitScale(viewWidth, viewHeight, imageWidth, imageHeight) * zoom;
+        int drawWidth = (int) Math.round(imageWidth * scale);
+        int drawHeight = (int) Math.round(imageHeight * scale);
+        int drawX = (viewWidth - drawWidth) / 2 + offsetX;
+        int drawY = (viewHeight - drawHeight) / 2 + offsetY;
 
-        int currentWidth = drawImage.getWidth(null);
-        int currentHeight = drawImage.getHeight(null);
-
-        int width = getWidth();
-        int height = getHeight();
-
-        if (firstDraw) {
-            // 图片于容器垂直居中
-            drawX = (width - currentWidth) / 2;
-            drawY = (height - currentHeight) / 2;
-            firstDraw = false;
-        } else if (scaleImage) {
-            int lastWidth = 0;
-            int lastHeight = 0;
-            int xOffset = 0;
-            int yOffset = 0;
-
-            if (lastImage != null) {
-                lastWidth = lastImage.getWidth(null);
-                lastHeight = lastImage.getHeight(null);
-                xOffset = (lastWidth - currentWidth) / 2;
-                yOffset = (lastHeight - currentHeight) / 2;
-            }
-
-            // 图片于容器垂直居中
-            drawX += xOffset;
-            drawY += yOffset;
-
-
-            drawY = drawY < (height - currentHeight) ? (height - currentHeight) : drawY;
-            drawX = drawX < (width - currentWidth) ? (width - currentWidth) : drawX;
-
-            if (drawX > 0) {
-                drawX = (width - currentWidth) / 2;
-            }
-            if (drawY > 0) {
-                drawY = (height - currentHeight) / 2;
-            }
-
-            scaleImage = false;
-        } else {
-
-
-            if (currentWidth > width && currentHeight > height) {
-                // 移动图像
-                drawX += xDistance;
-                drawY += yDistance;
-
-                /*
-                 * [1] + [3] 确保当图像尺寸大于窗口尺寸时，图像在水平方向上拖动时不会脱离窗口左右边缘
-                 * [2] + [4] 确保当图像尺寸大于窗口尺寸时，图像在垂直方向上拖动时不会脱离窗口上下边缘
-                 * */
-                drawX = width - drawX > currentWidth ? width - currentWidth : drawX; // [1]
-                drawY = height - drawY > currentHeight ? height - currentHeight : drawY; // [2]
-                drawX = drawX > 0 ? 0 : drawX; // [3]
-                drawY = drawY > 0 ? 0 : drawY; // [4]
-            } else if (currentWidth > width && currentHeight <= height) {
-                drawX += xDistance;
-                drawX = width - drawX > currentWidth ? width - currentWidth : drawX; // [1]
-                drawX = drawX > 0 ? 0 : drawX; // [3]
-
-            } else if (currentHeight > height && currentWidth <= width) {
-                drawY += yDistance;
-                drawY = height - drawY > currentHeight ? height - currentHeight : drawY; // [2]
-                drawY = drawY > 0 ? 0 : drawY; // [4]
-            }
+        // 只把视口内可见的那部分源图缩放绘制出来，大图高倍放大时也不用处理整张原图
+        int sourceX = clampInt((int) Math.floor((0 - drawX) / scale), 0, imageWidth);
+        int sourceY = clampInt((int) Math.floor((0 - drawY) / scale), 0, imageHeight);
+        int sourceX2 = clampInt((int) Math.ceil((viewWidth - drawX) / scale), 0, imageWidth);
+        int sourceY2 = clampInt((int) Math.ceil((viewHeight - drawY) / scale), 0, imageHeight);
+        if (sourceX2 <= sourceX || sourceY2 <= sourceY) {
+            return;
         }
 
-        /*System.out.println("x = " + x + ", y = " + y + ",   width = " + getWidth() + ", height = " + getHeight()
-                + ",   currentWidth = " + currentWidth + ", currentHeight = " + currentHeight
-                + ", height - currentHeight = " + (height - currentHeight));*/
+        int targetX = drawX + (int) Math.round(sourceX * scale);
+        int targetY = drawY + (int) Math.round(sourceY * scale);
+        int targetX2 = drawX + (int) Math.round(sourceX2 * scale);
+        int targetY2 = drawY + (int) Math.round(sourceY2 * scale);
 
-        g2d.drawImage(drawImage, drawX, drawY, null);
+        Graphics2D g2d = (Graphics2D) g.create();
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
+        if (fade < 1.0F) {
+            g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, fade));
+        }
+        g2d.drawImage(sourceImage,
+                targetX, targetY, targetX2, targetY2,
+                sourceX, sourceY, sourceX2, sourceY2, null);
         g2d.dispose();
     }
 
+    /**
+     * 限制平移范围，图片比窗口小时保持居中，比窗口大时不脱离窗口边缘
+     */
+    private void clampOffsets() {
+        if (sourceImage == null) {
+            offsetX = 0;
+            offsetY = 0;
+            return;
+        }
+        int viewWidth = getWidth();
+        int viewHeight = getHeight();
+        int imageWidth = sourceImage.getWidth(null);
+        int imageHeight = sourceImage.getHeight(null);
+        if (viewWidth <= 0 || viewHeight <= 0 || imageWidth <= 0 || imageHeight <= 0) {
+            return;
+        }
+        double scale = fitScale(viewWidth, viewHeight, imageWidth, imageHeight) * zoom;
+        int drawWidth = (int) Math.round(imageWidth * scale);
+        int drawHeight = (int) Math.round(imageHeight * scale);
 
-    public void setSourceImage(Image sourceImage) {
-        // 主动释放旧图资源
-        clearImage();
-        this.sourceImage = lastImage = drawImage = sourceImage;
-        firstDraw = true;
-    }
-
-    public void scaleImage(float increment) {
-        scale = scale + increment;
-
-        if (scale > maxScale) {
-            scale = maxScale;
-        } else if (scale < minScale) {
-            scale = minScale;
+        if (drawWidth <= viewWidth) {
+            offsetX = 0;
         } else {
-            if (Math.abs(scale - 1.0F) < 0.1F) {
-                scale = 1.0F;
-            }
-            Image scaledImage = getScaledImage(scale);
-            if (lastImage != null) {
-                lastImage.flush();
-            }
-            lastImage = this.drawImage;
-
-            if (drawImage != null) {
-                drawImage.flush();
-            }
-            this.drawImage = scaledImage;
-            scaleImage = true;
-            repaint();
+            int maxOffset = (drawWidth - viewWidth) / 2;
+            offsetX = Math.max(-maxOffset, Math.min(maxOffset, offsetX));
+        }
+        if (drawHeight <= viewHeight) {
+            offsetY = 0;
+        } else {
+            int maxOffset = (drawHeight - viewHeight) / 2;
+            offsetY = Math.max(-maxOffset, Math.min(maxOffset, offsetY));
         }
     }
 
-    private Image getScaledImage(float scale) {
-        int scaledWidth = (int) (sourceImage.getWidth(null) * scale);
-        int scaledHeight = (int) (sourceImage.getHeight(null) * scale);
-
-        Image scaledimage = sourceImage.getScaledInstance(scaledWidth, scaledHeight, Image.SCALE_FAST);
-        return scaledimage;
+    /**
+     * 按增量缩放图片，增加负数表示缩小
+     */
+    public void scaleImage(float increment) {
+        if (sourceImage == null) {
+            return;
+        }
+        float newZoom = zoom + increment;
+        if (Math.abs(newZoom - 1.0F) < ZOOM_SNAP) {
+            newZoom = 1.0F;
+        }
+        newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+        if (Math.abs(newZoom - zoom) < 0.001F) {
+            return;
+        }
+        zoom = newZoom;
+        clampOffsets();
+        repaint();
+        notifyZoomChanged();
     }
 
-    public String getSourceGifImage() {
-        return sourceGifImage;
+    public float getZoom() {
+        return zoom;
     }
 
-    public void setSourceGifImage(String sourceGifImage) {
-        this.sourceGifImage = sourceGifImage;
-        this.setIcon(new ImageIcon(sourceGifImage));
+    public void setZoomChangedListener(Runnable zoomChangedListener) {
+        this.zoomChangedListener = zoomChangedListener;
     }
 
-    // 在 ImageLabel 中添加
+    private void notifyZoomChanged() {
+        if (zoomChangedListener != null) {
+            zoomChangedListener.run();
+        }
+    }
+
+    /**
+     * 计算图片适配控件的基准比例：大图缩小，小图不放大
+     */
+    private double fitScale(int viewWidth, int viewHeight, int imageWidth, int imageHeight) {
+        return Math.min(1.0, Math.min(viewWidth / (double) imageWidth, viewHeight / (double) imageHeight));
+    }
+
+    private static int clampInt(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private void startFadeIn() {
+        stopFade();
+        fade = 0.0F;
+        fadeTimer = new Timer(FADE_INTERVAL, e -> {
+            fade += (float) FADE_INTERVAL / FADE_DURATION;
+            if (fade >= 1.0F) {
+                fade = 1.0F;
+                stopFade();
+            }
+            repaint();
+        });
+        fadeTimer.start();
+    }
+
+    private void stopFade() {
+        if (fadeTimer != null) {
+            fadeTimer.stop();
+            fadeTimer = null;
+        }
+    }
+
+    /**
+     * 释放图片资源
+     */
     public void clearImage() {
-        if (drawImage != null) drawImage.flush();
-        if (lastImage != null) lastImage.flush();
-        if (sourceImage != null) sourceImage.flush();
-        drawImage = null;
-        lastImage = null;
+        stopFade();
+        fade = 1.0F;
+        if (sourceImage != null) {
+            sourceImage.flush();
+        }
         sourceImage = null;
     }
 }
