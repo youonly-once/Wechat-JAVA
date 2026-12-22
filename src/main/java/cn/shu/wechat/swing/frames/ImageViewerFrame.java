@@ -12,6 +12,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.geom.Arc2D;
+import java.awt.geom.Line2D;
 import java.awt.image.BufferedImage;
 import java.io.*;
 
@@ -48,6 +50,7 @@ public class ImageViewerFrame extends JFrame {
     private static final float WINDOW_BUTTON_GLYPH_RATIO = 0.6F;
     private static final int NAV_BUTTON_SIZE = 64;
     private static final int NAV_MARGIN = 24;
+    private static final int ROTATE_BUTTON_SIZE = 46;
     private static final int COUNTER_WIDTH = 220;
     private static final int COUNTER_HEIGHT = 24;
     private static final int COUNTER_BOTTOM_MARGIN = 14;
@@ -81,6 +84,7 @@ public class ImageViewerFrame extends JFrame {
     private final CounterPill counterLabel = new CounterPill();
     private OverlayButton prevButton;
     private OverlayButton nextButton;
+    private OverlayButton rotateButton;
     private OverlayButton minButton;
     private OverlayButton maxButton;
     private OverlayButton closeButton;
@@ -203,6 +207,14 @@ public class ImageViewerFrame extends JFrame {
         prevButton.setVisible(false);
         nextButton.setVisible(false);
 
+        rotateButton = new OverlayButton(ROTATE_BUTTON_SIZE, ROTATE_BUTTON_SIZE, true,
+                NAV_BUTTON_HOVER, NAV_BUTTON_PRESSED, GLYPH_COLOR, ImageViewerFrame::paintRotateGlyph);
+        rotateButton.setBaseBackground(NAV_BUTTON_BASE);
+        rotateButton.setBorderColor(NAV_BUTTON_BORDER);
+        rotateButton.setGlyphRatio(0.7F);
+        rotateButton.setToolTipText("旋转 90°（R）");
+        rotateButton.setVisible(false);
+
         counterLabel.setVisible(false);
 
         if (OSUtil.getOsType() == OSUtil.Windows) {
@@ -255,6 +267,7 @@ public class ImageViewerFrame extends JFrame {
         imageLayer.add(imageLabel, Integer.valueOf(0));
         imageLayer.add(prevButton, Integer.valueOf(1));
         imageLayer.add(nextButton, Integer.valueOf(1));
+        imageLayer.add(rotateButton, Integer.valueOf(1));
         imageLayer.add(counterLabel, Integer.valueOf(1));
         imageLayer.addComponentListener(new ComponentAdapter() {
             @Override
@@ -285,6 +298,10 @@ public class ImageViewerFrame extends JFrame {
         int buttonY = (height - NAV_BUTTON_SIZE) / 2;
         prevButton.setBounds(NAV_MARGIN, buttonY, NAV_BUTTON_SIZE, NAV_BUTTON_SIZE);
         nextButton.setBounds(width - NAV_MARGIN - NAV_BUTTON_SIZE, buttonY, NAV_BUTTON_SIZE, NAV_BUTTON_SIZE);
+        // 旋转按钮固定在右下角，避开居中的页码胶囊
+        rotateButton.setBounds(width - NAV_MARGIN - ROTATE_BUTTON_SIZE,
+                height - COUNTER_BOTTOM_MARGIN - ROTATE_BUTTON_SIZE,
+                ROTATE_BUTTON_SIZE, ROTATE_BUTTON_SIZE);
         // 页码只占中间一小块区域，避免遮挡图片的拖拽与滚轮缩放
         counterLabel.setBounds((width - COUNTER_WIDTH) / 2,
                 height - COUNTER_HEIGHT - COUNTER_BOTTOM_MARGIN, COUNTER_WIDTH, COUNTER_HEIGHT);
@@ -305,6 +322,7 @@ public class ImageViewerFrame extends JFrame {
 
         prevButton.setAction(this::goPrev);
         nextButton.setAction(this::goNext);
+        rotateButton.setAction(imageLabel::rotateClockwise);
 
         copyItem.addActionListener(e -> {
             ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
@@ -319,6 +337,7 @@ public class ImageViewerFrame extends JFrame {
 
         bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "image-viewer-prev", this::goPrev);
         bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "image-viewer-next", this::goNext);
+        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_R, 0), "image-viewer-rotate", imageLabel::rotateClockwise);
         bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "image-viewer-close", this::dispose);
 
         if (OSUtil.getOsType() == OSUtil.Windows) {
@@ -478,6 +497,7 @@ public class ImageViewerFrame extends JFrame {
         }
         if (image == null) {
             imageLabel.showMessage("图片已失效");
+            updateNavigation();
             return;
         }
         // 窗口尺寸固定，图片始终居中显示
@@ -507,6 +527,7 @@ public class ImageViewerFrame extends JFrame {
         counterLabel.setVisible(showPrev);
         prevButton.setEnabled(source.hasPrev() || source.canLoadOlder());
         nextButton.setEnabled(source.hasNext());
+        rotateButton.setVisible(imageLabel.hasImage());
 
         StringBuilder text = new StringBuilder();
         if (source.isLoadingOlder()) {
@@ -937,6 +958,25 @@ public class ImageViewerFrame extends JFrame {
         g2.setColor(color);
         g2.drawLine(6, 4, 13, 10);
         g2.drawLine(13, 10, 6, 16);
+    }
+
+    /**
+     * 顺时针旋转：环形箭头，缺口留在右上，箭头落在圆环顶部并指向顺时针方向
+     */
+    private static void paintRotateGlyph(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        final double center = 10.0;
+        final double radius = 5.8;
+        g2.draw(new Arc2D.Double(center - radius, center - radius, radius * 2, radius * 2,
+                50, -320, Arc2D.OPEN));
+        // 顶部的箭头头部，两条边沿切线反向张开
+        double tipX = center;
+        double tipY = center - radius;
+        for (double offset : new double[]{-0.55, 0.55}) {
+            double angle = Math.PI + offset;
+            g2.draw(new Line2D.Double(tipX, tipY,
+                    tipX + Math.cos(angle) * 3.4, tipY + Math.sin(angle) * 3.4));
+        }
     }
 
     private static void paintMinGlyph(Graphics2D g2, Color color) {

@@ -4,6 +4,7 @@ package cn.shu.wechat.swing.ImageViewer;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.geom.Rectangle2D;
 
 /**
  * 图片查看器中的图片绘制组件。
@@ -39,6 +40,10 @@ public class ImageLabel extends JLabel {
      * 用户缩放倍数，1.0 表示按窗口适配
      */
     private float zoom = 1.0F;
+    /**
+     * 顺时针旋转角度，只取 0/90/180/270
+     */
+    private int rotation;
     /**
      * 相对居中位置的平移量
      */
@@ -122,10 +127,33 @@ public class ImageLabel extends JLabel {
         setText(null);
         this.sourceImage = image;
         this.zoom = 1.0F;
+        this.rotation = 0;
         this.offsetX = 0;
         this.offsetY = 0;
         startFadeIn();
         notifyZoomChanged();
+        repaint();
+    }
+
+    /**
+     * 当前是否已加载可显示的图片
+     */
+    public boolean hasImage() {
+        return sourceImage != null && getText() == null;
+    }
+
+    /**
+     * 顺时针旋转 90 度
+     */
+    public void rotateClockwise() {
+        if (sourceImage == null) {
+            return;
+        }
+        rotation = (rotation + 90) % 360;
+        // 旋转后原平移量的方向已失效，回到居中位置再按新的显示尺寸收敛
+        offsetX = 0;
+        offsetY = 0;
+        clampOffsets();
         repaint();
     }
 
@@ -154,35 +182,35 @@ public class ImageLabel extends JLabel {
             return;
         }
 
-        double scale = fitScale(viewWidth, viewHeight, imageWidth, imageHeight) * zoom;
-        int drawWidth = (int) Math.round(imageWidth * scale);
-        int drawHeight = (int) Math.round(imageHeight * scale);
+        int rotateWidth = rotatedWidth(imageWidth, imageHeight);
+        int rotateHeight = rotatedHeight(imageWidth, imageHeight);
+        double scale = fitScale(viewWidth, viewHeight, rotateWidth, rotateHeight) * zoom;
+        int drawWidth = (int) Math.round(rotateWidth * scale);
+        int drawHeight = (int) Math.round(rotateHeight * scale);
         int drawX = (viewWidth - drawWidth) / 2 + offsetX;
         int drawY = (viewHeight - drawHeight) / 2 + offsetY;
 
-        // 只把视口内可见的那部分源图缩放绘制出来，大图高倍放大时也不用处理整张原图
-        int sourceX = clampInt((int) Math.floor((0 - drawX) / scale), 0, imageWidth);
-        int sourceY = clampInt((int) Math.floor((0 - drawY) / scale), 0, imageHeight);
-        int sourceX2 = clampInt((int) Math.ceil((viewWidth - drawX) / scale), 0, imageWidth);
-        int sourceY2 = clampInt((int) Math.ceil((viewHeight - drawY) / scale), 0, imageHeight);
-        if (sourceX2 <= sourceX || sourceY2 <= sourceY) {
+        Graphics2D g2d = (Graphics2D) g.create();
+        // 只绘制图片与视口相交的那部分，大图高倍放大时也不用处理视口外的像素
+        Rectangle2D visible = new Rectangle2D.Double(drawX, drawY, drawWidth, drawHeight)
+                .createIntersection(new Rectangle2D.Double(0, 0, viewWidth, viewHeight));
+        if (visible.isEmpty()) {
+            g2d.dispose();
             return;
         }
+        g2d.clip(visible);
 
-        int targetX = drawX + (int) Math.round(sourceX * scale);
-        int targetY = drawY + (int) Math.round(sourceY * scale);
-        int targetX2 = drawX + (int) Math.round(sourceX2 * scale);
-        int targetY2 = drawY + (int) Math.round(sourceY2 * scale);
-
-        Graphics2D g2d = (Graphics2D) g.create();
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
         if (fade < 1.0F) {
             g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, fade));
         }
-        g2d.drawImage(sourceImage,
-                targetX, targetY, targetX2, targetY2,
-                sourceX, sourceY, sourceX2, sourceY2, null);
+        // 以旋转后矩形的中心为原点，先定位再按旋转角度绘制原图
+        g2d.translate(drawX + drawWidth / 2.0, drawY + drawHeight / 2.0);
+        g2d.rotate(Math.toRadians(rotation));
+        g2d.scale(scale, scale);
+        g2d.translate(-imageWidth / 2.0, -imageHeight / 2.0);
+        g2d.drawImage(sourceImage, 0, 0, null);
         g2d.dispose();
     }
 
@@ -202,9 +230,11 @@ public class ImageLabel extends JLabel {
         if (viewWidth <= 0 || viewHeight <= 0 || imageWidth <= 0 || imageHeight <= 0) {
             return;
         }
-        double scale = fitScale(viewWidth, viewHeight, imageWidth, imageHeight) * zoom;
-        int drawWidth = (int) Math.round(imageWidth * scale);
-        int drawHeight = (int) Math.round(imageHeight * scale);
+        int rotateWidth = rotatedWidth(imageWidth, imageHeight);
+        int rotateHeight = rotatedHeight(imageWidth, imageHeight);
+        double scale = fitScale(viewWidth, viewHeight, rotateWidth, rotateHeight) * zoom;
+        int drawWidth = (int) Math.round(rotateWidth * scale);
+        int drawHeight = (int) Math.round(rotateHeight * scale);
 
         if (drawWidth <= viewWidth) {
             offsetX = 0;
@@ -262,8 +292,18 @@ public class ImageLabel extends JLabel {
         return Math.min(1.0, Math.min(viewWidth / (double) imageWidth, viewHeight / (double) imageHeight));
     }
 
-    private static int clampInt(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
+    /**
+     * 旋转 90/270 度后图片的显示宽度
+     */
+    private int rotatedWidth(int imageWidth, int imageHeight) {
+        return rotation % 180 == 0 ? imageWidth : imageHeight;
+    }
+
+    /**
+     * 旋转 90/270 度后图片的显示高度
+     */
+    private int rotatedHeight(int imageWidth, int imageHeight) {
+        return rotation % 180 == 0 ? imageHeight : imageWidth;
     }
 
     private void startFadeIn() {
