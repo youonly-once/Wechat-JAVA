@@ -1,5 +1,6 @@
 package cn.shu.wechat.swing.panels.left.tabcontent;
 
+import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
@@ -209,8 +210,12 @@ public class RoomsPanel extends ParentAvailablePanel {
                 return;
             }
             String latestMsg = latest.getPlaintext();
+            if (ContactsTools.isRoomContact(roomId)){
+                latestMsg = latest.getFromMemberOfGroupDisplayname()+"："+latestMsg;
+            }
             LocalDateTime time = latest.getMessageTime();
-            SwingUtilities.invokeLater(() -> applyLatestMessageIfAbsent(roomId, latestMsg, time));
+            String finalLatestMsg = latestMsg;
+            SwingUtilities.invokeLater(() -> applyLatestMessageIfAbsent(roomId, finalLatestMsg, time));
         });
     }
 
