@@ -24,6 +24,7 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -203,7 +204,88 @@ public class WechatMessageTools {
 //            builder.append("\n").append(formatHistoryMessage(message));
 //        }
     }
+    /**
+     * 根据联系人名称前缀或后缀搜索联系人。
+     *
+     * @param keyword   匹配关键词
+     * @param matchType 匹配方式：PREFIX 前缀匹配，SUFFIX 后缀匹配
+     * @return 匹配到的联系人列表
+     */
+    @Tool(
+            name = "searchContactsByNamePattern",
+            description = "根据联系人名称前缀或后缀搜索微信联系人。支持PREFIX前缀匹配和SUFFIX后缀匹配。例如搜索名称以张开头的联系人，使用PREFIX；搜索名称以总结尾的联系人，使用SUFFIX。匹配联系人备注名、显示名称和昵称，返回所有符合条件的联系人及其微信UserName。"
+    )
+    @dev.langchain4j.agent.tool.Tool(
+            "根据联系人名称前缀或后缀搜索微信联系人，支持PREFIX前缀匹配和SUFFIX后缀匹配，返回所有匹配联系人@开头的ID列表。"
+    )
+    public List<String> searchContactsByNamePattern(
+            @ToolParam(description = "联系人名称匹配关键词") String keyword,
+            @ToolParam(description = "匹配方式：PREFIX表示前缀匹配，SUFFIX表示后缀匹配") String matchType) {
 
+        if (StringUtils.isBlank(keyword)) {
+            return List.of();
+        }
+
+        String pattern = keyword.trim();
+        String type = StringUtils.upperCase(StringUtils.trim(matchType));
+
+        if (!"PREFIX".equals(type) && !"SUFFIX".equals(type)) {
+            return List.of();
+        }
+
+        List<String> results = new ArrayList<>();
+
+        for (Contacts contacts : Core.getMemberMap().values()) {
+
+            if (contacts == null
+                    || StringUtils.isBlank(contacts.getUsername())
+                    || contacts.getUsername().equals(Core.getUserName())) {
+                continue;
+            }
+
+            String userName = contacts.getUsername();
+
+            String remarkName =
+                    ContactsTools.getContactRemarkNameByUserName(contacts);
+
+            String displayName =
+                    ContactsTools.getContactDisplayNameByUserName(contacts);
+
+            String nickName =
+                    ContactsTools.getContactNickNameByUserName(contacts);
+
+            boolean matched = matchesNamePattern(remarkName, pattern, type)
+                    || matchesNamePattern(displayName, pattern, type)
+                    || matchesNamePattern(nickName, pattern, type);
+
+            if (!matched) {
+                continue;
+            }
+
+
+
+            results.add(userName);
+        }
+
+        return results;
+    }
+
+    /**
+     * 判断联系人名称是否符合前缀或后缀匹配条件。
+     */
+    private boolean matchesNamePattern(
+            String name, String pattern, String matchType) {
+
+        if (StringUtils.isBlank(name)) {
+            return false;
+        }
+
+        String target = name.trim();
+
+        return "PREFIX".equals(matchType)
+                ? StringUtils.startsWithIgnoreCase(target, pattern)
+                : StringUtils.endsWithIgnoreCase(target, pattern);
+    }
     /**
      * 单条历史消息格式：时间 发送方：内容
      */
