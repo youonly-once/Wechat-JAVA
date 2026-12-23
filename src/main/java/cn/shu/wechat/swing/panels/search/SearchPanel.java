@@ -15,8 +15,6 @@ import cn.shu.wechat.swing.panels.ParentAvailablePanel;
 import cn.shu.wechat.utils.CharacterParser;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.Setter;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
@@ -58,7 +56,44 @@ public class SearchPanel extends ParentAvailablePanel {
 
     private final LevenshteinDistance levenshtein = new LevenshteinDistance();
 
-    private static final int MAX_RESULT = 20;
+    /**
+     * 每页加载的结果数量
+     */
+    private static final int PAGE_SIZE = 20;
+
+    /**
+     * 当前搜索结果来源，滚动到底部时按类型取下一页
+     */
+    private enum SearchMode {
+        CONTACTS, MESSAGE, FILE
+    }
+
+    private volatile SearchMode currentMode = SearchMode.CONTACTS;
+
+    /**
+     * 当前搜索关键词
+     */
+    private volatile String currentKeyWord;
+
+    /**
+     * 联系人搜索剩余的匹配结果（内存中已排序），滚动到底部时逐页追加
+     */
+    private volatile List<SearchResultItem> contactResultRemainder = new ArrayList<>();
+
+    /**
+     * 消息搜索结果当前已加载到的页码
+     */
+    private int messagePage;
+
+    /**
+     * 文件搜索结果当前已加载到的页码
+     */
+    private int filePage;
+
+    /**
+     * 已应用到界面的搜索版本，用于丢弃过期的“加载更多”结果
+     */
+    private volatile int activeVersion;
 
     /**
      * 待搜索列表
@@ -73,6 +108,8 @@ public class SearchPanel extends ParentAvailablePanel {
         initComponent();
         initView();
         setListeners();
+        initSearchMessageOrFileListener();
+        searchResultPanel.setLoadMoreListener(this::loadMore);
     }
 
     private void initComponent() {
@@ -144,6 +181,13 @@ public class SearchPanel extends ParentAvailablePanel {
     private void search(String keyword) {
 
         if (StringUtils.isEmpty(keyword)) {
+            // 搜索版本递增，使正在执行的搜索任务失效，避免清空后旧结果回填
+            searchVer.incrementAndGet();
+            currentKeyWord = null;
+            currentMode = SearchMode.CONTACTS;
+            contactResultRemainder = new ArrayList<>();
+            messagePage = 0;
+            filePage = 0;
             searchResultPanel.showPreviousTab();
             searchResultPanel.setData(new ArrayList<>());
             searchResultPanel.notifyDataSetChanged(false);
@@ -166,10 +210,13 @@ public class SearchPanel extends ParentAvailablePanel {
                 if (outdatedVersionAndInterrupted(currentVersion)) {
                     return null;
                 }
-                data = new ArrayList<>();
                 data.addFirst(new SearchResultItem("searchAndListMessage", "搜索 \"" + keyword + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
                 data.addFirst(new SearchResultItem("searchFile", "搜索 \"" + keyword + "\" 相关文件", SearchResultType.SEARCH_FILE));
-                searchUserOrRoom(keyword, currentVersion, data);
+                // 联系人一次性完成匹配与排序，首屏只渲染第一页，其余结果滚动到底部时逐页追加
+                List<SearchResultItem> matched = searchContacts(keyword, currentVersion);
+                int initialCount = Math.min(PAGE_SIZE, matched.size());
+                data.addAll(matched.subList(0, initialCount));
+                contactResultRemainder = new ArrayList<>(matched.subList(initialCount, matched.size()));
 
                 if (outdatedVersionAndInterrupted(currentVersion)) {
                     return null;
@@ -183,11 +230,14 @@ public class SearchPanel extends ParentAvailablePanel {
                 if (outdatedVersionAndInterrupted(currentVersion)) {
                     return;
                 }
-
+                currentKeyWord = keyword;
+                currentMode = SearchMode.CONTACTS;
+                activeVersion = currentVersion;
                 //渲染搜索结果Panel
                 searchResultPanel.setData(data);
                 searchResultPanel.setKeyWord(keyword);
                 searchResultPanel.notifyDataSetChanged(false);
+                searchResultPanel.setHasMore(!contactResultRemainder.isEmpty());
                 searchResultPanel.getTipLabel().setVisible(false);
                 data.clear();
             }
@@ -205,151 +255,210 @@ public class SearchPanel extends ParentAvailablePanel {
 
 
     /**
-     * 搜索用户或房间
-     * @param key 关键词
-     * @param version 搜索版本 本次搜索未完成时另一次搜索开始，此时通过版本号终止本次搜索
+     * 注册消息、文件搜索入口的点击回调，只需注册一次
      */
-    private void searchUserOrRoom(String key, int version, List<SearchResultItem> data) {
-
-        //搜索通讯录
-        searchContacts(key, version, data);
-
-        if (!setSearchMessageOrFileListener) {
-            // 查找消息、文件
-            searchResultPanel.setSearchMessageOrFileListener(new SearchResultItemsAdapter.SearchMessageOrFileListener() {
-                @Override
-                public void onSearchMessage() {
-                    searchAndListMessage(searchTextField.getText());
-                }
-
-                @Override
-                public void onSearchFile() {
-                    searchAndListFile(searchTextField.getText());
-                }
-
-                @Override
-                public void onSearchContacts() {
-                    search();
-                }
-
-            });
-
-            setSearchMessageOrFileListener = true;
+    private void initSearchMessageOrFileListener() {
+        if (setSearchMessageOrFileListener) {
+            return;
         }
+        // 查找消息、文件
+        searchResultPanel.setSearchMessageOrFileListener(new SearchResultItemsAdapter.SearchMessageOrFileListener() {
+            @Override
+            public void onSearchMessage() {
+                searchAndListMessage(searchTextField.getText());
+            }
 
+            @Override
+            public void onSearchFile() {
+                searchAndListFile(searchTextField.getText());
+            }
+
+            @Override
+            public void onSearchContacts() {
+                search();
+            }
+
+        });
+
+        setSearchMessageOrFileListener = true;
     }
 
     /**
-     * 搜索并展示消息
+     * 加载更多搜索结果：按当前结果类型从对应数据源取下一页
+     */
+    private void loadMore() {
+        int version = activeVersion;
+        if (StringUtils.isEmpty(currentKeyWord) || version != searchVer.get()) {
+            searchResultPanel.onLoadMoreFinished();
+            return;
+        }
+        switch (currentMode) {
+            case CONTACTS -> appendContactsPage();
+            case MESSAGE -> loadMessagePage(version, false);
+            case FILE -> loadFilePage(version, false);
+        }
+    }
+
+    /**
+     * 追加联系人搜索的下一页（结果已在首次搜索时排好序，直接截取）
+     */
+    private void appendContactsPage() {
+        List<SearchResultItem> remainder = contactResultRemainder;
+        int count = Math.min(PAGE_SIZE, remainder.size());
+        if (count <= 0) {
+            searchResultPanel.setHasMore(false);
+            searchResultPanel.onLoadMoreFinished();
+            return;
+        }
+        List<SearchResultItem> page = new ArrayList<>(remainder.subList(0, count));
+        remainder.subList(0, count).clear();
+        searchResultPanel.appendData(page, !remainder.isEmpty());
+    }
+
+    /**
+     * 搜索并展示消息，首次加载第一页，滚动到底部时继续加载后续页
      *
-     * @param key
+     * @param key 关键词
      */
     private void searchAndListMessage(String key) {
+        currentKeyWord = key;
+        currentMode = SearchMode.MESSAGE;
+        messagePage = 0;
+        loadMessagePage(searchVer.get(), true);
+    }
 
-        new SwingWorker<>() {
-            //搜索数据库
-            final List<SearchResultItem> searchResultItems= new ArrayList<>();
+    /**
+     * 加载一页消息搜索结果
+     *
+     * @param version   搜索版本，版本变化则丢弃本次结果
+     * @param firstPage 是否为首屏（首屏会带上结果类型切换入口）
+     */
+    private void loadMessagePage(int version, boolean firstPage) {
+        String key = currentKeyWord;
+        int page = ++messagePage;
+        int offset = (page - 1) * PAGE_SIZE;
+        new SwingWorker<List<SearchResultItem>, Object>() {
             @Override
-            protected Object doInBackground() {
+            protected List<SearchResultItem> doInBackground() {
                 MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
-                List<Message> messages = messageMapper.selectPage(Page.of(1,20),Wrappers.<Message>lambdaQuery().like(Message::getPlaintext, key)
-                        .orderByDesc(Message::getPlaintext)).getRecords();
-                if (!messages.isEmpty()) {
-                    SearchResultItem item;
-                    for (Message msg : messages) {
-                        String content = msg.getPlaintext();
-
-                        item = new SearchResultItem(msg.getId(), content, SearchResultType.MESSAGE);
-                        item.setDateTime(msg.getMessageTime());
-                        item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToRemarkname() : msg.getFromRemarkname());
-                        if (StringUtils.isEmpty(item.getSender())) {
-                            item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToNickname() : msg.getFromNickname());
-                        }
-                        item.setTag(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToUsername() : msg.getFromUsername());
-                        item.setKey(key);
-                        searchResultItems.add(item);
+                List<Message> messages = messageMapper.searchMessageByKey(key, offset, PAGE_SIZE);
+                List<SearchResultItem> items = new ArrayList<>();
+                for (Message msg : messages) {
+                    SearchResultItem item = new SearchResultItem(msg.getId(), msg.getPlaintext(), SearchResultType.MESSAGE);
+                    item.setDateTime(msg.getMessageTime());
+                    item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToRemarkname() : msg.getFromRemarkname());
+                    if (StringUtils.isEmpty(item.getSender())) {
+                        item.setSender(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToNickname() : msg.getFromNickname());
                     }
+                    item.setTag(msg.getFromNickname().equals(Core.getNickName()) ? msg.getToUsername() : msg.getFromUsername());
+                    item.setKey(key);
+                    items.add(item);
                 }
-                return null;
+                return items;
             }
 
             @Override
             protected void done() {
-//                if (searchResultItems.isEmpty()) {
-//                    searchResultPanel.getTipLabel().setVisible(true);
-//                }else{
-//                    searchResultPanel.getTipLabel().setVisible(false);
-//                }
-                searchResultItems.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
-                searchResultItems.addFirst(new SearchResultItem("searchFile", "搜索 \"" + key + "\" 相关文件", SearchResultType.SEARCH_FILE));
-                //渲染搜索结果Panel
-                searchResultPanel.setData(searchResultItems);
-                searchResultPanel.setKeyWord(key);
-                searchResultPanel.notifyDataSetChanged(false);
-                super.done();
+                List<SearchResultItem> items;
+                try {
+                    items = get();
+                } catch (Exception e) {
+                    log.error("搜索消息失败：{}", e.getMessage(), e);
+                    items = new ArrayList<>();
+                }
+                if (version != searchVer.get() || currentMode != SearchMode.MESSAGE || page != messagePage) {
+                    return;
+                }
+                boolean hasMore = items.size() >= PAGE_SIZE;
+                if (firstPage) {
+                    items.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
+                    items.addFirst(new SearchResultItem("searchFile", "搜索 \"" + key + "\" 相关文件", SearchResultType.SEARCH_FILE));
+                    activeVersion = version;
+                    //渲染搜索结果Panel
+                    searchResultPanel.setData(items);
+                    searchResultPanel.setKeyWord(key);
+                    searchResultPanel.notifyDataSetChanged(false);
+                    searchResultPanel.setHasMore(hasMore);
+                    searchResultPanel.getTipLabel().setVisible(false);
+                } else {
+                    searchResultPanel.appendData(items, hasMore);
+                }
             }
         }.execute();
-
-
-
     }
 
     /**
-     * 搜索并展示文件
+     * 搜索并展示文件，首次加载第一页，滚动到底部时继续加载后续页
      *
      * @param key 搜索关键字
      */
     private void searchAndListFile(String key) {
-        new SwingWorker<>() {
+        currentKeyWord = key;
+        currentMode = SearchMode.FILE;
+        filePage = 0;
+        loadFilePage(searchVer.get(), true);
+    }
 
-            //搜索数据库
-            List<SearchResultItem> searchResultItems;
+    /**
+     * 加载一页文件搜索结果
+     *
+     * @param version   搜索版本，版本变化则丢弃本次结果
+     * @param firstPage 是否为首屏（首屏会带上结果类型切换入口）
+     */
+    private void loadFilePage(int version, boolean firstPage) {
+        String key = currentKeyWord;
+        int page = ++filePage;
+        int offset = (page - 1) * PAGE_SIZE;
+        new SwingWorker<List<SearchResultItem>, Object>() {
             @Override
-            protected Object doInBackground() throws Exception {
+            protected List<SearchResultItem> doInBackground() {
                 MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
-
-                List<Message> messages = messageMapper.searchFileByName(key);
-                if (messages.isEmpty()) {
-                    searchResultItems = new ArrayList<>();
-                } else {
-                    searchResultItems = messages.stream()
-                            .map(message -> new SearchResultItem(key, message.getPlaintext(),
-                                    SearchResultType.FILE,
-                                    message.getCreateTime(),
-                                    message instanceof AppMessage ? ((AppMessage)message).getFilePath():null))
-                            .collect(Collectors.toList());
-                }
-
-                return null;
+                List<Message> messages = messageMapper.searchFileByName(key, offset, PAGE_SIZE);
+                return new ArrayList<>(messages.stream()
+                        .map(message -> new SearchResultItem(key, message.getPlaintext(),
+                                SearchResultType.FILE,
+                                message.getCreateTime(),
+                                message instanceof AppMessage ? ((AppMessage) message).getFilePath() : null))
+                        .collect(Collectors.toList()));
             }
 
             @Override
             protected void done() {
-//                if (searchResultItems.isEmpty()) {
-//                    searchResultPanel.getTipLabel().setVisible(true);
-//                }else{
-//                    searchResultPanel.getTipLabel().setVisible(false);
-//                }
-                searchResultItems.addFirst(new SearchResultItem("searchAndListMessage", "搜索 \"" + key + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
-                searchResultItems.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
-                //渲染搜索结果Panel
-                searchResultPanel.setData(searchResultItems);
-                searchResultPanel.setKeyWord(key);
-                searchResultPanel.notifyDataSetChanged(false);
-                searchResultPanel.getTipLabel().setVisible(false);
-                super.done();
+                List<SearchResultItem> items;
+                try {
+                    items = get();
+                } catch (Exception e) {
+                    log.error("搜索文件失败：{}", e.getMessage(), e);
+                    items = new ArrayList<>();
+                }
+                if (version != searchVer.get() || currentMode != SearchMode.FILE || page != filePage) {
+                    return;
+                }
+                boolean hasMore = items.size() >= PAGE_SIZE;
+                if (firstPage) {
+                    items.addFirst(new SearchResultItem("searchAndListMessage", "搜索 \"" + key + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
+                    items.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
+                    activeVersion = version;
+                    //渲染搜索结果Panel
+                    searchResultPanel.setData(items);
+                    searchResultPanel.setKeyWord(key);
+                    searchResultPanel.notifyDataSetChanged(false);
+                    searchResultPanel.setHasMore(hasMore);
+                    searchResultPanel.getTipLabel().setVisible(false);
+                } else {
+                    searchResultPanel.appendData(items, hasMore);
+                }
             }
         }.execute();
-
-
     }
 
     /**
      * 搜索通讯录
      * @param keyWord 关键词
      * @param version 搜索版本 本次搜索未完成时另一次搜索开始，此时通过版本号终止本次搜索
+     * @return 全部匹配的联系人结果，已按匹配度倒序排列
      */
-    private void searchContacts(String keyWord, int version, List<SearchResultItem> data) {
+    private List<SearchResultItem> searchContacts(String keyWord, int version) {
         ;
         String keyWordLower = keyWord.toLowerCase();
         String keyWordPinyin = toPinyin(keyWord).toLowerCase();
@@ -444,10 +553,9 @@ public class SearchPanel extends ParentAvailablePanel {
                 })
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparingInt(SearchResultItem::getScore).reversed())
-                .limit(MAX_RESULT)
                 .toList();
 
-        data.addAll(results);
+        return results;
     }
     /**
      * 判断版本号是否过时以及线程是否终止

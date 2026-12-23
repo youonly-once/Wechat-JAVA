@@ -79,11 +79,22 @@ public interface MessageMapper extends BaseMapper<Message> {
             , @Param("nickName") String nickName, @Param("type") Integer type);
 
     /**
-     * 搜索文件
+     * 分页搜索文件
      * @param key 关键词
+     * @param offset 偏移量
+     * @param limit 每页数量
      * @return 消息列表
      */
-    List<Message> searchFileByName(String key);
+    List<Message> searchFileByName(@Param("key") String key, @Param("offset") int offset, @Param("limit") int limit);
+
+    /**
+     * 分页搜索消息内容
+     * @param key 关键词
+     * @param offset 偏移量
+     * @param limit 每页数量
+     * @return 消息列表
+     */
+    List<Message> searchMessageByKey(@Param("key") String key, @Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 按多个可选参数查询消息

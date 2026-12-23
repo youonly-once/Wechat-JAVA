@@ -50,6 +50,13 @@ public class ContactsSearchResultPanel extends SearchResultPanel {
         // 视口同样用列表底色，条目不足以铺满时下方空白不会露出默认灰
         resultItemsListView.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
         resultItemsListView.getViewport().setBackground(Colors.LEFT_WINDOW_BACKGROUND);
+        // 滚动到底部时动态加载下一页
+        resultItemsListView.setScrollListener((currValue, maxValue) -> {
+            int visibleAmount = resultItemsListView.getVerticalScrollBar().getVisibleAmount();
+            if (currValue + visibleAmount + resultItemsListView.getVerticalScrollBar().getUnitIncrement() >= maxValue) {
+                requestLoadMore();
+            }
+        });
         add(tipLabel, new GBC(0, 0).setFill(GBC.BOTH).setWeight(1, 1).setInsets(10, 0, 0, 0));
         add(resultItemsListView, new GBC(0, 1).setFill(GBC.BOTH).setWeight(1, 1000));
     }
@@ -58,6 +65,21 @@ public class ContactsSearchResultPanel extends SearchResultPanel {
     public void setData(List<SearchResultItem> data) {
         searchResultItems.clear();
         searchResultItems.addAll(data);
+        resetLoadMoreState();
+    }
+
+    /**
+     * 追加一页搜索结果，仅渲染新增的条目，不重建已有条目
+     */
+    @Override
+    public void appendData(List<SearchResultItem> data, boolean hasMore) {
+        if (data != null && !data.isEmpty()) {
+            int start = searchResultItems.size();
+            searchResultItems.addAll(data);
+            resultItemsListView.notifyItemAppend(start, data.size());
+        }
+        setHasMore(hasMore);
+        onLoadMoreFinished();
     }
 
     /**
@@ -66,6 +88,8 @@ public class ContactsSearchResultPanel extends SearchResultPanel {
     public void notifyDataSetChanged(boolean keepSize) {
 
         resultItemsListView.notifyDataSetChanged(keepSize);
+        // 新的搜索结果从顶部开始展示，避免沿用上一次的滚动位置误触发加载更多
+        resultItemsListView.getVerticalScrollBar().setValue(0);
     }
 
     public void setKeyWord(String keyWord) {

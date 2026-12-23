@@ -1282,8 +1282,18 @@
     from message
     where msg_type = 49
         and app_msg_type = 6
-        and plaintext like '%${key}%'
-order by create_time desc
+        and plaintext like CONCAT('%', #{key}, '%')
+order by create_time desc, id desc
+    limit #{offset}, #{limit}
+  </select>
+  <!-- 按关键词分页搜索消息内容，按消息时间倒序 -->
+  <select id="searchMessageByKey" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from message
+    where plaintext like CONCAT('%', #{key}, '%')
+    order by message_time desc, id desc
+    limit #{offset}, #{limit}
   </select>
   <!-- 按多个可选参数查询消息：参数在 params Map 中，不存在/为 null/空串时自动忽略，按 message_time 倒序 -->
   <select id="selectByParams" resultMap="BaseResultMap">
