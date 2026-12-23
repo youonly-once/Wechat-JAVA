@@ -241,7 +241,7 @@ public class SearchResultItemsAdapter extends BaseAdapter<SearchResultItemViewHo
         String content = item.getName();
 
         //********
-        int totalLen = 25;
+        int totalLen = 50;
         String key = item.getKey();
         int keyLen = key.length();
         int pre = (totalLen - keyLen) / 2 - 3; // 给...留空间

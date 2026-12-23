@@ -1,5 +1,7 @@
 package cn.shu.wechat.swing.components;
 
+import cn.shu.wechat.utils.EmojiImages;
+
 import javax.swing.*;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.Caret;
@@ -23,7 +25,7 @@ public class FallbackTextArea extends JTextArea {
         Font base = getFont();
         String text = getText();
         if (g == null || base == null || text == null || text.isEmpty()
-                || !FontFallback.needsFallback(base, text)) {
+                || (!FontFallback.needsFallback(base, text) && !EmojiImages.containsEmoji(text))) {
             super.paintComponent(g);
             return;
         }
@@ -52,6 +54,27 @@ public class FallbackTextArea extends JTextArea {
     }
 
     /**
+     * 该位置若是 emoji，返回它的彩色贴图；不是 emoji 或素材缺失时返回 null
+     */
+    private ImageIcon emojiIcon(String text, int index, Font base) {
+        String cluster = EmojiImages.clusterAt(text, index);
+        return cluster == null ? null : EmojiImages.icon(cluster, FontFallback.emojiSize(base));
+    }
+
+    /**
+     * 按行内坐标绘制 emoji 贴图
+     */
+    private void paintEmoji(Graphics2D g, Font base, int offset, ImageIcon emoji) {
+        Rectangle2D rect = viewRect(offset);
+        if (rect == null) {
+            return;
+        }
+        FontMetrics metrics = getFontMetrics(base);
+        FontFallback.drawEmoji(g, emoji, (int) Math.round(rect.getX()),
+                (int) Math.round(rect.getY() + metrics.getAscent()), metrics);
+    }
+
+    /**
      * 按字形覆盖情况分段绘制整段文本
      */
     private void paintText(Graphics2D g, Font base, String text) {
@@ -61,6 +84,13 @@ public class FallbackTextArea extends JTextArea {
             if (codePoint == '\n') {
                 // 换行本身没有字形
                 index++;
+                continue;
+            }
+            // emoji 走彩色贴图，不能交给字体绘制（Java2D 只能画单色轮廓）
+            ImageIcon emoji = emojiIcon(text, index, base);
+            if (emoji != null) {
+                paintEmoji(g, base, index, emoji);
+                index += EmojiImages.clusterLength(text, index);
                 continue;
             }
             boolean covered = base.canDisplay(codePoint);

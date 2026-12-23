@@ -1,6 +1,7 @@
 package cn.shu.wechat.swing.components;
 
 import cn.shu.wechat.swing.components.message.JIMSendTextPane;
+import cn.shu.wechat.utils.EmojiImages;
 import cn.shu.wechat.utils.EmojiUtil;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.HtmlTextUtil;
@@ -17,6 +18,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -238,12 +240,19 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
         for (Line line : lineList) {
             int length = doc.getLength();
             doc.insertString(length, line.getStr() + "\n", getCharacterAttributes());
-            int emojiLen = 0;
+            // 纯文本里已经移除了表情，回推插入位置时要把移除的字符数与已插入的图标数都补回来
+            int removedLen = 0;
+            int insertedCount = 0;
             for (EmojiInfo emojiInfo : line.getEmojiList()) {
-                ImageIcon rawIcon = EmojiUtil.getWeChatEmoji(this, emojiInfo.getName(), emojiSize, emojiSize);
+                ImageIcon rawIcon = EmojiUtil.isWeChatEmoji(emojiInfo.getName())
+                        ? EmojiUtil.getWeChatEmoji(this, emojiInfo.getName(), emojiSize, emojiSize)
+                        : EmojiImages.icon(emojiInfo.getName(), emojiSize);
+                if (rawIcon == null) {
+                    continue;
+                }
                 Icon icon = new CenteredImageIcon(rawIcon.getImage(), emojiSize, emojiSize, fontMetrics);
                 // 计算插入点
-                int insertPos = length + emojiInfo.getStart() - emojiLen;
+                int insertPos = length + emojiInfo.getStart() - removedLen + insertedCount;
 
                 // 插入图标占位符
                 SimpleAttributeSet iconAttr = new SimpleAttributeSet();
@@ -257,7 +266,8 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
                 StyleConstants.setForeground(spaceAttr, new Color(0, 0, 0, 0)); // 完全透明
                 doc.insertString(insertPos + 1, "", spaceAttr);
 
-                emojiLen += (emojiInfo.getName().length() - 1) + 1; // 每插入一个图标，占用一个字符长度
+                removedLen += emojiInfo.getName().length();
+                insertedCount++;
             }
 
         }
@@ -312,8 +322,8 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
         while (emojiMatcher.find()) {
             String code = emojiMatcher.group();
             if (EmojiUtil.isRecognizableEmoji(this, code)) {
-                int start = matcher.start();  // 当前匹配起始索引
-                int end = matcher.end();
+                int start = emojiMatcher.start();  // 当前匹配起始索引
+                int end = emojiMatcher.end();
                 emojiList.add(EmojiInfo.builder()
                         .name(code)
                         .start(start).end(end).build());
@@ -321,9 +331,31 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
                 existEmoji = true;
             }
         }
+
+        // Unicode emoji：字体只能画单色轮廓，这里换成彩色素材贴图
+        int index = 0;
+        int iconCount = 0;
+        while (index < src.length()) {
+            String cluster = EmojiImages.clusterAt(src, index);
+            if (cluster != null && EmojiImages.icon(cluster, emojiSize) != null) {
+                emojiList.add(EmojiInfo.builder()
+                        .name(cluster)
+                        .start(index).end(index + cluster.length()).build());
+                plainText = plainText.replace(cluster, "");
+                index += cluster.length();
+                iconCount++;
+            } else {
+                index += Character.charCount(src.codePointAt(index));
+            }
+        }
+        if (iconCount > 0) {
+            existEmoji = true;
+        }
         if (existEmoji) {
             this.existEmoji = true;
         }
+        // 插入图标时按顺序回推下标，必须保证列表与文本中的出现顺序一致
+        emojiList.sort(Comparator.comparingInt(EmojiInfo::getStart));
         int lineWidth = getTextWidth(plainText);
 
         if (lineWidth > 0) isAllEmoji = false;

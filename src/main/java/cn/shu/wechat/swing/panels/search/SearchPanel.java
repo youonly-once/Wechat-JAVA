@@ -1,5 +1,6 @@
 package cn.shu.wechat.swing.panels.search;
 
+import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.constant.SearchResultType;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
@@ -10,8 +11,10 @@ import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.swing.adapter.search.SearchResultItemsAdapter;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
+import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.RCSearchTextField;
 import cn.shu.wechat.swing.panels.ParentAvailablePanel;
+import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.utils.CharacterParser;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.SpringContextHolder;
@@ -24,8 +27,12 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.awt.event.ItemEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 import java.util.Timer;
 import java.util.*;
@@ -101,10 +108,26 @@ public class SearchPanel extends ParentAvailablePanel {
     @Setter
     private Collection<Contacts> searchList;
 
+    /**
+     * 是否展示“只搜索当前联系人消息”开关
+     */
+    private final boolean roomFilterSupported;
+
+    /**
+     * “只搜索当前联系人消息”开关，选中时消息搜索结果限定在当前打开的聊天联系人内
+     */
+    private JToggleButton roomFilterButton;
+
     public SearchPanel(JPanel parent, SearchResultPanel searchResultPanel, Collection<Contacts> searchList) {
+        this(parent, searchResultPanel, searchList, false);
+    }
+
+    public SearchPanel(JPanel parent, SearchResultPanel searchResultPanel, Collection<Contacts> searchList,
+                       boolean roomFilterSupported) {
         super(parent);
         this.searchResultPanel = searchResultPanel;
         this.searchList = searchList;
+        this.roomFilterSupported = roomFilterSupported;
         initComponent();
         initView();
         setListeners();
@@ -116,6 +139,9 @@ public class SearchPanel extends ParentAvailablePanel {
         searchTextField = new RCSearchTextField();
         searchTextField.setFont(FontUtil.getDefaultFont(16));
         searchTextField.setForeground(Colors.DARK);
+        if (roomFilterSupported) {
+            roomFilterButton = new RoomFilterButton();
+        }
     }
 
     private void initView() {
@@ -124,8 +150,107 @@ public class SearchPanel extends ParentAvailablePanel {
         this.add(searchTextField, new GBC(0, 0)
                 .setFill(GBC.HORIZONTAL)
                 .setWeight(1, 1)
-                .setInsets(10, 15, 10, 15)
+                .setInsets(10, 15, 10, roomFilterSupported ? 8 : 15)
         );
+        if (roomFilterButton != null) {
+            this.add(roomFilterButton, new GBC(1, 0)
+                    .setAnchor(GBC.CENTER)
+                    .setFill(GBC.NONE)
+                    .setWeight(0, 0)
+                    .setInsets(10, 0, 10, 15)
+            );
+        }
+    }
+
+    /**
+     * 开启后消息搜索结果只包含当前打开的聊天联系人的消息
+     */
+    private boolean isRoomFilterOn() {
+        return roomFilterButton != null && roomFilterButton.isSelected();
+    }
+
+    /**
+     * 当前打开的聊天联系人的会话标识，与聊天记录查询一致：UserName、备注名、昵称
+     *
+     * @return 没有打开的聊天时返回 null
+     */
+    private RoomScope currentRoomScope() {
+        String roomId = ChatPanelContainer.getCurrRoomId();
+        if (StringUtils.isEmpty(roomId)) {
+            return null;
+        }
+        Contacts contacts = Core.getMemberMap().get(roomId);
+        return new RoomScope(roomId,
+                ContactsTools.getContactRemarkNameByUserName(contacts),
+                ContactsTools.getContactNickNameByUserName(contacts));
+    }
+
+    /**
+     * 限定搜索的会话标识
+     */
+    private record RoomScope(String userName, String remarkName, String nickName) {
+    }
+
+    /**
+     * 搜索范围开关：选中时只搜索当前聊天联系人内的消息
+     */
+    private class RoomFilterButton extends JToggleButton {
+        private static final int ARC = 12;
+        private static final int ICON_SIZE = 18;
+        private boolean hover;
+
+        RoomFilterButton() {
+            super(LineIcons.contacts(ICON_SIZE));
+            setSelectedIcon(LineIcons.contactsActive(ICON_SIZE));
+            setToolTipText("只搜索当前联系人内的消息");
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setBorder(BorderFactory.createEmptyBorder());
+            setCursor(new Cursor(Cursor.HAND_CURSOR));
+            int size = ICON_SIZE + 8;
+            setPreferredSize(new Dimension(size, size));
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    repaint();
+                }
+            });
+            addItemListener(e -> {
+                if (e.getStateChange() == ItemEvent.SELECTED || e.getStateChange() == ItemEvent.DESELECTED) {
+                    // 切换搜索范围后按当前关键词重新搜索
+                    search();
+                }
+            });
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Color background = null;
+            if (isSelected()) {
+                background = new Color(Colors.MAIN_COLOR.getRed(), Colors.MAIN_COLOR.getGreen(),
+                        Colors.MAIN_COLOR.getBlue(), 34);
+            } else if (hover) {
+                background = new Color(Colors.DARK.getRed(), Colors.DARK.getGreen(),
+                        Colors.DARK.getBlue(), 18);
+            }
+            if (background != null) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(background);
+                g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), ARC, ARC));
+                g2.dispose();
+            }
+            super.paintComponent(g);
+        }
     }
 
 
@@ -200,9 +325,14 @@ public class SearchPanel extends ParentAvailablePanel {
             // 请求中断
             swingWorker.cancel(true);
         }
+        //当前搜索版本
+        final int currentVersion = searchVer.incrementAndGet();
+        if (isRoomFilterOn()) {
+            // 只搜索当前联系人的消息，不再做联系人匹配
+            searchRoomMessages(keyword, currentVersion);
+            return;
+        }
         swingWorker = new SwingWorker<>() {
-            //当前搜索版本
-            final int currentVersion = searchVer.incrementAndGet();
             private List<SearchResultItem> data = new ArrayList<>();
 
             @Override
@@ -244,6 +374,20 @@ public class SearchPanel extends ParentAvailablePanel {
         };
         //延迟调用 防抖
         debounce.debounce(swingWorker);
+    }
+
+    /**
+     * 只搜索当前打开的聊天联系人的消息
+     *
+     * @param keyword 关键词
+     * @param version 搜索版本
+     */
+    private void searchRoomMessages(String keyword, int version) {
+        currentKeyWord = keyword;
+        currentMode = SearchMode.MESSAGE;
+        messagePage = 0;
+        // 与联系人搜索共用防抖，避免逐字触发数据库查询
+        debounce.debounce(() -> loadMessagePage(version, true));
     }
 
     /**
@@ -337,11 +481,23 @@ public class SearchPanel extends ParentAvailablePanel {
         String key = currentKeyWord;
         int page = ++messagePage;
         int offset = (page - 1) * PAGE_SIZE;
+        // 开启搜索范围开关时，只取当前打开的聊天联系人的消息
+        final boolean roomFiltered = isRoomFilterOn();
+        final RoomScope roomScope = roomFiltered ? currentRoomScope() : null;
+        // 会话判断与聊天记录查询保持一致：roomId、备注名、昵称联合判断
+        final String userName = roomScope == null ? null : roomScope.userName();
+        final String remarkName = roomScope == null ? null : roomScope.remarkName();
+        final String nickName = roomScope == null ? null : roomScope.nickName();
         new SwingWorker<List<SearchResultItem>, Object>() {
             @Override
             protected List<SearchResultItem> doInBackground() {
+                if (roomFiltered && StringUtils.isEmpty(userName)) {
+                    // 没有打开的聊天，限定搜索时无结果
+                    return new ArrayList<>();
+                }
                 MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
-                List<Message> messages = messageMapper.searchMessageByKey(key, offset, PAGE_SIZE);
+                List<Message> messages = messageMapper.searchMessageByKey(key, userName, remarkName,
+                        nickName, offset, PAGE_SIZE);
                 List<SearchResultItem> items = new ArrayList<>();
                 for (Message msg : messages) {
                     SearchResultItem item = new SearchResultItem(msg.getId(), msg.getPlaintext(), SearchResultType.MESSAGE);
@@ -371,7 +527,10 @@ public class SearchPanel extends ParentAvailablePanel {
                 }
                 boolean hasMore = items.size() >= PAGE_SIZE;
                 if (firstPage) {
-                    items.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
+                    // 限定在单个联系人内搜索时只保留文件搜索入口，联系人搜索入口会被限定范围覆盖
+                    if (!roomFiltered) {
+                        items.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
+                    }
                     items.addFirst(new SearchResultItem("searchFile", "搜索 \"" + key + "\" 相关文件", SearchResultType.SEARCH_FILE));
                     activeVersion = version;
                     //渲染搜索结果Panel
@@ -409,11 +568,23 @@ public class SearchPanel extends ParentAvailablePanel {
         String key = currentKeyWord;
         int page = ++filePage;
         int offset = (page - 1) * PAGE_SIZE;
+        // 开启搜索范围开关时，只取当前打开的聊天联系人的文件
+        final boolean roomFiltered = isRoomFilterOn();
+        final RoomScope roomScope = roomFiltered ? currentRoomScope() : null;
+        // 会话判断与聊天记录查询保持一致：roomId、备注名、昵称联合判断
+        final String userName = roomScope == null ? null : roomScope.userName();
+        final String remarkName = roomScope == null ? null : roomScope.remarkName();
+        final String nickName = roomScope == null ? null : roomScope.nickName();
         new SwingWorker<List<SearchResultItem>, Object>() {
             @Override
             protected List<SearchResultItem> doInBackground() {
+                if (roomFiltered && StringUtils.isEmpty(userName)) {
+                    // 没有打开的聊天，限定搜索时无结果
+                    return new ArrayList<>();
+                }
                 MessageMapper messageMapper = SpringContextHolder.getBean(MessageMapper.class);
-                List<Message> messages = messageMapper.searchFileByName(key, offset, PAGE_SIZE);
+                List<Message> messages = messageMapper.searchFileByName(key, userName, remarkName,
+                        nickName, offset, PAGE_SIZE);
                 return new ArrayList<>(messages.stream()
                         .map(message -> new SearchResultItem(key, message.getPlaintext(),
                                 SearchResultType.FILE,
@@ -436,8 +607,11 @@ public class SearchPanel extends ParentAvailablePanel {
                 }
                 boolean hasMore = items.size() >= PAGE_SIZE;
                 if (firstPage) {
+                    // 限定在单个联系人内搜索时只保留消息搜索入口，联系人搜索入口会被限定范围覆盖
                     items.addFirst(new SearchResultItem("searchAndListMessage", "搜索 \"" + key + "\" 相关消息", SearchResultType.SEARCH_MESSAGE));
-                    items.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
+                    if (!roomFiltered) {
+                        items.addFirst(new SearchResultItem("searchContacts", "搜索 \"" + key + "\" 联系人", SearchResultType.SEARCH_CONTACTS));
+                    }
                     activeVersion = version;
                     //渲染搜索结果Panel
                     searchResultPanel.setData(items);
@@ -593,6 +767,13 @@ public class SearchPanel extends ParentAvailablePanel {
          * 每次调用都会重置定时器，延迟 delayMs 后执行 task
          */
         public synchronized <T, V> void debounce(SwingWorker<T, V> task) {
+            debounce((Runnable) task::execute);
+        }
+
+        /**
+         * 每次调用都会重置定时器，延迟 delayMs 后执行 task
+         */
+        public synchronized void debounce(Runnable task) {
             if (timer != null) {
                 timer.cancel();
             }
@@ -600,7 +781,7 @@ public class SearchPanel extends ParentAvailablePanel {
             timer.schedule(new TimerTask() {
                 @Override
                 public void run() {
-                    task.execute();
+                    task.run();
                 }
             }, delayMs);
         }

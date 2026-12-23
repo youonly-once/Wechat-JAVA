@@ -1,5 +1,8 @@
 package cn.shu.wechat.swing.components;
 
+import cn.shu.wechat.utils.EmojiImages;
+
+import javax.swing.*;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
@@ -121,7 +124,8 @@ public final class FontFallback {
         if (text == null || text.isEmpty()) {
             return;
         }
-        if (!needsFallback(base, text)) {
+        // emoji 不能交给字体绘制（Java2D 只能画单色轮廓），有彩色素材时也必须走下面的分段绘制
+        if (!needsFallback(base, text) && !EmojiImages.containsEmoji(text)) {
             g.setColor(color);
             g.drawString(text, x, y);
             return;
@@ -132,8 +136,19 @@ public final class FontFallback {
         g2.setColor(color);
         int cursorX = x;
         int index = 0;
+        FontMetrics baseMetrics = null;
         while (index < text.length()) {
             int codePoint = text.codePointAt(index);
+            ImageIcon emoji = emojiIcon(text, index, base);
+            if (emoji != null) {
+                if (baseMetrics == null) {
+                    baseMetrics = g2.getFontMetrics(base);
+                }
+                drawEmoji(g2, emoji, cursorX, y, baseMetrics);
+                cursorX += emoji.getIconWidth();
+                index += EmojiImages.clusterLength(text, index);
+                continue;
+            }
             boolean covered = base.canDisplay(codePoint);
             // 把覆盖情况相同的连续字符归为一段，减少绘制次数
             int runEnd = index + Character.charCount(codePoint);
@@ -155,6 +170,38 @@ public final class FontFallback {
     }
 
     /**
+     * 该位置若是 emoji，返回它的彩色贴图；不是 emoji 或素材缺失时返回 null
+     */
+    private static ImageIcon emojiIcon(String text, int index, Font base) {
+        if (base == null) {
+            return null;
+        }
+        String cluster = EmojiImages.clusterAt(text, index);
+        return cluster == null ? null : EmojiImages.icon(cluster, emojiSize(base));
+    }
+
+    /**
+     * emoji 贴图尺寸：与字号保持一致，最小 12px
+     */
+    public static int emojiSize(Font base) {
+        return Math.max(12, Math.round(base.getSize2D()));
+    }
+
+    /**
+     * 把 emoji 贴图按基线对齐，垂直方向在整行文字高度内居中
+     *
+     * @param g2       绘图上下文
+     * @param icon     emoji 贴图
+     * @param x        起始 x 坐标
+     * @param baseline 基线 y 坐标
+     * @param fm       该行文字的字体度量
+     */
+    public static void drawEmoji(Graphics2D g2, ImageIcon icon, int x, int baseline, FontMetrics fm) {
+        int drawY = baseline - fm.getAscent() + (fm.getHeight() - icon.getIconHeight()) / 2;
+        g2.drawImage(icon.getImage(), x, drawY, icon.getIconWidth(), icon.getIconHeight(), null);
+    }
+
+    /**
      * 按回退规则计算文本的绘制宽度，分段方式与 {@link #paintString} 保持一致。
      * 调用方需保证文本里确实存在缺字形字符（已通过 needsFallback 判断）
      *
@@ -171,6 +218,12 @@ public final class FontFallback {
         int index = 0;
         while (index < text.length()) {
             int codePoint = text.codePointAt(index);
+            ImageIcon emoji = emojiIcon(text, index, base);
+            if (emoji != null) {
+                width += emoji.getIconWidth();
+                index += EmojiImages.clusterLength(text, index);
+                continue;
+            }
             boolean covered = base.canDisplay(codePoint);
             int runEnd = index + Character.charCount(codePoint);
             while (runEnd < text.length()) {

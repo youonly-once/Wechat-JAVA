@@ -1276,6 +1276,7 @@
     order by message_time desc
     limit #{start},#{end}
   </select>
+  <!-- 按关键词分页搜索文件；限定会话时与聊天记录查询保持一致，用 roomId、备注名、昵称联合判断 -->
   <select id="searchFileByName"  resultMap="BaseResultMap">
     select
     <include refid="Base_Column_List"/>
@@ -1283,15 +1284,44 @@
     where msg_type = 49
         and app_msg_type = 6
         and plaintext like CONCAT('%', #{key}, '%')
+    <if test="userName != null and userName != ''">
+      and (
+      from_username = #{userName,jdbcType=VARCHAR}
+      or to_username = #{userName,jdbcType=VARCHAR}
+      <if test="remarkName != null and remarkName != ''">
+        or to_remarkname = #{remarkName,jdbcType=VARCHAR}
+        or from_remarkname = #{remarkName,jdbcType=VARCHAR}
+      </if>
+      <if test="nickName != null and nickName != ''">
+        or to_nickname = #{nickName,jdbcType=VARCHAR}
+        or from_nickname = #{nickName,jdbcType=VARCHAR}
+      </if>
+      )
+    </if>
 order by create_time desc, id desc
     limit #{offset}, #{limit}
   </select>
-  <!-- 按关键词分页搜索消息内容，按消息时间倒序 -->
+  <!-- 按关键词分页搜索消息内容，按消息时间倒序；
+       限定会话时与聊天记录查询保持一致，用 roomId、备注名、昵称联合判断 -->
   <select id="searchMessageByKey" resultMap="BaseResultMap">
     select
     <include refid="Base_Column_List"/>
     from message
     where plaintext like CONCAT('%', #{key}, '%')
+    <if test="userName != null and userName != ''">
+      and (
+      from_username = #{userName,jdbcType=VARCHAR}
+      or to_username = #{userName,jdbcType=VARCHAR}
+      <if test="remarkName != null and remarkName != ''">
+        or to_remarkname = #{remarkName,jdbcType=VARCHAR}
+        or from_remarkname = #{remarkName,jdbcType=VARCHAR}
+      </if>
+      <if test="nickName != null and nickName != ''">
+        or to_nickname = #{nickName,jdbcType=VARCHAR}
+        or from_nickname = #{nickName,jdbcType=VARCHAR}
+      </if>
+      )
+    </if>
     order by message_time desc, id desc
     limit #{offset}, #{limit}
   </select>

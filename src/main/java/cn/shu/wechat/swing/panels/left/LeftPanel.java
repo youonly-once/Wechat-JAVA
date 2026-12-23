@@ -59,7 +59,8 @@ public class LeftPanel extends JPanel {
         //搜索结果panel
         searchResultPanel = new ContactsSearchResultPanel(leftTabContentPanel, SEARCH);
 
-        searchPanel = new SearchPanel(this, searchResultPanel, Core.getMemberMap().values());
+        // 主窗口搜索框右侧提供“只搜索当前联系人消息”开关
+        searchPanel = new SearchPanel(this, searchResultPanel, Core.getMemberMap().values(), true);
     }
 
     private void initView() {

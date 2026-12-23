@@ -81,20 +81,34 @@ public interface MessageMapper extends BaseMapper<Message> {
     /**
      * 分页搜索文件
      * @param key 关键词
+     * @param userName 限定会话的UserName（为空时不限会话）
+     * @param remarkName 限定会话的备注名，与聊天记录查询一致，用于兼容历史数据
+     * @param nickName 限定会话的昵称，与聊天记录查询一致，用于兼容历史数据
      * @param offset 偏移量
      * @param limit 每页数量
      * @return 消息列表
      */
-    List<Message> searchFileByName(@Param("key") String key, @Param("offset") int offset, @Param("limit") int limit);
+    List<Message> searchFileByName(@Param("key") String key
+            , @Param("userName") String userName
+            , @Param("remarkName") String remarkName
+            , @Param("nickName") String nickName
+            , @Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 分页搜索消息内容
      * @param key 关键词
+     * @param userName 限定会话的UserName（为空时不限会话）
+     * @param remarkName 限定会话的备注名，与聊天记录查询一致，用于兼容历史数据
+     * @param nickName 限定会话的昵称，与聊天记录查询一致，用于兼容历史数据
      * @param offset 偏移量
      * @param limit 每页数量
      * @return 消息列表
      */
-    List<Message> searchMessageByKey(@Param("key") String key, @Param("offset") int offset, @Param("limit") int limit);
+    List<Message> searchMessageByKey(@Param("key") String key
+            , @Param("userName") String userName
+            , @Param("remarkName") String remarkName
+            , @Param("nickName") String nickName
+            , @Param("offset") int offset, @Param("limit") int limit);
 
     /**
      * 按多个可选参数查询消息

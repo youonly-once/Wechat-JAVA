@@ -2,6 +2,7 @@ package cn.shu.wechat.swing.adapter.room;
 
 import cn.shu.wechat.swing.adapter.ViewHolder;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.UnreadBadgeLabel;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
@@ -138,14 +139,20 @@ public class RoomItemViewHolder extends ViewHolder {
 
         JPanel rightPanel = new JPanel(new BorderLayout());
         rightPanel.setOpaque(false);
-        rightPanel.setBorder(new javax.swing.border.EmptyBorder(10, 6, 7, 0));
+        rightPanel.setBorder(new javax.swing.border.EmptyBorder(10, 6, 10, 0));
         rightPanel.add(time, BorderLayout.NORTH);
 
         JPanel badgePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         badgePanel.setOpaque(false);
         badgePanel.add(mutePoint);
         badgePanel.add(unreadCount);
-        rightPanel.add(badgePanel, BorderLayout.EAST);
+
+        // 角标区占满时间下方的剩余空间，并让静音点/未读角标在其中垂直居中：
+        // FlowLayout 的行固定贴在容器顶部，直接作为 CENTER 会让角标紧挨时间、下方留空
+        JPanel badgeWrapper = new JPanel(new GridBagLayout());
+        badgeWrapper.setOpaque(false);
+        badgeWrapper.add(badgePanel, new GBC(0, 0).setWeight(1, 1).setAnchor(GBC.EAST));
+        rightPanel.add(badgeWrapper, BorderLayout.CENTER);
 
         add(avatar, BorderLayout.WEST);
         add(centerPanel, BorderLayout.CENTER);
