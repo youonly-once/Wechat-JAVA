@@ -8,6 +8,7 @@ import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.IconUtil;
 
 import javax.swing.*;
+import javax.swing.border.LineBorder;
 import java.awt.*;
 
 /**
@@ -146,7 +147,7 @@ public class RoomItemViewHolder extends ViewHolder {
         badgePanel.setOpaque(false);
         badgePanel.add(mutePoint);
         badgePanel.add(unreadCount);
-
+        badgePanel.setBorder(new javax.swing.border.EmptyBorder(8, 0, 0, 0));
         // 角标区占满时间下方的剩余空间，并让静音点/未读角标在其中垂直居中：
         // FlowLayout 的行固定贴在容器顶部，直接作为 CENTER 会让角标紧挨时间、下方留空
         JPanel badgeWrapper = new JPanel(new GridBagLayout());
