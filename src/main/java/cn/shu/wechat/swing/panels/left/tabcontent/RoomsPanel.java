@@ -211,7 +211,11 @@ public class RoomsPanel extends ParentAvailablePanel {
             }
             String latestMsg = latest.getPlaintext();
             if (ContactsTools.isRoomContact(roomId)){
-                latestMsg = latest.getFromMemberOfGroupDisplayname()+"："+latestMsg;
+                if (latest.getIsSend()){
+                    latestMsg = "我："+latestMsg;
+                }else{
+                    latestMsg = latest.getFromMemberOfGroupDisplayname()+"："+latestMsg;
+                }
             }
             LocalDateTime time = latest.getMessageTime();
             String finalLatestMsg = latestMsg;

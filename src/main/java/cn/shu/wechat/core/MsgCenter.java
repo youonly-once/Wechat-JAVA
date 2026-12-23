@@ -193,7 +193,10 @@ public class MsgCenter {
                 msgUnReadCount = 0;
                 isFlashingTray = false;
                 newMsgLabel =false;
-                previewLastMsg =  message.getPlaintext();
+                previewLastMsg = message.getPlaintext();
+                if (message.getToUsername().startsWith("@@")) {
+                    previewLastMsg = "我: "+previewLastMsg;
+                }
                 userName = message.getToUsername();
 
             } else {
