@@ -65,10 +65,10 @@ public class WechatMessageTools {
      * @param content 文本内容
      * @return 执行结果说明
      */
-    @Tool(name = "sendTextMessage", description = "向指定微信联系人或群聊发送一条文本消息，接收对象可用备注名、群名称或微信UserName，发送内容末尾会自动追加【AI自动回复】标记")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送一条文本消息，接收对象可用备注名、群名称或微信UserName，发送内容末尾会自动追加【AI自动回复】标记")
+    @Tool(name = "sendTextMessage", description = "向指定微信联系人或群聊发送一条文本消息，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送内容末尾会自动追加【AI自动回复】标记")
+    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送一条文本消息，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送内容末尾会自动追加【AI自动回复】标记")
     public String sendTextMessage(
-            @ToolParam(description = "接收对象：联系人备注名、群名称或微信UserName") String to,
+            @ToolParam(description = "接收对象：联系人备注名、群名称或以@或@开头的微信用户唯一id") String to,
             @ToolParam(description = "消息内容") String content) {
         return sendText(to, content);
     }
@@ -80,10 +80,10 @@ public class WechatMessageTools {
      * @param imagePath 本地图片绝对路径
      * @return 执行结果说明
      */
-    @Tool(name = "sendImageMessage", description = "向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
+    @Tool(name = "sendImageMessage", description = "向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
+    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
     public String sendImageMessage(
-            @ToolParam(description = "接收对象：联系人备注名、群名称或微信UserName") String to,
+            @ToolParam(description = "接收对象：联系人备注名、群名称或以@或@开头的微信用户唯一i") String to,
             @ToolParam(description = "本地图片文件的绝对路径") String imagePath) {
         String userName = resolveUserName(to);
         if (userName == null) {
@@ -106,10 +106,10 @@ public class WechatMessageTools {
      * @param filePath 本地文件绝对路径
      * @return 执行结果说明
      */
-    @Tool(name = "sendFileMessage", description = "向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或微信UserName，发送后会补发一条【AI自动回复】文本")
+    @Tool(name = "sendFileMessage", description = "向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
+    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
     public String sendFileMessage(
-            @ToolParam(description = "接收对象：联系人备注名、群名称或微信UserName") String to,
+            @ToolParam(description = "接收对象：联系人备注名、群名称或以@或@开头的微信用户唯一i") String to,
             @ToolParam(description = "本地文件的绝对路径") String filePath) {
         String userName = resolveUserName(to);
         if (userName == null) {
@@ -147,9 +147,9 @@ public class WechatMessageTools {
      * @param count 查询条数，取值范围 1-100
      * @return 历史消息文本，查询失败时返回失败原因
      */
-    @Tool(name = "queryHistoryMessages", description = "查询与指定微信联系人或群聊的历史消息记录，按时间倒序返回，接收对象可用备注名、群名称或微信UserName，图片/语音等非文本消息以占位符表示")
+    @Tool(name = "queryHistoryMessages", description = "查询与指定微信联系人或群聊的历史消息记录，按时间倒序返回，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，图片/语音等非文本消息以占位符表示")
     public List<Map<String, Object>> queryHistoryMessages(
-            @ToolParam(description = "聊天对象：联系人备注名、群名称或微信UserName") String name,
+            @ToolParam(description = "聊天对象：联系人备注名、群名称或以@或@开头的微信用户唯一i") String name,
             @ToolParam(description = "查询的消息条数，取值范围 1-100") int count) {
         String userName = resolveUserName(name);
         if (userName == null) {

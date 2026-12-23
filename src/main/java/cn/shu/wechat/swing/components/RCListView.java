@@ -57,7 +57,7 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
 
     private boolean scrollAttachMouseListener = false;
 
-    private boolean messageLoading = false;
+    private boolean loading = false;
 
     private long lastWheelTime = 0;
 
@@ -250,10 +250,10 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
                 // 所以只让scrollBar释放的时候触发这个回调
                 // !scrollToBottom 这个条件保证在自动滚动到底部之前，不会调用此回调
                 //初始的时候才会调用  滑动滚动条会调用
-                if (evt.getValue() == 0 && evt.getValue() != lastScrollValue && scrollToTopListener != null && !scrollBarPressed && !scrollToBottom && !messageLoading) {
-                    messageLoading = true;
+                if (evt.getValue() == 0 && evt.getValue() != lastScrollValue && scrollToTopListener != null && !scrollBarPressed && !scrollToBottom && !loading) {
+                    loading = true;
                     scrollToTopListener.onScrollToTop();
-                    messageLoading = false;
+                    loading = false;
                 }
 
                 if (evt.getAdjustmentType() == AdjustmentEvent.TRACK && scrollToBottom) {
@@ -285,7 +285,7 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
             @Override
             public void mouseWheelMoved(MouseWheelEvent e) {
                 // 如果两次鼠标滚轮间隔小于1秒，则忽略
-                if (System.currentTimeMillis() - lastWheelTime < 100 || messageLoading) {
+                if (System.currentTimeMillis() - lastWheelTime < 100 || loading) {
                     lastWheelTime = System.currentTimeMillis();
                     return;
                 }
@@ -295,9 +295,9 @@ public class RCListView<T extends ViewHolder, M extends BaseAdapter<T>> extends 
                     //滚轮滑动会调用
                     System.out.println("鼠标滚轮到顶，自动加载");
                     if (scrollToTopListener != null) {
-                        messageLoading = true;
+                        loading = true;
                         scrollToTopListener.onScrollToTop();
-                        messageLoading = false;
+                        loading = false;
                     }
 
                 }

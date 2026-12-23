@@ -28,6 +28,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Created by 舒新胜 on 07/06/2017.
@@ -71,6 +72,11 @@ public class ChatMembersPanel extends ParentAvailablePanel {
      */
     private volatile boolean isUpdatingUI = false;
 
+    public static final int initialCount = 40;
+
+    private final AtomicInteger loadedCount = new AtomicInteger(0);
+
+
     public ChatMembersPanel(JPanel parent, String roomId) {
         super(parent);
         this.roomId = roomId;
@@ -88,8 +94,27 @@ public class ChatMembersPanel extends ParentAvailablePanel {
         listView.setScrollBarColor(Colors.SCROLL_BAR_THUMB, Colors.WINDOW_BACKGROUND);
         listView.setContentPanelBackground(Colors.CARD_BACKGROUND);
         listView.getContentPanel().setBackground(Colors.CARD_BACKGROUND);
-        listView.getContentPanel().setLayout(new GridLayout(0, 6, 0, 6));
+        listView.getContentPanel().setLayout(new GridLayout(0, 5, 10, 10));
         listView.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        //滑轮滚动逐步加载
+        listView.setScrollListener((currValue, maxValue) -> {
+            int visibleAmount = listView.getVerticalScrollBar().getVisibleAmount();
+
+            int count = initialCount;
+            if (loadedCount.get() + count >= members.size()) {
+                count = members.size() - loadedCount.get();
+            }
+            if (count <= 0) {
+                return;
+            }
+            //到底了
+            if (currValue + visibleAmount + listView.getVerticalScrollBar().getUnitIncrement() >= maxValue) {
+                listView.notifyItemAppend(loadedCount.getAndAdd(count), count);
+                listView.getVerticalScrollBar().setValue(currValue - 50);
+            }
+
+
+        });
         operationPanel.setPreferredSize(new Dimension(60, 80));
         operationPanel.setBackground(Colors.CARD_BACKGROUND);
 
@@ -105,7 +130,7 @@ public class ChatMembersPanel extends ParentAvailablePanel {
         operationPanel.add(leaveButton);
 
         setLayout(new GridBagLayout());
-        add(listView, new GBC(0, 0).setFill(GBC.BOTH).setWeight(1, 1000));
+        add(listView, new GBC(0, 0).setFill(GBC.BOTH).setWeight(1, 1000).setInsets(10, 10, 5, 10));
         add(operationPanel, new GBC(0, 1).setFill(GBC.BOTH).setWeight(1, 1).setInsets(10, 0, 5, 0));
         adapter = new RoomMembersAdapter(members);
         listView.setAdapter(adapter);
@@ -118,43 +143,21 @@ public class ChatMembersPanel extends ParentAvailablePanel {
         }
         isUpdatingUI = true;
         ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-            List<Contacts> memberlist = new ArrayList<>();
             try {
                 DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-                objectDownloadTask.setTaskId("WebWxBatchGetContact:" + roomId);
                 objectDownloadTask.setType(DownloadType.GetBatchContacts);
                 objectDownloadTask.setGroupName(roomId);
                 DownloadManager.submitAwait(objectDownloadTask);
-                memberlist = Core.getMemberMap().get(roomId).getMemberlist();
+                List<Contacts> memberlist = Core.getMemberMap().get(roomId).getMemberlist();
+                processGroupExtra(memberlist);
+                SwingUtilities.invokeLater(this::updateUi);
             } catch (Exception e) {
                 log.error(e.getMessage(), e);
-                List<Contacts> finalMemberlist = memberlist;
-                SwingUtilities.invokeLater(() -> {
-                    try {
-                        processGroupExtra(  finalMemberlist);
-                    } finally {
-                        isUpdatingUI = false;
-                    }
-                    members.addAll(finalMemberlist);
-                });
+            }finally {
+                isUpdatingUI = false;
             }
 
         });
-        new SwingWorker() {
-
-
-            @Override
-            protected Object doInBackground() throws Exception {
-
-                return null;
-            }
-
-            @Override
-            protected void done() {
-
-
-            }
-        }.execute();
     }
 
     private void processGroupExtra(List<Contacts> memberlist) {
@@ -188,18 +191,8 @@ public class ChatMembersPanel extends ParentAvailablePanel {
                 members.add(Contacts.builder().displayname("删除成员").build());
             }
         }
-        if (members.size()<47){
-            int extraHeight = (7 - (int)(Math.ceil(members.size() / 8.0)))*70;
-            setPreferredSize(new Dimension(ROOM_MEMBER_PANEL_WIDTH, MainFrame.getContext().currentWindowHeight / 2-(extraHeight)));
-        }
-
-        if (isRoomCreator()) {
-            leaveButton.setText("解散群聊");
-        } else {
-            leaveButton.setText("退出群聊");
-        }
-        listView.notifyDataSetChanged(false);
     }
+
     /**
      * 设置成员面板显示状态
      *
@@ -214,20 +207,28 @@ public class ChatMembersPanel extends ParentAvailablePanel {
         leaveButton.setVisible(ContactsTools.isRoomContact(roomId));
         setLeaveButtonVisibility(true);
         // 单独聊天，成员两人
-        if (!ContactsTools.isRoomContact(roomId)) {
-            members.clear();
-            members.add(Core.getMemberMap().get(roomId));
-            setPreferredSize(new Dimension(ROOM_MEMBER_PANEL_WIDTH, MainFrame.getContext().currentWindowHeight /2- (6*75)));
-            listView.notifyDataSetChanged(false);
-        } else {
-            List<Contacts> memberlist = Core.getMemberMap().get(roomId).getMemberlist();
-            if (CollectionUtils.isEmpty(memberlist)) {
+        List<Contacts> memberlist = Core.getMemberMap().get(roomId).getMemberlist();
+        if (CollectionUtils.isEmpty(memberlist)) {
                 loadGroupMemberFromServer();
-            } else {
+        } else {
                 processGroupExtra(memberlist);
-            }
+                updateUi();
         }
 
+
+    }
+    private void updateUi() {
+        if (members.size()<47){
+            int extraHeight = (7 - (int)(Math.ceil(members.size() / 8.0)))*70;
+            setPreferredSize(new Dimension(ROOM_MEMBER_PANEL_WIDTH, MainFrame.getContext().currentWindowHeight / 2-(extraHeight)));
+        }
+
+        if (isRoomCreator()) {
+            leaveButton.setText("解散群聊");
+        } else {
+            leaveButton.setText("退出群聊");
+        }
+        //listView.notifyDataSetChanged(false);
     }
 
 

@@ -598,7 +598,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
      * @param item   系统消息
      */
     private void processSystemMessage(MessageSystemMessageViewHolder holder, SystemMessage item) {
-        holder.text.setText(item.getPlaintext());
+        holder.text.setText(HtmlTextUtil.toDisplayText(item.getPlaintext()));
     }
 
     /**

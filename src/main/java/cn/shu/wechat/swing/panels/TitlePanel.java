@@ -45,10 +45,7 @@ public class TitlePanel extends ParentAvailablePanel {
     private JLabel titleLabel;
     private JLabel statusLabel;
 
-    /**
-     * 与右侧状态文字等宽的左侧占位，保证标题真正居中
-     */
-    private final JLabel statusFiller = new JLabel();
+
 
     private String roomId;
 
@@ -100,14 +97,6 @@ public class TitlePanel extends ParentAvailablePanel {
         titleLabel.setIcon(expanded ? LineIcons.chevronUp(ARROW_SIZE) : LineIcons.chevronDown(ARROW_SIZE));
     }
 
-    /**
-     * 让左侧占位与右侧状态文字等宽，使中间标题保持居中
-     */
-    private void balanceTitleCentering() {
-        statusFiller.setPreferredSize(new Dimension(statusLabel.getPreferredSize().width, 1));
-        revalidate();
-        repaint();
-    }
 
     /**
      * 隐藏群成员面板
@@ -138,15 +127,14 @@ public class TitlePanel extends ParentAvailablePanel {
         statusLabel.setIcon(IconUtil.getIcon(this, "/image/transparent.png"));
         statusLabel.setVisible(true);
 
-        statusFiller.setOpaque(false);
 
         titleLabel = new JLabel("微信");
         titleLabel.setFont(FontUtil.getDefaultFont(20,Font.BOLD));
         titleLabel.setForeground(Colors.TEXT_PRIMARY);
-        titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        titleLabel.setHorizontalAlignment(SwingConstants.LEFT);
         // 箭头作为标签图标显示在文字左侧，一个标签同时承载图标和标题
-        titleLabel.setHorizontalTextPosition(SwingConstants.RIGHT);
-        titleLabel.setIconTextGap(4);
+        titleLabel.setHorizontalTextPosition(SwingConstants.LEFT);
+        //titleLabel.setIconTextGap(4);
         titleLabel.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
@@ -161,12 +149,10 @@ public class TitlePanel extends ParentAvailablePanel {
         setMaximumSize(new Dimension(Integer.MAX_VALUE, HEIGHT));
 
         // 左右两侧等宽：左侧占位镜像右侧状态文字，中间标题才能落在正中
-        add(statusFiller, new GBC(0, 0).setFill(GBC.HORIZONTAL).setWeight(1, 1));
-        add(titleLabel, new GBC(1, 0).setFill(GBC.NONE).setWeight(0, 1).setAnchor(GBC.CENTER));
-        add(statusLabel, new GBC(2, 0).setFill(GBC.NONE).setWeight(1, 1)
+        add(titleLabel, new GBC(0, 0).setFill(GBC.HORIZONTAL).setWeight(1, 1).setAnchor(GBC.WEST));
+        add(statusLabel, new GBC(1, 0).setFill(GBC.NONE).setWeight(0, 1)
                 .setAnchor(GBC.EAST).setInsets(0, 12, 0, 0));
 
-        balanceTitleCentering();
     }
 
 
@@ -195,7 +181,7 @@ public class TitlePanel extends ParentAvailablePanel {
     public void showStatusLabel(String text) {
         statusLabel.setIcon(IconUtil.getIcon(this, "/image/loading_small.gif"));
         this.statusLabel.setText(text);
-        balanceTitleCentering();
+
     }
 
 
@@ -205,6 +191,5 @@ public class TitlePanel extends ParentAvailablePanel {
     public void hideStatusLabel() {
         statusLabel.setIcon(IconUtil.getIcon(this, "/image/transparent.png"));
         this.statusLabel.setText("");
-        balanceTitleCentering();
     }
 }

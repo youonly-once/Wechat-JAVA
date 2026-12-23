@@ -6,11 +6,13 @@ import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.components.LineIcons;
+import cn.shu.wechat.swing.components.RCMainOperationMenuItemUI;
 import cn.shu.wechat.swing.components.RCPopupMenu;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.swing.panels.left.tabcontent.RoomsPanel;
+import cn.shu.wechat.utils.ClipboardUtil;
 import cn.shu.wechat.utils.DateUtils;
 import cn.shu.wechat.utils.FontUtil;
 import cn.shu.wechat.utils.HtmlTextUtil;
@@ -177,14 +179,30 @@ public class RoomItemsAdapter extends BaseAdapter<RoomItemViewHolder> {
         public RoomItemJPopupMenu(int position, String roomId) {
             this.position = position;
             this.myRoomId = myRoomId;
-            JMenuItem delItem = new JMenuItem("删除");
-            delItem.setFont(FontUtil.getDefaultFont(16));
+            Cursor handCursor = new Cursor(Cursor.HAND_CURSOR);
+            JMenuItem delItem = new JMenuItem("删除列表");
+            JMenuItem copyNick = new JMenuItem("复制昵称");
+            JMenuItem copyRemark = new JMenuItem("复制备注");
+            JMenuItem copyUserName = new JMenuItem("复制ID号");
+            List.of(delItem, copyNick, copyRemark, copyUserName).forEach(item -> {
+                item.setFont(FontUtil.getDefaultFont(16));
+                item.setIcon(LineIcons.copy());
+                item.setCursor(handCursor);
+                item.setIconTextGap(8);
+                item.setUI(new RCMainOperationMenuItemUI());
+            });
             delItem.setIcon(LineIcons.delete());
-            delItem.setIconTextGap(8);
             //按 roomId 定位删除，不依赖缓存的位置值：
             //局部移动更新（notifyItemMoved）后未重绑的会话，其监听器中的 position 已过期
             delItem.addActionListener(e -> RoomsPanel.getContext().removeItem(roomId));
+            copyNick.addActionListener(e -> ClipboardUtil.copyString(Core.getMemberMap().containsKey(roomId)?Core.getMemberMap().get(roomId).getNickname():""));
+            copyRemark.addActionListener(e ->  ClipboardUtil.copyString(Core.getMemberMap().containsKey(roomId)?Core.getMemberMap().get(roomId).getRemarkname():""));
+            copyUserName.addActionListener(e ->  ClipboardUtil.copyString(roomId));
             this.add(delItem);
+            this.add(copyNick);
+            this.add(copyRemark);
+            this.add(copyUserName);
+
         }
     }
     class RoomItemAbstractMouseListener extends AbstractMouseListener{
