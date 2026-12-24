@@ -30,6 +30,7 @@ import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
 
+import static cn.shu.wechat.constant.WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_APP;
 import static cn.shu.wechat.constant.WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT;
 
 /**
@@ -368,7 +369,7 @@ public class MsgCenter {
 //        }
 
         //=============打印日志==============
-        String logStr = LogUtil.printFromMeg(msg, msgType.getDesc());
+        String logStr = LogUtil.printFromMeg(msg, msgType==MSGTYPE_APP? WxRespConstant.WXReceiveMsgCodeOfAppEnum.getByCode(msg.getAppMsgType()).getCode() :msgType.getDesc());
         //=============如果是当前正在聊天的房间，收到对方发来的消息，则给手机发送消息已读通知==============
         if (msg.getFromUserName().equals(ChatPanelContainer.getCurrRoomId()) && MainFrame.getContext().isActive()) {
             ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {

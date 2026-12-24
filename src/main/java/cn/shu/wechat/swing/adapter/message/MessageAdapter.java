@@ -613,7 +613,7 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
         updateFileDownloadProgress(holder, item);
 
         // 左键打开文件；悬停高亮与右键菜单由同一个监听器负责
-        attachPopupMenu(holder, item, e -> FileUtil.openFileWithDefaultApplication(item.getFilePath()));
+        attachPopupMenu(holder.messageBubble, item, e -> FileUtil.openFileWithDefaultApplication(item.getFilePath()));
     }
 
     /**
