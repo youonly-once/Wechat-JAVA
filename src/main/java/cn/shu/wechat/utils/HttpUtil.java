@@ -18,7 +18,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicLong;
@@ -317,6 +320,59 @@ public class HttpUtil {
                 .filter(c -> c.getName().equalsIgnoreCase(name))
                 .map(HttpCookie::getValue)
                 .findFirst().orElse(null);
+    }
+
+    /**
+     * 导出当前全部 Cookie（含 domain/path），用于登录会话持久化
+     */
+    public static List<Map<String, String>> getCookieList() {
+        List<Map<String, String>> cookies = new ArrayList<>();
+        for (HttpCookie cookie : cookieManager.getCookieStore().getCookies()) {
+            Map<String, String> item = new LinkedHashMap<>(4);
+            item.put("name", cookie.getName());
+            item.put("value", cookie.getValue());
+            item.put("domain", cookie.getDomain());
+            item.put("path", cookie.getPath());
+            cookies.add(item);
+        }
+        return cookies;
+    }
+
+    /**
+     * 恢复持久化的 Cookie，重启后免扫码继续访问微信接口
+     *
+     * @param cookies {@link #getCookieList()} 导出的列表
+     */
+    public static void restoreCookies(List<Map<String, String>> cookies) {
+        if (cookies == null || cookies.isEmpty()) {
+            return;
+        }
+        for (Map<String, String> item : cookies) {
+            String name = item.get("name");
+            String value = item.get("value");
+            if (name == null || value == null) {
+                continue;
+            }
+            try {
+                HttpCookie cookie = new HttpCookie(name, value);
+                // JDK21 的 HttpCookie 默认版本为1，会输出带属性的非法Cookie头，这里强制按 netscape 格式发送
+                cookie.setVersion(0);
+                String domain = item.get("domain");
+                cookie.setDomain(domain == null || domain.isBlank() ? ".qq.com" : domain);
+                String path = item.get("path");
+                cookie.setPath(path == null || path.isBlank() ? "/" : path);
+                cookieManager.getCookieStore().add(null, cookie);
+            } catch (Exception e) {
+                log.warn("恢复Cookie失败：{}", name, e);
+            }
+        }
+    }
+
+    /**
+     * 清空全部 Cookie，自动登录失败时避免污染后续扫码登录
+     */
+    public static void clearCookies() {
+        cookieManager.getCookieStore().removeAll();
     }
 
 }

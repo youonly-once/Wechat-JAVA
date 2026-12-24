@@ -5,12 +5,15 @@ import cn.shu.wechat.api.DownloadTools;
 import cn.shu.wechat.configuration.WechatConfiguration;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.core.Core;
+import cn.shu.wechat.core.LoginResultData;
 import cn.shu.wechat.dto.response.wxinit.WxInitResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.LoginInfo;
+import cn.shu.wechat.entity.LoginSession;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.exception.WebWXException;
 import cn.shu.wechat.mapper.LoginInfoMapper;
+import cn.shu.wechat.repository.LoginSessionRepository;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
@@ -56,6 +59,16 @@ public final class LoginFrame extends JFrame {
      */
     private final WechatConfiguration wechatConfiguration;
 
+    /**
+     * 登录会话持久化
+     */
+    private final LoginSessionRepository loginSessionRepository;
+
+    /**
+     * 上次登录会话的最长可用时长，超过后直接扫码，避免每次启动都白等一次初始化
+     */
+    private static final long SESSION_MAX_AGE_MS = 24L * 60 * 60 * 1000;
+
     private final int WINDOW_WIDTH = 300;
     private final int WINDOW_HEIGHT = 450;
     private final Point origin = new Point();
@@ -87,6 +100,7 @@ public final class LoginFrame extends JFrame {
 //        }
         loginService = SpringContextHolder.getBean(LoginService.class);
         wechatConfiguration = SpringContextHolder.getBean(WechatConfiguration.class);
+        loginSessionRepository = SpringContextHolder.getBean(LoginSessionRepository.class);
     }
 
 
@@ -299,6 +313,68 @@ public final class LoginFrame extends JFrame {
     }
 
     /**
+     * 启动登录：开启自动登录时优先复用上次会话，失败再走扫码登录
+     *
+     * @param dHImg 是否下载头像
+     */
+    public void startLogin(boolean dHImg) {
+        if (tryRestoreLogin(dHImg)) {
+            return;
+        }
+        login(dHImg);
+    }
+
+    /**
+     * 使用上次保存的登录会话免扫码登录
+     *
+     * @param dHImg 是否下载头像
+     * @return true 表示恢复成功且已进入主界面
+     */
+    private boolean tryRestoreLogin(boolean dHImg) {
+        if (!wechatConfiguration.isAutoLogin()) {
+            log.info("自动登录已关闭，使用扫码登录");
+            return false;
+        }
+        LoginSession session = loginSessionRepository.loadActiveSession();
+        if (session == null) {
+            return false;
+        }
+        long loginTime = session.getLoginTime() == null ? 0L : session.getLoginTime();
+        if (loginTime <= 0 || System.currentTimeMillis() - loginTime > SESSION_MAX_AGE_MS) {
+            log.info("上次登录会话已超过有效期，使用扫码登录");
+            return false;
+        }
+        showMessage("正在自动登录...");
+        try {
+            WxInitResponse wxInitResponse = loginService.restoreLogin(session);
+            refreshCodeBt.setVisible(false);
+            showMessage("自动登录成功，微信初始化...");
+            afterLogin(wxInitResponse, dHImg);
+            return true;
+        } catch (WebWXException e) {
+            // 服务端明确拒绝该会话，后续启动不再尝试自动登录
+            log.warn("自动登录被微信服务端拒绝：{}", e.getMessage());
+            loginSessionRepository.markExpired();
+            resetLoginState();
+            return false;
+        } catch (Exception e) {
+            // 网络等临时异常不标记失效，下次启动仍可再试
+            log.warn("自动登录失败，转为扫码登录：{}", e.getMessage());
+            resetLoginState();
+            return false;
+        }
+    }
+
+    /**
+     * 自动登录失败后清理内存登录态与Cookie，避免影响后续扫码登录
+     */
+    private void resetLoginState() {
+        Core.setLoginResultData(new LoginResultData());
+        HttpUtil.clearCookies();
+        showMessage("自动登录失败，请扫码登录");
+    }
+
+    /**
      * 调用网页版微信登录
      *
      * @param dHImg 是否下载头像
@@ -358,71 +434,83 @@ public final class LoginFrame extends JFrame {
             SpringContextHolder.getBean(LoginInfoMapper.class).insert(loginInfo);
 
             WxInitResponse wxInitResponse = loginService.webWxInit();
-            //初始化列表的联系人
-            List<RoomItem> roomItems = new ArrayList<>();
-            for (Contacts contacts : wxInitResponse.getContactList()) {
-                if (contacts==null){
-                    return;
-                }
-                ContactsTools.addContacts(contacts);
-                RoomItem roomItem = new RoomItem(contacts, "", 0, false);
-                roomItems.add(roomItem);
-            }
-            wechatConfiguration.setBasePath(wechatConfiguration.getBasePath() + File.separator + MD5Util.MD5(Core.getNickName())+ File.separator);
-
-
-            log.info("开启微信状态通知");
-            loginService.wxStatusNotify();
-
-            //打开窗体
-            log.info("登录成功");
-            openMainFrame();
-
-            //初始化聊天列表：直接用本次 init 返回的最近联系人构建左侧会话
-            SwingUtilities.invokeLater(() -> {
-                RoomsPanel.getContext().addRoom(roomItems);
-            });
-            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-                //提前加载，否则首次使用发视频卡顿
-                Loader.load(org.bytedeco.ffmpeg.global.avutil.class,
-                        org.bytedeco.ffmpeg.global.avcodec.class,
-                        org.bytedeco.ffmpeg.global.avformat.class,
-                        org.bytedeco.ffmpeg.global.swscale.class);
-            });
-
-            ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-                log.info("获取联系人信息");
-                DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-                objectDownloadTask.setTaskId("webWxGetContact");
-                objectDownloadTask.setType(DownloadType.GetContacts);
-                DownloadManager.submitAwait(objectDownloadTask);
-
-                List<RoomItem> chatSetRoomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
-                        .map(userId -> Core.getMemberMap().get(userId))
-                        .filter(Objects::nonNull)
-                        .map(e -> new RoomItem(e, "", 0, false))
-                        .toList();
-                SwingUtilities.invokeLater(() -> {
-                    RoomsPanel.getContext().addRoom(chatSetRoomItems);
-                });
-                ContactsPanel.getContext().notifyDataSetChanged();
-
-                log.info("获取群好友及群好友列表");
-                objectDownloadTask.setType(DownloadType.GetBatchContacts);
-                DownloadManager.submitAwait(objectDownloadTask);
-                log.info(" 开始接收消息");
-                loginService.startReceiving();
-                Core.setCompare(true);
-                if (dHImg) {
-                    downloadHeadImage();
-                }
-
-            });
-
+            afterLogin(wxInitResponse, dHImg);
         } catch (Exception e) {
             log.error(e.getMessage(),e);
             showMessage(e.getMessage());
         }
+    }
+
+    /**
+     * 登录成功后的公共初始化流程（扫码登录与自动登录共用）
+     *
+     * @param wxInitResponse 微信初始化返回
+     * @param dHImg          是否下载头像
+     */
+    private void afterLogin(WxInitResponse wxInitResponse, boolean dHImg) {
+        //初始化列表的联系人
+        List<RoomItem> roomItems = new ArrayList<>();
+        for (Contacts contacts : wxInitResponse.getContactList()) {
+            if (contacts==null){
+                return;
+            }
+            ContactsTools.addContacts(contacts);
+            RoomItem roomItem = new RoomItem(contacts, "", 0, false);
+            roomItems.add(roomItem);
+        }
+        wechatConfiguration.setBasePath(wechatConfiguration.getBasePath() + File.separator + MD5Util.MD5(Core.getNickName())+ File.separator);
+
+
+        log.info("开启微信状态通知");
+        loginService.wxStatusNotify();
+
+        //登录态已确认有效，保存完整会话（含Cookie与synckey）供下次启动免扫码
+        loginSessionRepository.saveNewSession();
+
+        //打开窗体
+        log.info("登录成功");
+        openMainFrame();
+
+        //初始化聊天列表：直接用本次 init 返回的最近联系人构建左侧会话
+        SwingUtilities.invokeLater(() -> {
+            RoomsPanel.getContext().addRoom(roomItems);
+        });
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            //提前加载，否则首次使用发视频卡顿
+            Loader.load(org.bytedeco.ffmpeg.global.avutil.class,
+                    org.bytedeco.ffmpeg.global.avcodec.class,
+                    org.bytedeco.ffmpeg.global.avformat.class,
+                    org.bytedeco.ffmpeg.global.swscale.class);
+        });
+
+        ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
+            log.info("获取联系人信息");
+            DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
+            objectDownloadTask.setTaskId("webWxGetContact");
+            objectDownloadTask.setType(DownloadType.GetContacts);
+            DownloadManager.submitAwait(objectDownloadTask);
+
+            List<RoomItem> chatSetRoomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
+                    .map(userId -> Core.getMemberMap().get(userId))
+                    .filter(Objects::nonNull)
+                    .map(e -> new RoomItem(e, "", 0, false))
+                    .toList();
+            SwingUtilities.invokeLater(() -> {
+                RoomsPanel.getContext().addRoom(chatSetRoomItems);
+            });
+            ContactsPanel.getContext().notifyDataSetChanged();
+
+            log.info("获取群好友及群好友列表");
+            objectDownloadTask.setType(DownloadType.GetBatchContacts);
+            DownloadManager.submitAwait(objectDownloadTask);
+            log.info(" 开始接收消息");
+            loginService.startReceiving();
+            Core.setCompare(true);
+            if (dHImg) {
+                downloadHeadImage();
+            }
+
+        });
     }
 
     /**

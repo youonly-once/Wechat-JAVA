@@ -22,6 +22,10 @@ public class WechatConfiguration {
      * 是否模糊头像
      */
     private Boolean fuzzUpAvatar;
+    /**
+     * 是否开启自动登录：启动时优先复用上次保存的登录会话，免扫码
+     */
+    private Boolean autoLogin = true;
     private static WechatConfiguration instance;
 
     public WechatConfiguration() {
@@ -131,5 +135,16 @@ public class WechatConfiguration {
 
     public void setFuzzUpAvatar(Boolean fuzzUpAvatar) {
         this.fuzzUpAvatar = fuzzUpAvatar;
+    }
+
+    /**
+     * 未配置时默认开启自动登录
+     */
+    public boolean isAutoLogin() {
+        return autoLogin == null || autoLogin;
+    }
+
+    public void setAutoLogin(Boolean autoLogin) {
+        this.autoLogin = autoLogin;
     }
 }

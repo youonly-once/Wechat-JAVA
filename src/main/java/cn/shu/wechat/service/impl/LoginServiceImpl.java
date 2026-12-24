@@ -6,20 +6,26 @@ import cn.shu.wechat.constant.WxReqParamsConstant;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.core.Core;
+import cn.shu.wechat.core.LoginResultData;
 import cn.shu.wechat.core.MsgCenter;
 import cn.shu.wechat.dto.request.*;
 import cn.shu.wechat.dto.response.SyncCheckResp;
 import cn.shu.wechat.dto.response.WxCreateRoomResp;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
+import cn.shu.wechat.dto.response.sync.SyncCheckKey;
+import cn.shu.wechat.dto.response.sync.SyncKey;
 import cn.shu.wechat.dto.response.sync.WebWxSyncResp;
 import cn.shu.wechat.dto.response.wxinit.WxInitResponse;
 import cn.shu.wechat.entity.Contacts;
+import cn.shu.wechat.entity.LoginSession;
 import cn.shu.wechat.exception.WebWXException;
+import cn.shu.wechat.repository.LoginSessionRepository;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.utils.*;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.TypeReference;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.compress.utils.Sets;
@@ -57,6 +63,9 @@ public class LoginServiceImpl implements LoginService {
 
     @Resource
     private MsgCenter msgCenter;
+
+    @Resource
+    private LoginSessionRepository loginSessionRepository;
 
     /** 1205限流冷却时长（毫秒）：30分钟 */
     private static final long BATCH_GET_CONTACT_COOLDOWN_MS = 1000L * 60 * 30;
@@ -255,6 +264,55 @@ public class LoginServiceImpl implements LoginService {
         }
 
 
+    }
+
+    @Override
+    public WxInitResponse restoreLogin(LoginSession session) throws Exception {
+        if (session == null || StringUtils.isBlank(session.getPassTicket())
+                || StringUtils.isBlank(session.getBaseUrl())) {
+            throw new WebWXException("登录会话数据不完整，无法恢复");
+        }
+        // 1. 还原登录态到内存
+        LoginResultData loginResultData = new LoginResultData();
+        loginResultData.setUrl(session.getBaseUrl());
+        loginResultData.setFileUrl(session.getFileUrl());
+        loginResultData.setSyncUrl(session.getSyncUrl());
+        loginResultData.setDeviceId(session.getDeviceId());
+
+        BaseRequest baseRequest = new BaseRequest();
+        baseRequest.setSKey(session.getSkey());
+        baseRequest.setWxSid(session.getWxsid());
+        baseRequest.setWxUin(session.getWxuin());
+        baseRequest.setDeviceId(session.getDeviceId());
+        loginResultData.setBaseRequest(baseRequest);
+        loginResultData.setPassTicket(session.getPassTicket());
+
+        if (StringUtils.isNotBlank(session.getSyncKey())) {
+            loginResultData.setSyncKeyObject(JSON.parseObject(session.getSyncKey(), SyncKey.class));
+        }
+        if (StringUtils.isNotBlank(session.getSyncCheckKey())) {
+            loginResultData.setSyncCheckKey(JSON.parseObject(session.getSyncCheckKey(), SyncCheckKey.class));
+        }
+        Core.setLoginResultData(loginResultData);
+        Core.setUuid(session.getUuid());
+
+        // 2. 还原Cookie：init、发消息、上传文件都依赖登录时下发的Cookie
+        if (StringUtils.isNotBlank(session.getCookies())) {
+            HttpUtil.restoreCookies(JSON.parseObject(session.getCookies(),
+                    new TypeReference<List<Map<String, String>>>() {
+                    }));
+        }
+
+        // 3. 调用初始化接口，校验服务端是否仍认可该会话
+        WxInitResponse wxInitResponse = webWxInit();
+        if (wxInitResponse == null || wxInitResponse.getBaseResponse() == null) {
+            throw new WebWXException("自动登录初始化返回为空");
+        }
+        if (wxInitResponse.getBaseResponse().getRet() != 0) {
+            throw new WebWXException("自动登录初始化失败，ret=" + wxInitResponse.getBaseResponse().getRet());
+        }
+        log.info("已使用上次登录会话恢复登录态，账号：{}", Core.getNickName());
+        return wxInitResponse;
     }
 
     /**
@@ -476,6 +534,8 @@ public class LoginServiceImpl implements LoginService {
                         case LOGIN_OUT:
                         case LOGIN_OTHERWHERE:{
                             log.warn(syncCheckRetCodeEnum.getType());
+                            // 会话已失效，标记后下次启动直接走扫码登录
+                            loginSessionRepository.markExpired();
                             //重启客户端
                             //WeChatStater.restartApplication();
                             break;
@@ -486,6 +546,10 @@ public class LoginServiceImpl implements LoginService {
                         case LOGIN_ENV_ERROR:
                         case TOO_OFEN: {
                             log.error(syncCheckRetCodeEnum.getType());
+                            if (syncCheckRetCodeEnum == WxRespConstant.SyncCheckRetCodeEnum.TICKET_ERROR
+                                    || syncCheckRetCodeEnum == WxRespConstant.SyncCheckRetCodeEnum.NOT_LOGIN_WARN) {
+                                loginSessionRepository.markExpired();
+                            }
                             break;
                         }
                         default:
@@ -874,6 +938,8 @@ public class LoginServiceImpl implements LoginService {
                             .collect(Collectors.joining("|"))
             );
             Core.getLoginResultData().setSyncKeyObject(webWxSyncMsg.getSyncKey());
+            // 同步键变化后按需落库，保证重启后能从上次进度继续拉取消息
+            loginSessionRepository.markDirty();
         }
         return webWxSyncMsg;
     }

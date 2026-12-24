@@ -3,6 +3,7 @@ package cn.shu.wechat.service;
 import cn.shu.wechat.dto.response.WxCreateRoomResp;
 import cn.shu.wechat.dto.response.wxinit.WxInitResponse;
 import cn.shu.wechat.entity.Contacts;
+import cn.shu.wechat.entity.LoginSession;
 import cn.shu.wechat.exception.WebWXException;
 import com.alibaba.fastjson.JSONArray;
 
@@ -64,6 +65,15 @@ public interface LoginService {
 
         void refreshCode();
     }
+
+    /**
+     * 使用上次保存的登录会话恢复登录态（免扫码）
+     *
+     * @param session 数据库中保存的会话
+     * @return 初始化结果，BaseResponse.Ret 为 0 表示恢复成功
+     * @throws WebWXException 服务端拒绝该会话时抛出
+     */
+    WxInitResponse restoreLogin(LoginSession session) throws Exception;
 
     /**
      * web初始化
