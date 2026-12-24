@@ -5,12 +5,11 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.swing.adapter.BaseAdapter;
 import cn.shu.wechat.swing.components.Colors;
+import cn.shu.wechat.swing.components.LineIcons;
 import cn.shu.wechat.swing.components.UserInfoPopup;
-import cn.shu.wechat.swing.label.HtmlJLabel;
 import cn.shu.wechat.swing.listener.AbstractMouseListener;
 import cn.shu.wechat.swing.media.HeadLoadingSwingWorker;
 import cn.shu.wechat.utils.HtmlTextUtil;
-import cn.shu.wechat.utils.IconUtil;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 
@@ -25,6 +24,15 @@ import java.util.List;
  * Created by 舒新胜 on 07/06/2017.
  */
 public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
+    /**
+     * 成员条末尾的"添加成员"操作项文案
+     */
+    public static final String ACTION_ADD_MEMBER = "添加成员";
+    /**
+     * 成员条末尾的"删除成员"操作项文案
+     */
+    public static final String ACTION_REMOVE_MEMBER = "删除成员";
+
     private final List<Contacts> members;
     private final List<RoomMembersItemViewHolder> viewHolders = new ArrayList<>();
 
@@ -51,20 +59,18 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
     @Override
     public void onBindViewHolder(RoomMembersItemViewHolder viewHolder, int position) {
         Contacts contacts = members.get(position);
+        // 复用格子时先复位底色，避免残留上一次的悬浮/选中色
+        viewHolder.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
 
-        if ("添加成员".equals(contacts.getDisplayname())) {
+        if (ACTION_ADD_MEMBER.equals(contacts.getDisplayname())) {
             viewHolder.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            String name = contacts.getDisplayname();
-            //setRoomName(viewHolder.roomName, name);
-            viewHolder.remove(viewHolder.roomName);
-            ImageIcon imageIcon = IconUtil.getIcon(this, "/image/add_member.png", 40, 40);
-            viewHolder.avatar.setIcon(imageIcon);
+            viewHolder.avatar.setIcon(LineIcons.addMember(34));
+            viewHolder.roomName.setText("添加");
+            viewHolder.setToolTipText("添加成员");
 
             viewHolder.addMouseListener(new AbstractMouseListener() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
-                    //System.out.println("添加/刪除用戶");
-                    //selectAndAddRoomMember();
                     if (addMemberButtonMouseListener != null) {
                         addMemberButtonMouseListener.mouseClicked(e);
                     }
@@ -78,17 +84,15 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                 @Override
                 public void mouseExited(MouseEvent e) {
-                    viewHolder.setBackground(Colors.CARD_BACKGROUND);
+                    viewHolder.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
 
                 }
             });
-        } else if ("删除成员".equals(contacts.getDisplayname())) {
+        } else if (ACTION_REMOVE_MEMBER.equals(contacts.getDisplayname())) {
             viewHolder.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            String name = contacts.getDisplayname();
-            viewHolder.remove(viewHolder.roomName);
-            //setRoomName(viewHolder.roomName, name);
-            ImageIcon imageIcon = IconUtil.getIcon(this, "/image/delete_member.png", 40, 40);
-            viewHolder.avatar.setIcon(imageIcon);
+            viewHolder.avatar.setIcon(LineIcons.removeMember(34));
+            viewHolder.roomName.setText("移除");
+            viewHolder.setToolTipText("删除成员");
 
             viewHolder.addMouseListener(new AbstractMouseListener() {
                 @Override
@@ -99,7 +103,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                 @Override
                 public void mouseExited(MouseEvent e) {
-                    viewHolder.setBackground(Colors.CARD_BACKGROUND);
+                    viewHolder.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
 
                 }
 
@@ -120,13 +124,15 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
                 new HeadLoadingSwingWorker(viewHolder.avatar, contacts.getGroupName(), userName).loadAvatar();
             }
             setRoomName(viewHolder.roomName, name);
+            // 昵称超宽会被截断，悬浮时用提示气泡显示完整昵称
+            viewHolder.setToolTipText(name);
             if (!name.equals(Core.getNickName())) {
                 //TODO 重复添加事件了
                 viewHolder.addMouseListener(new AbstractMouseListener() {
                     @Override
                     public void mouseClicked(MouseEvent e) {
                         if (selectedViewHolder != null){
-                            selectedViewHolder.setBackground(Colors.CARD_BACKGROUND);
+                            selectedViewHolder.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
                         }
                         selectedViewHolder = viewHolder;
                         viewHolder.setBackground(Colors.ITEM_SELECTED_LIGHT);
@@ -141,7 +147,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                         for (RoomMembersItemViewHolder holder : viewHolders) {
                             if (holder != viewHolder) {
-                                holder.setBackground(Colors.CARD_BACKGROUND);
+                                holder.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
                             }
                         }
 
@@ -154,7 +160,7 @@ public class RoomMembersAdapter extends BaseAdapter<RoomMembersItemViewHolder> {
 
                     @Override
                     public void mouseExited(MouseEvent e) {
-                        viewHolder.setBackground(Colors.CARD_BACKGROUND);
+                        viewHolder.setBackground(Colors.LEFT_WINDOW_BACKGROUND);
 
                     }
                 });

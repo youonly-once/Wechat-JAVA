@@ -458,6 +458,20 @@ public class LineIcons implements Icon {
     }
 
     /**
+     * 添加群成员：圆圈 + 加号
+     */
+    public static Icon addMember(int size) {
+        return create(size, false, LineIcons::paintAddMember);
+    }
+
+    /**
+     * 移除群成员：圆圈 + 减号
+     */
+    public static Icon removeMember(int size) {
+        return create(size, false, LineIcons::paintRemoveMember);
+    }
+
+    /**
      * 好友统计：柱状图
      */
     public static Icon statistics() {
@@ -945,6 +959,25 @@ public class LineIcons implements Icon {
         // 前面的人：头 + 肩膀
         g2.draw(new Ellipse2D.Float(3.8f, 4.0f, 6.0f, 6.0f));
         g2.draw(new Arc2D.Float(2.2f, 11.4f, 11.2f, 10.0f, 0, 180, Arc2D.OPEN));
+    }
+
+    /**
+     * 添加群成员：圆圈 + 居中加号
+     */
+    private static void paintAddMember(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        g2.draw(new Ellipse2D.Float(3.2f, 3.2f, 13.6f, 13.6f));
+        line(g2, 10.0f, 6.6f, 10.0f, 13.4f);
+        line(g2, 6.6f, 10.0f, 13.4f, 10.0f);
+    }
+
+    /**
+     * 移除群成员：圆圈 + 居中减号
+     */
+    private static void paintRemoveMember(Graphics2D g2, Color color) {
+        g2.setColor(color);
+        g2.draw(new Ellipse2D.Float(3.2f, 3.2f, 13.6f, 13.6f));
+        line(g2, 6.6f, 10.0f, 13.4f, 10.0f);
     }
 
     /**
