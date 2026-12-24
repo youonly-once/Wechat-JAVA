@@ -444,6 +444,15 @@ public class IconUtil {
 
 
 
+    /**
+     * 解析资源定位上下文：允许直接传入 Class。
+     * 若传入的是 Class 对象还去调用 getClass()，得到的是 java.lang.Class，
+     * Class.class.getResource(...) 只会在 java.base 模块里找资源，永远返回 null。
+     */
+    private static Class<?> resolveContext(Object context) {
+        return context instanceof Class<?> clazz ? clazz : context.getClass();
+    }
+
     public static ImageIcon getIcon(Object context, String path) {
         return getIcon(context, path, -1, -1);
     }
@@ -509,7 +518,7 @@ public class IconUtil {
     }
 
     public static ImageIcon getIcon(Object context, String path, int width, int height) {
-        return getIcon(context.getClass(), path, width, height);
+        return getIcon(resolveContext(context), path, width, height);
     }
 
     private static <T> BufferedImage getBufferedImage(T url) {
@@ -564,13 +573,13 @@ public class IconUtil {
     }
 
     public static BufferedImage getBufferedImage(Object context, String path, int width, int height) {
-        URL url = context.getClass().getResource(path);
+        URL url = resolveContext(context).getResource(path);
         return getBufferedImage(url, width, height);
     }
 
 
     public static BufferedImage getBufferedImage(Object context, String path) {
-        URL url = context.getClass().getResource(path);
+        URL url = resolveContext(context).getResource(path);
         return getBufferedImage(url);
     }
 
