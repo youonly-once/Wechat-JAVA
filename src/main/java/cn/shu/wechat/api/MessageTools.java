@@ -10,6 +10,7 @@ import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.dto.response.msg.send.WebWXUploadMediaResponse;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.subtype.*;
+import cn.shu.wechat.entity.subtype.app.AppMessage;
 import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
 import cn.shu.wechat.exception.WebWXException;
 import cn.shu.wechat.mapper.MessageMapper;
@@ -197,7 +198,14 @@ public class MessageTools {
             message.setToNickname(isToSelf ? Core.getNickName() : ContactsTools.getContactNickNameByUserName(toUserName));
             message.setToRemarkname(isToSelf ? Core.getNickName() : ContactsTools.getContactRemarkNameByUserName(toUserName));
             message.setId(message.getId() == null ? UUID.randomUUID().toString().replace("-", "") : message.getId());
-            message.setMsgDesc(message.getMsgDesc());
+            if (message instanceof AppMessage appMessage) {
+                message.setMsgDesc(WxRespConstant.WXReceiveMsgCodeOfAppEnum
+                        .getByCode(appMessage.getAppMsgType()).getCode());
+            }else{
+                message.setMsgDesc(WxRespConstant.WXReceiveMsgCodeEnum
+                        .getByCode(message.getMsgType()).getDesc());
+            }
+
             if (message.getPlaintext() == null) {
                 message.setPlaintext(message.getContent());
             }

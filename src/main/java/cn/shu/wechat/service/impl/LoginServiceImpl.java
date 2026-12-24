@@ -8,6 +8,7 @@ import cn.shu.wechat.constant.WxURLEnum;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.core.LoginResultData;
 import cn.shu.wechat.core.MsgCenter;
+import cn.shu.wechat.core.MsgDedupCache;
 import cn.shu.wechat.dto.request.*;
 import cn.shu.wechat.dto.response.SyncCheckResp;
 import cn.shu.wechat.dto.response.WxCreateRoomResp;
@@ -59,10 +60,11 @@ import java.util.stream.Collectors;
 public class LoginServiceImpl implements LoginService {
 
 
-    private final List<String> msgIds = new ArrayList<>(10);
-
     @Resource
     private MsgCenter msgCenter;
+
+    @Resource
+    private MsgDedupCache msgDedupCache;
 
     @Resource
     private LoginSessionRepository loginSessionRepository;
@@ -491,11 +493,10 @@ public class LoginServiceImpl implements LoginService {
                 }
                 //新消息
                 for (AddMsgList msg : webWxSyncMsg.getAddMsgList()) {
-                    if (msgIds.contains(msg.getMsgId())) {
-                        log.warn("消息重复：{}", msg);
+                    if (!msgDedupCache.tryMark(msg)) {
+                        log.warn("消息重复，已丢弃：msgId={}, from={}", msg.getMsgId(), msg.getFromUserName());
                         continue;
                     }
-                    msgIds.add(msg.getMsgId());
                     ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
                         msgCenter.handleNewMsg(msg);
                     });
@@ -515,6 +516,8 @@ public class LoginServiceImpl implements LoginService {
     @Override
     public void startReceiving() {
         Runnable runnable = () -> {
+            //预加载历史 msgId，必须早于第一次同步，否则重启后重推的旧消息会被当成新消息
+            msgDedupCache.preload();
             while (true) {
                 try {
 

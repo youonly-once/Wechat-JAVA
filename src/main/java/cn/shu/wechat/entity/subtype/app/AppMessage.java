@@ -1,6 +1,7 @@
 package cn.shu.wechat.entity.subtype.app;
 
 import cn.shu.wechat.api.DownloadTools;
+import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.dto.response.sync.AddMsgList;
 import cn.shu.wechat.entity.subtype.ResourceMessageInterface;
 import cn.shu.wechat.utils.XmlStreamUtil;
@@ -75,6 +76,8 @@ public class AppMessage extends cn.shu.wechat.entity.Message implements Resource
             msg.setContentMap(map);
         }
         this.setAppMsgType(msg.getAppMsgType());
+        this.setMsgDesc(WxRespConstant.WXReceiveMsgCodeOfAppEnum
+                    .getByCode(this.getAppMsgType()).getCode());
 
         Object desc = map.get("msg.appmsg.des");
         Object url = map.get("msg.appmsg.url");

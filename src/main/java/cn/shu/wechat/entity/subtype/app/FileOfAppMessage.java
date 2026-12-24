@@ -42,9 +42,6 @@ public class FileOfAppMessage extends AppMessage implements ResourceMessageInter
         setFileName(msg.getFileName());
         setFileSize(msg.getFileSize());
 
-        if (getTitle() != null) {
-            msg.setMsgId(getTitle().toString());
-        }
         int i = msg.getFileName().lastIndexOf(".");
         if (i != -1) {
             msg.setPlainText("[文件]" + getTitle());

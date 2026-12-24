@@ -50,6 +50,9 @@ public class MsgCenter {
 
     @Resource
     private MessageMapper messageMapper;
+
+    @Resource
+    private MsgDedupCache msgDedupCache;
     /**
      * 群消息处理
      *
@@ -357,6 +360,12 @@ public class MsgCenter {
             return;
         }
 
+
+        //=============入库前判重：内存未命中时再查一次库，避免重复消息落库、刷界面、触发自动回复=============
+//        if (msgDedupCache.markIfInDb(msg)) {
+//            log.warn("消息已入库，跳过处理：msgId={}, from={}", msg.getMsgId(), msg.getFromUserName());
+//            return;
+//        }
 
         //=============打印日志==============
         String logStr = LogUtil.printFromMeg(msg, msgType.getDesc());
