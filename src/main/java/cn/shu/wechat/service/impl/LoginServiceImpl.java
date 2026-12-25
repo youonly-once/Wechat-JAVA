@@ -631,15 +631,6 @@ public class LoginServiceImpl implements LoginService {
     public int loadCachedContacts() {
         List<Contacts> cachedContacts = contactRepository.loadAll();
         for (Contacts contacts : cachedContacts) {
-            Contacts existing = Core.getMemberMap().get(contacts.getUsername());
-            if (existing != null) {
-                //本次初始化已拿到最新的联系人信息，只用缓存补齐群成员列表，避免旧数据覆盖新数据
-                if ((existing.getMemberlist() == null || existing.getMemberlist().isEmpty())
-                        && contacts.getMemberlist() != null && !contacts.getMemberlist().isEmpty()) {
-                    existing.setMemberlist(contacts.getMemberlist());
-                }
-                continue;
-            }
             ContactsTools.addContacts(contacts,false);
         }
         log.info("从本地缓存加载联系人{}个", cachedContacts.size());

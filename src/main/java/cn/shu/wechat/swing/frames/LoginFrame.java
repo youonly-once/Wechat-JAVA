@@ -29,6 +29,7 @@ import com.melloware.jintellitype.JIntellitype;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.bytedeco.javacpp.Loader;
+import org.springframework.beans.BeanUtils;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
@@ -469,9 +470,20 @@ public final class LoginFrame extends JFrame {
     private void afterLogin(WxInitResponse wxInitResponse, boolean dHImg, boolean restoredLogin) {
         //初始化列表的联系人
         List<RoomItem> roomItems = new ArrayList<>();
+        ContactRepository contactRepository = SpringContextHolder.getBean(ContactRepository.class);
         for (Contacts contacts : wxInitResponse.getContactList()) {
             if (contacts==null){
                 return;
+            }
+            if (!ContactsTools.isRoomContact(contacts)) {
+
+                contactRepository.save(contacts);
+            }else{
+                Contacts contactsUpdate = new Contacts();
+                BeanUtils.copyProperties(contacts,contactsUpdate);
+                //初始化时，群的memberlist的群成员信息是空的，不能保存
+                contactsUpdate.setMemberlist(null);
+                contactRepository.save(contactsUpdate);
             }
             ContactsTools.addContacts(contacts,false);
             RoomItem roomItem = new RoomItem(contacts, "", 0, false);

@@ -1,5 +1,6 @@
 package cn.shu.wechat.repository;
 
+import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import jakarta.annotation.PostConstruct;
@@ -13,6 +14,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -39,6 +42,10 @@ public class ContactRepository {
 
     /** 联系人本人/群本身所在行的 group_name 取值 */
     private static final String NO_GROUP = "";
+
+    /** update_time 以可读文本存库 */
+    private static final DateTimeFormatter UPDATE_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final String CREATE_TABLE_SQL = """
             CREATE TABLE IF NOT EXISTS contact_cache (
@@ -77,7 +84,7 @@ public class ContactRepository {
                 ticket TEXT,
                 type TEXT,
                 manual_create INTEGER,
-                update_time INTEGER,
+                update_time TEXT,
                 PRIMARY KEY (account, username)
             )
             """;
@@ -97,7 +104,7 @@ public class ContactRepository {
             "SELECT * FROM contact_cache WHERE account = ? AND group_name = ''";
 
     private static final String SELECT_MEMBERS_SQL =
-            "SELECT * FROM contact_cache WHERE account = ? AND group_name <> ''";
+            "SELECT * FROM contact_cache WHERE account = ? AND group_name <> '' AND group_name is not null";
 
     private static final String DELETE_ACCOUNT_SQL = "DELETE FROM contact_cache WHERE account = ?";
 
@@ -208,7 +215,7 @@ public class ContactRepository {
         if (StringUtils.isBlank(account)) {
             return;
         }
-        long now = System.currentTimeMillis();
+        String now = LocalDateTime.now().format(UPDATE_TIME_FORMATTER);
         List<Object[]> rows = new ArrayList<>(contactsList.size());
         for (Contacts contacts : contactsList) {
             if (!saveable(contacts)) {
@@ -259,7 +266,7 @@ public class ContactRepository {
         if (StringUtils.isBlank(account) || !saveable(contacts)) {
             return;
         }
-        long now = System.currentTimeMillis();
+        String now = LocalDateTime.now().format(UPDATE_TIME_FORMATTER);
         List<Object[]> rows = new ArrayList<>();
         addRows(rows, contacts, account, NO_GROUP, now);
         if (rows.isEmpty()) {
@@ -291,15 +298,15 @@ public class ContactRepository {
             List<Contacts> memberList = jdbcTemplate.query(SELECT_MEMBERS_SQL, ROW_MAPPER, account);
             Map<String, Contacts> contactMap = new HashMap<>(contactsList.size());
             for (Contacts contacts : contactsList) {
+                if (ContactsTools.isRoomContact(contacts)&& contacts.getMemberlist() == null) {
+                    contacts.setMemberlist(new ArrayList<>());
+                }
                 contactMap.put(contacts.getUsername(), contacts);
             }
             for (Contacts member : memberList) {
                 Contacts group = contactMap.get(member.getGroupName());
                 if (group == null) {
                     continue;
-                }
-                if (group.getMemberlist() == null) {
-                    group.setMemberlist(new ArrayList<>());
                 }
                 group.getMemberlist().add(member);
             }
@@ -313,7 +320,7 @@ public class ContactRepository {
     /**
      * 把联系人本身及其群成员展开成表记录
      */
-    private void addRows(List<Object[]> rows, Contacts contacts, String account, String groupName, long now) {
+    private void addRows(List<Object[]> rows, Contacts contacts, String account, String groupName, String now) {
         rows.add(toArgs(contacts, account, groupName, now));
         if (contacts.getMemberlist() == null) {
             return;
@@ -330,7 +337,7 @@ public class ContactRepository {
     /**
      * 按 SAVE_SQL 的列顺序组装参数，Contacts 的每个字段一一对应一列
      */
-    private Object[] toArgs(Contacts contacts, String account, String groupName, long now) {
+    private Object[] toArgs(Contacts contacts, String account, String groupName, String now) {
         return new Object[]{
                 account,
                 groupName,
