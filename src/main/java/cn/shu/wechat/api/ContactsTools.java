@@ -1063,7 +1063,7 @@ public class ContactsTools {
                 task.setType(DownloadType.GetBatchContacts);
                 DownloadManager.submitAwait(task);
             }
-            if (ContactsTools.getMemberOfGroup(userName, memberName) == null) {
+            if (memberName != null && ContactsTools.getMemberOfGroup(userName, memberName) == null) {
                 Contacts memberContacts = Core.getMemberMap().get(memberName);
                 Contacts contacts1 = Core.getMemberMap().get(userName);
                 if (memberContacts != null) {
@@ -1073,9 +1073,10 @@ public class ContactsTools {
                         );
                     }
                     contacts1.getMemberlist().add(memberContacts);
+                    log.error("群用户或者群成员信息不完整，添加好友进去{}", memberContacts);
+                    Core.getMemberMap().get(userName).getMemberlist().add(memberContacts);
                 }
-                log.error("群用户或者群成员信息不完整，添加好友进去{}", memberContacts);
-                Core.getMemberMap().get(userName).getMemberlist().add(memberContacts);
+
 
             }
         }

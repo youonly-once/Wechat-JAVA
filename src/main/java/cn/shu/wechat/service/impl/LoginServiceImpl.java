@@ -69,10 +69,14 @@ public class LoginServiceImpl implements LoginService {
     @Resource
     private LoginSessionRepository loginSessionRepository;
 
-    /** 1205限流冷却时长（毫秒）：30分钟 */
+    /**
+     * 1205限流冷却时长（毫秒）：30分钟
+     */
     private static final long BATCH_GET_CONTACT_COOLDOWN_MS = 1000L * 60 * 30;
 
-    /** 1205限流冷却截止时间戳（毫秒），0表示未处于冷却期 */
+    /**
+     * 1205限流冷却截止时间戳（毫秒），0表示未处于冷却期
+     */
     private final AtomicLong batchGetContactBlockedUntil = new AtomicLong(0L);
 
     public static <T> List<List<T>> splitIntoGroups(List<T> input, int groupSize) {
@@ -120,7 +124,7 @@ public class LoginServiceImpl implements LoginService {
             Core.getLoginResultData().setUrl(url);
             Map<String, List<String>> possibleUrlMap = this.getPossibleUrlMap();
             Iterator<Entry<String, List<String>>> iterator = possibleUrlMap.entrySet().iterator();
-            Map.Entry<String, List<String>> entry;
+            Entry<String, List<String>> entry;
             String fileUrl;
             String syncUrl;
             while (iterator.hasNext()) {
@@ -166,11 +170,11 @@ public class LoginServiceImpl implements LoginService {
             params.put(WxReqParamsConstant.LoginParaEnum.TIP.para(), WxReqParamsConstant.LoginParaEnum.TIP.value());
 
             long millis = System.currentTimeMillis();
-            params.put (WxReqParamsConstant.LoginParaEnum.R.para(), String.valueOf(millis / 1579L));
+            params.put(WxReqParamsConstant.LoginParaEnum.R.para(), String.valueOf(millis / 1579L));
             params.put(WxReqParamsConstant.LoginParaEnum.LINE.para(), String.valueOf(millis));
 
             try {
-                String result = HttpUtil.doGet(WxURLEnum.LOGIN_URL.getUrl(), params,null,true, HttpResponse.BodyHandlers.ofString());
+                String result = HttpUtil.doGet(WxURLEnum.LOGIN_URL.getUrl(), params, null, true, HttpResponse.BodyHandlers.ofString());
                 WxRespConstant.CheckLoginResultCodeEnum codeEnum = checkQRCodeScanStatus(result);
                 switch (codeEnum) {
 
@@ -238,7 +242,7 @@ public class LoginServiceImpl implements LoginService {
             // <pass_ticket>KHZtdahInDUwtz486wGnaLKVAWJoVDZ6cxNJWs5KfWQ0qUW7F%2Ffqf1JebBG77B98</pass_ticket>
             // <isgrayscale>1</isgrayscale>
             // </error>
-            String resultOfXml = HttpUtil.doGet(redirectUrl, null, null, false,HttpResponse.BodyHandlers.ofString());
+            String resultOfXml = HttpUtil.doGet(redirectUrl, null, null, false, HttpResponse.BodyHandlers.ofString());
 
             //如果登录被禁止时，则登录返回的message内容不为空，下面代码则判断登录内容是否为空，不为空则退出程序
             String msg = getLoginMessage(resultOfXml);
@@ -343,7 +347,7 @@ public class LoginServiceImpl implements LoginService {
         // <pass_ticket>KHZtdahInDUwtz486wGnaLKVAWJoVDZ6cxNJWs5KfWQ0qUW7F%2Ffqf1JebBG77B98</pass_ticket>
         // <isgrayscale>1</isgrayscale>
         // </error>
-        String resultOfXml = HttpUtil.doGet("https://wx2.qq.com/cgi-bin/mmwebwx-bin/webwxpushloginurl?uin="+uin, null, null,false, HttpResponse.BodyHandlers.ofString());
+        String resultOfXml = HttpUtil.doGet("https://wx2.qq.com/cgi-bin/mmwebwx-bin/webwxpushloginurl?uin=" + uin, null, null, false, HttpResponse.BodyHandlers.ofString());
 
         //如果登录被禁止时，则登录返回的message内容不为空，下面代码则判断登录内容是否为空，不为空则退出程序
         String msg = getLoginMessage(resultOfXml);
@@ -374,21 +378,21 @@ public class LoginServiceImpl implements LoginService {
     public String getUuid() throws IOException, InterruptedException, WebWXException {
         // 组装参数和URL
         HashMap<String, String> params = new HashMap<>();
-        params.put (WxReqParamsConstant.UUIDParaEnum.APP_ID.para(), WxReqParamsConstant.UUIDParaEnum.APP_ID.value());
-        params.put (WxReqParamsConstant.UUIDParaEnum.FUN.para(), WxReqParamsConstant.UUIDParaEnum.FUN.value());
-        params.put (WxReqParamsConstant.UUIDParaEnum.LANG.para(), WxReqParamsConstant.UUIDParaEnum.LANG.value());
-        params.put (WxReqParamsConstant.UUIDParaEnum.LINE.para(), String.valueOf(System.currentTimeMillis()));
+        params.put(WxReqParamsConstant.UUIDParaEnum.APP_ID.para(), WxReqParamsConstant.UUIDParaEnum.APP_ID.value());
+        params.put(WxReqParamsConstant.UUIDParaEnum.FUN.para(), WxReqParamsConstant.UUIDParaEnum.FUN.value());
+        params.put(WxReqParamsConstant.UUIDParaEnum.LANG.para(), WxReqParamsConstant.UUIDParaEnum.LANG.value());
+        params.put(WxReqParamsConstant.UUIDParaEnum.LINE.para(), String.valueOf(System.currentTimeMillis()));
 
-        String result = HttpUtil.doGet(WxURLEnum.UUID_URL.getUrl(), params,null,true, HttpResponse.BodyHandlers.ofString());
+        String result = HttpUtil.doGet(WxURLEnum.UUID_URL.getUrl(), params, null, true, HttpResponse.BodyHandlers.ofString());
         String regEx = "window.QRLogin.code = (\\d+); window.QRLogin.uuid = \"(\\S+?)\";";
         Matcher matcher = EmojiUtil.getMatcher(regEx, result);
         if (matcher.find()) {
             if (("200".equals(matcher.group(1)))) {
                 Core.setUuid(matcher.group(2));
-            }else{
-                throw new WebWXException("get uuid return code {}"+matcher.group(1));
+            } else {
+                throw new WebWXException("get uuid return code {}" + matcher.group(1));
             }
-        }else{
+        } else {
             throw new WebWXException("matcher not find.");
         }
 
@@ -399,7 +403,7 @@ public class LoginServiceImpl implements LoginService {
     public void getQR(String qrPath) throws IOException, InterruptedException {
 
         String qrUrl = WxURLEnum.QRCODE_URL.getUrl() + Core.getUuid();
-        HttpUtil.doGet(qrUrl, null,null, true, HttpResponse.BodyHandlers.ofFile(Path.of(qrPath)));
+        HttpUtil.doGet(qrUrl, null, null, true, HttpResponse.BodyHandlers.ofFile(Path.of(qrPath)));
         //二维码地址
         String qrUrl2 = WxURLEnum.cAPI_qrcode.getUrl() + Core.getUuid();
 
@@ -425,7 +429,7 @@ public class LoginServiceImpl implements LoginService {
         // 请求初始化接口
         WxInitReq wxInitReq = new WxInitReq();
         wxInitReq.setBaseRequest(Core.getLoginResultData().getBaseRequest());
-        WxInitResponse wxInitResponse = HttpUtil.doPost(url, JSON.toJSONString(wxInitReq),HttpUtil.getJsonEntityBodyHandler(WxInitResponse.class));
+        WxInitResponse wxInitResponse = HttpUtil.doPost(url, JSON.toJSONString(wxInitReq), HttpUtil.getJsonEntityBodyHandler(WxInitResponse.class));
         Contacts me = wxInitResponse.getUser();
 
 
@@ -481,7 +485,7 @@ public class LoginServiceImpl implements LoginService {
                 break;
             case A:
             default:
-                log.error("消息类型：{},{}",selector,webWxSyncMsg);
+                log.error("消息类型：{},{}", selector, webWxSyncMsg);
             case NORMAL:
             case MOD_CONTACT:
             case ADD_OR_DEL_CONTACT:
@@ -494,7 +498,7 @@ public class LoginServiceImpl implements LoginService {
                 //新消息
                 for (AddMsgList msg : webWxSyncMsg.getAddMsgList()) {
                     if (!msgDedupCache.tryMark(msg)) {
-                        log.warn("消息重复，已丢弃：msgId={}, from={}", msg.getMsgId(), msg.getFromUserName());
+                        //log.warn("消息重复，已丢弃：msgId={}, from={}", msg.getMsgId(), msg.getFromUserName());
                         continue;
                     }
                     ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
@@ -507,7 +511,6 @@ public class LoginServiceImpl implements LoginService {
                 }
 
                 break;
-
 
 
         }
@@ -535,7 +538,7 @@ public class LoginServiceImpl implements LoginService {
                             continue;
                         }
                         case LOGIN_OUT:
-                        case LOGIN_OTHERWHERE:{
+                        case LOGIN_OTHERWHERE: {
                             log.warn(syncCheckRetCodeEnum.getType());
                             // 会话已失效，标记后下次启动直接走扫码登录
                             loginSessionRepository.markExpired();
@@ -569,15 +572,12 @@ public class LoginServiceImpl implements LoginService {
     }
 
 
-
-
-
     @Override
     public void webWxGetContact() throws IOException, InterruptedException {
         String url = String.format(WxURLEnum.WEB_WX_GET_CONTACT.getUrl(),
                 Core.getLoginResultData().getUrl());
 
-        JSONObject fullFriendsJsonList = HttpUtil.doPost(url, JSON.toJSONString(Core.getLoginResultData().getBaseRequest()),HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
+        JSONObject fullFriendsJsonList = HttpUtil.doPost(url, JSON.toJSONString(Core.getLoginResultData().getBaseRequest()), HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
         // 查看seq是否为0，0表示好友列表已全部获取完毕，若大于0，则表示好友列表未获取完毕，当前的字节数（断点续传）
         long seq = 0;
         long currentTime = 0L;
@@ -595,7 +595,7 @@ public class LoginServiceImpl implements LoginService {
             params.put("r", String.valueOf(currentTime));
             params.put("seq", String.valueOf(seq));
 
-            fullFriendsJsonList = HttpUtil.doGet(url, params, null,false, HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
+            fullFriendsJsonList = HttpUtil.doGet(url, params, null, false, HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
 
             if (fullFriendsJsonList.get("Seq") != null) {
                 seq = fullFriendsJsonList.getLong("Seq");
@@ -650,10 +650,10 @@ public class LoginServiceImpl implements LoginService {
         Map<String, Object> paramMap = new HashMap<>();
         paramMap.put("Count", groupName.size());
         paramMap.put("List", queryList);
-        paramMap.put("BaseRequest",Core.getLoginResultData().getBaseRequest());
+        paramMap.put("BaseRequest", Core.getLoginResultData().getBaseRequest());
 
         JSONObject obj = HttpUtil.doPost(url, JSON.toJSONString(paramMap), HttpUtil.getJsonEntityBodyHandler(JSONObject.class));
-        if (obj.getJSONObject("BaseResponse").getInteger("Ret") !=0) {
+        if (obj.getJSONObject("BaseResponse").getInteger("Ret") != 0) {
             if (obj.getJSONObject("BaseResponse").getInteger("Ret") == 1205) {
                 markBatchGetContactBlocked();
             }
@@ -668,24 +668,34 @@ public class LoginServiceImpl implements LoginService {
             return;
         }
 
-        CountDownLatch latch = new CountDownLatch(contactList.size());
+
         // 用独立的固定线程池：限制并发群数量，且绝不能复用被接收循环长期占用的接收线程池
-        contactList.forEach(groupObject ->
+        if (!Core.isBootSuccess()) {
+            //程序首次启动使用多线程加载  后续定时任务使用单线程
+            CountDownLatch latch = new CountDownLatch(contactList.size());
+            contactList.forEach(groupObject -> {
                 ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
                     try {
                         handleBatchGetContactGroup(groupObject);
                     } finally {
                         latch.countDown();   // 即使抛出 Error 也能保证计数递减
                     }
-                }));
-        try {
-            if (!latch.await(10, TimeUnit.MINUTES)) {
-                log.error("批量获取群成员等待超时，仍有{}个群未处理", latch.getCount());
+                });
+            });
+            try {
+                if ( !latch.await(10, TimeUnit.MINUTES)) {
+                    log.error("批量获取群成员等待超时，仍有{}个群未处理", latch.getCount());
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                log.error("批量获取群成员等待被中断", e);
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("批量获取群成员等待被中断", e);
+        }else{
+            contactList.forEach(this::handleBatchGetContactGroup);
         }
+
+
+
 
     }
     /**
@@ -749,7 +759,7 @@ public class LoginServiceImpl implements LoginService {
                 }
 
         } catch (Exception e) {
-            log.error("获取群成员信息失败：{}", groupObject, e);
+            log.error("获取群成员信息失败：{}",e.getMessage(), e);
         }
     }
     /**

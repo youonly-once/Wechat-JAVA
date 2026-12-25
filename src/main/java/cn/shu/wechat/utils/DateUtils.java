@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.WeekFields;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.TimeZone;
@@ -107,12 +108,12 @@ public class DateUtils {
             } else {
                 return "前天";
             }
-        } else if (diffDay < 8) {
+        } else if (isSameWeek(currentLocalDateTime,messageLocalDateTime)) {
             //周
             if (detail) {
-                return messageLocalDateTime.getDayOfWeek().toString() + messageLocalDateTime.format(DateTimeFormatter.ofPattern(" HH:mm"));
+                return getChineseDayOfWeek(messageLocalDateTime) + messageLocalDateTime.format(DateTimeFormatter.ofPattern(" HH:mm"));
             } else {
-                return messageLocalDateTime.getDayOfWeek().toString();
+                return getChineseDayOfWeek(messageLocalDateTime);
             }
         } else if (sameYear) {
             if (detail) {
@@ -124,4 +125,24 @@ public class DateUtils {
             return messageLocalDateTime.format(DateTimeFormatter.ISO_LOCAL_DATE);
         }
     }
+    public static String getChineseDayOfWeek(LocalDateTime dateTime) {
+        return switch (dateTime.getDayOfWeek()) {
+            case MONDAY -> "星期一";
+            case TUESDAY -> "星期二";
+            case WEDNESDAY -> "星期三";
+            case THURSDAY -> "星期四";
+            case FRIDAY -> "星期五";
+            case SATURDAY -> "星期六";
+            case SUNDAY -> "星期日";
+        };
+    }
+    public static boolean isSameWeek(LocalDateTime time1, LocalDateTime time2) {
+        WeekFields weekFields = WeekFields.ISO;
+
+        return time1.get(weekFields.weekBasedYear())
+                == time2.get(weekFields.weekBasedYear())
+                && time1.get(weekFields.weekOfWeekBasedYear())
+                == time2.get(weekFields.weekOfWeekBasedYear());
+    }
+
 }

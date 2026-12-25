@@ -505,6 +505,7 @@ public final class LoginFrame extends JFrame {
             DownloadManager.submitAwait(objectDownloadTask);
             log.info(" 开始接收消息");
             loginService.startReceiving();
+            Core.setBootSuccess(true);
             Core.setCompare(true);
             if (dHImg) {
                 downloadHeadImage();

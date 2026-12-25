@@ -89,6 +89,9 @@ public class Core {
     @Getter
     @Setter
     static private boolean compare;
+    @Getter
+    @Setter
+    static private boolean bootSuccess;
 
     @Getter
     @Setter

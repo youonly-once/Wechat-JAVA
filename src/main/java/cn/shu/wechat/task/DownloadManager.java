@@ -33,9 +33,9 @@ public class DownloadManager {
             Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("Download--VirtualThread-", 0).factory());
 
     static {
-        cleanerScheduler.scheduleWithFixedDelay(DownloadManager::cleanFinishedTasks, 1, 5, TimeUnit.MINUTES);
-        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo, 1, 3, TimeUnit.MINUTES);
-        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo1, 1, 10, TimeUnit.MINUTES);
+        cleanerScheduler.scheduleWithFixedDelay(DownloadManager::cleanFinishedTasks, 5, 5, TimeUnit.MINUTES);
+        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo, 5, 3, TimeUnit.MINUTES);
+        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo1, 10, 10, TimeUnit.MINUTES);
     }
 
 
@@ -47,7 +47,7 @@ public class DownloadManager {
     /**
      * 异步提交下载任务
      *
-     * @param task 下载任务
+     * @param taskId 下载任务ID
      * @param <R>  结果类型
      */
     public static <R> CompletableFuture<R> completableFuture(String taskId) {
