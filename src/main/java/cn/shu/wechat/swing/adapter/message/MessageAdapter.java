@@ -1367,14 +1367,14 @@ public class MessageAdapter extends BaseAdapter<BaseMessageViewHolder> {
             item.setMessageTime(messageTime);
         }
         if (ContactsTools.isRoomContact(item.getFromUsername())){
-            if (StringUtils.isNotEmpty(item.getPlainName())) {
+            if (StringUtils.isNotEmpty(item.getPlainName()) && !item.getPlainName().equals(item.getFromMemberOfGroupUsername())) {
                 holder.sender.setText(item.getPlainName());
             }else if (StringUtils.isNotEmpty(item.getFromMemberOfGroupDisplayname())){
                 holder.sender.setText(item.getFromMemberOfGroupDisplayname());
             } else if (StringUtils.isNotEmpty(item.getFromMemberOfGroupNickname())){
                 holder.sender.setText(item.getFromMemberOfGroupNickname());
             }else{
-                holder.sender.setText("");
+                holder.sender.setText("未识别");
             }
         }else{
           //  holder.sender.setText(item.getPlainName());

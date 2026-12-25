@@ -624,8 +624,6 @@ public class LoginServiceImpl implements LoginService {
             ContactsTools.addContacts(Contacts.builder().username("filehelper").displayname("文件传输助手")
                     .type(Contacts.ContactsType.ORDINARY_USER).build());
         }
-        contactRepository.saveAll(Core.getMemberMap().values().stream().filter(contact -> !ContactsTools.isRoomContact(contact)).collect(Collectors.toSet()));
-
 
     }
 
@@ -813,8 +811,6 @@ public class LoginServiceImpl implements LoginService {
     @Override
     public void WebWxBatchGetContact() throws IOException, InterruptedException {
         WebWxBatchGetContact(Core.getMemberMap().keySet().stream().filter(ContactsTools::isRoomContact).collect(Collectors.toSet()));
-        //全量联系人已同步到内存，异步落库供下次自动登录直接读取（不阻塞当前联系人刷新流程）
-        contactRepository.saveAll(Core.getMemberMap().values().stream().filter(ContactsTools::isRoomContact).collect(Collectors.toSet()));
     }
 
     @Override

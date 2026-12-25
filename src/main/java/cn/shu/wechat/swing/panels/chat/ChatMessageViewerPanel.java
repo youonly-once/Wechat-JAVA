@@ -97,13 +97,18 @@ public class ChatMessageViewerPanel extends ParentAvailablePanel {
                                     && Core.getMemberMap().containsKey(message.getFromMemberOfGroupUsername())) {
                                 Contacts contactsNew = Core.getMemberMap().get(message.getFromMemberOfGroupUsername());
                                 message.setFromMemberOfGroupUsername(contactsNew.getUsername());
-                                message.setFromMemberOfGroupNickname(contactsNew.getNickname());
-                                message.setFromMemberOfGroupDisplayname(contactsNew.getDisplayname());
+                                if (StringUtils.isNotEmpty(contactsNew.getNickname())) {
+                                    message.setFromMemberOfGroupNickname(contactsNew.getNickname());
+                                }
+                                message.setFromMemberOfGroupDisplayname(ContactsTools.getMemberDisplayNameOfGroup(contactsNew,message.getFromMemberOfGroupUsername()));
                             }else if (members != null && !members.isEmpty()) {
                                 ContactsTools.findGroupMember(members, message).ifPresent(member ->{
                                         message.setFromMemberOfGroupUsername(member.getUsername());
-                                        message.setFromMemberOfGroupNickname(member.getNickname());
-                                     message.setFromMemberOfGroupDisplayname(member.getDisplayname());}
+                                        if (StringUtils.isNotEmpty(member.getNickname())) {
+                                            message.setFromMemberOfGroupNickname(member.getNickname());
+                                        }
+                                     message.setFromMemberOfGroupDisplayname(ContactsTools.getMemberDisplayNameOfGroup(member,message.getFromMemberOfGroupUsername()));
+                                }
                                 );
                             }
                         }

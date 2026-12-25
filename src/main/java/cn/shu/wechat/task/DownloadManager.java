@@ -3,7 +3,9 @@ package cn.shu.wechat.task;
 import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.core.Core;
+import cn.shu.wechat.repository.ContactRepository;
 import cn.shu.wechat.swing.frames.MainFrame;
+import cn.shu.wechat.utils.SpringContextHolder;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 
@@ -29,6 +31,13 @@ public class DownloadManager {
         t.setDaemon(true); // 设置为守护线程
         return t;
     });
+
+    private final static ScheduledExecutorService saveContactsScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "Contacts-Saver");
+        t.setDaemon(true); // 设置为守护线程
+        return t;
+    });
+
     private static final ExecutorService workerPool =
             Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("Download--VirtualThread-", 0).factory());
 
@@ -36,7 +45,10 @@ public class DownloadManager {
         cleanerScheduler.scheduleWithFixedDelay(DownloadManager::cleanFinishedTasks, 5, 5, TimeUnit.MINUTES);
         updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo, 5, 3, TimeUnit.MINUTES);
         updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::updateContactsInfo1, 10, 10, TimeUnit.MINUTES);
+        updateContactsScheduler.scheduleWithFixedDelay(DownloadManager::saveContacts, 30, 30, TimeUnit.MINUTES);
     }
+
+
 
 
     /**
@@ -335,6 +347,10 @@ public class DownloadManager {
         //否则 SearchPanel中保存的以前的联系人信息 且不能释放
         MainFrame.getContext().getLeftPanel().getSearchPanel().setSearchList(Core.getMemberMap().values());
 
+    }
+    private static void saveContacts() {
+        ContactRepository bean = SpringContextHolder.getBean(ContactRepository.class);
+        bean.saveAll(Core.getMemberMap().values());
     }
 
 }

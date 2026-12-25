@@ -468,7 +468,7 @@ public class ContactsTools {
             if (!StringUtils.isEmpty(displayName)) {
                 return EmojiUtil.emojiFormatter(displayName);
             }
-        return userName;
+        return "";
     }
 
 

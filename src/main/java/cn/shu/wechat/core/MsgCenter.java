@@ -10,6 +10,7 @@ import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.entity.subtype.MessageFactory;
 import cn.shu.wechat.mapper.MessageMapper;
+import cn.shu.wechat.repository.ContactRepository;
 import cn.shu.wechat.service.IMsgHandlerFace;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.frames.MainFrame;
@@ -53,7 +54,8 @@ public class MsgCenter {
     private MessageMapper messageMapper;
 
     @Resource
-    private MsgDedupCache msgDedupCache;
+    private ContactRepository contactRepository;
+
     /**
      * 群消息处理
      *
@@ -258,6 +260,7 @@ public class MsgCenter {
                 DownloadManager.submit(objectDownloadTask);
             }else{
                 ContactsTools.addContacts(contacts, true);
+                contactRepository.save(contacts);
             }
 
         }
