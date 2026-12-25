@@ -1173,6 +1173,7 @@
         or from_nickname = #{nickName,jdbcType=VARCHAR}
       </if>
       )
+        and msg_type !=51
         order by create_time desc
         limit 0,1
     </select>
@@ -1202,6 +1203,7 @@
     <if test="type!=null">
       and msg_type = #{type}
     </if>
+    and msg_type != 51
     order by message_time desc
     limit #{start},#{end}
   </select>
