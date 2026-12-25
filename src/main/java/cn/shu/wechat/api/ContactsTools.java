@@ -543,6 +543,9 @@ public class ContactsTools {
                     contacts.getStatus() == WxConstant.ChatRoomMute.CHATROOM_NOTIFY_CLOSE.CODE
             );
         }else{
+            if (contacts.getContactflag() == null){
+                return false;
+            }
             return ((contacts.getContactflag() & WxConstant.ContactFlag.CONTACTFLAG_NOTIFYCLOSECONTACT.CODE) > 0);
         }
 
