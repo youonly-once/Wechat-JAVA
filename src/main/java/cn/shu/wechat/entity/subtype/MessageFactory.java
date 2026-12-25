@@ -157,7 +157,7 @@ public class MessageFactory {
     public static Message prepareIncoming(AddMsgList msg) {
 
 
-        Message m = instantiateByType(msg.getType(), msg.getAppMsgType());
+        Message m = instantiateByType(msg.getType(), msg.getAppMsgType(),msg);
         if (m == null){
             return null;
         }
@@ -176,9 +176,13 @@ public class MessageFactory {
     // ==================== 类型分发：按 msgType 构造子类实例 ====================
 
     private static Message instantiateByType(WxRespConstant.WXReceiveMsgCodeEnum type
-            , int msgAppType) {
+            , int msgAppType,AddMsgList msg) {
         if (type == null) return null;
         return switch (type) {
+            case MSGTYPE_STATUSNOTIFY ->switch (WxRespConstant.WXReceiveMsgStatusNotifyCodeEnum.getByCode(msg.getStatusNotifyCode())) {
+                case READED, INITED, SYNC_CONV, ENTER_SESSION, QUIT_SESSION, DEFAULT ->
+                        new SystemMessage(type.getDesc()+"："+WxRespConstant.WXReceiveMsgStatusNotifyCodeEnum.getByCode(msg.getStatusNotifyCode()).getDesc());
+            };
             case MSGTYPE_TEXT     -> new TextMessage();
             case MSGTYPE_EMOTICON -> new EmoticonMessage();
             case MSGTYPE_IMAGE     -> new ImageMessage();

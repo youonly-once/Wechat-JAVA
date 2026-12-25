@@ -361,7 +361,7 @@ public class MsgCenter {
         //=============系统通知：会话列表同步、已读状态更新（不产生聊天消息）=============
         if (msgType == WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_STATUSNOTIFY) {
             handleStatusNotify(msg);
-            return;
+           // return;
         }
 
 

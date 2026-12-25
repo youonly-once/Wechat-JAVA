@@ -44,6 +44,7 @@
       <case value="49"    resultMap="AppResultMap"/>
       <case value="62"    resultMap="VideoResultMap"/>
       <case value="8888"  resultMap="MapResultMap"/>
+      <case value="51" resultMap="SystemResultMap"/>
       <case value="10000" resultMap="SystemResultMap"/>
       <case value="10002" resultMap="RecalledResultMap"/>
     </discriminator>
