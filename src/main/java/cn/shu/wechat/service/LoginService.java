@@ -119,7 +119,7 @@ public interface LoginService {
      */
     void resetContactCache();
 
-    void WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException;
+    boolean WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException;
 
     /**
      * 批量获取群成员信息

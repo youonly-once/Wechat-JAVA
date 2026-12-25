@@ -645,12 +645,12 @@ public class LoginServiceImpl implements LoginService {
     }
 
     @Override
-    public void WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException {
+    public boolean WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException {
         // 1205冷却期内直接拒绝，冷却起点为首次触发限流的时刻，到期自动恢复
         if (isBatchGetContactBlocked()) {
             log.error("微信接口1205频繁异常信息，剩余冷却{}秒，暂时停止访问",
                     (batchGetContactBlockedUntil.get() - System.currentTimeMillis()) / 1000);
-            return;
+            return false;
         }
 
         String url = String.format(WxURLEnum.WEB_WX_BATCH_GET_CONTACT.getUrl(),
@@ -678,13 +678,13 @@ public class LoginServiceImpl implements LoginService {
             }
             //太频繁
             log.error("获取群信息失败：{}", obj.getJSONObject("BaseResponse"));
-            return;
+            return false;
         }
         JSONArray contactList = obj.getJSONArray("ContactList");
         if (contactList.size() <= 1) {
             // 只有一个群（或为空），直接在调用线程处理，省去线程调度和同步开销
             contactList.forEach(this::handleBatchGetContactGroup);
-            return;
+            return true;
         }
 
 
@@ -696,25 +696,30 @@ public class LoginServiceImpl implements LoginService {
                 ExecutorServiceUtil.getGlobalExecutorService().execute(() -> {
                     try {
                         handleBatchGetContactGroup(groupObject);
-                    } finally {
+                    } catch (Exception e) {
+                        log.error("获取群成员信息失败：{}",e.getMessage(), e);
+                    }finally {
                         latch.countDown();   // 即使抛出 Error 也能保证计数递减
                     }
                 });
             });
+
             try {
                 if ( !latch.await(10, TimeUnit.MINUTES)) {
                     log.error("批量获取群成员等待超时，仍有{}个群未处理", latch.getCount());
+                    return false;
                 }
+                return true;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 log.error("批量获取群成员等待被中断", e);
+                return false;
             }
+
         }else{
             contactList.forEach(this::handleBatchGetContactGroup);
+            return true;
         }
-
-
-
 
     }
     /**
@@ -722,8 +727,8 @@ public class LoginServiceImpl implements LoginService {
      *
      * @param groupObject 微信接口返回的群对象
      */
-    private void handleBatchGetContactGroup(Object groupObject) {
-        try {  // 群好友
+    private boolean handleBatchGetContactGroup(Object groupObject) {
+
              // 群好友
                 Contacts group = JSON.parseObject(JSON.toJSONString(groupObject), Contacts.class);
                 String userName = group.getUsername();
@@ -774,12 +779,11 @@ public class LoginServiceImpl implements LoginService {
                     }
                     ContactsTools.addContacts(group,true);
 
-
+                return true;
                 }
+                return false;
 
-        } catch (Exception e) {
-            log.error("获取群成员信息失败：{}",e.getMessage(), e);
-        }
+
     }
     /**
      * 是否处于1205限流冷却期
@@ -806,8 +810,10 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     public void WebWxBatchGetContact(String groupName) throws IOException, InterruptedException {
-        WebWxBatchGetContact(Sets.newHashSet(groupName));
-        contactRepository.save(Core.getMemberMap().get(groupName));
+        boolean b = WebWxBatchGetContact(Sets.newHashSet(groupName));
+        if (b){
+            contactRepository.save(Core.getMemberMap().get(groupName));
+        }
     }
 
     /**
