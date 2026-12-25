@@ -107,6 +107,18 @@ public interface LoginService {
      */
     void webWxGetContact() throws IOException, InterruptedException;
 
+    /**
+     * 自动登录时从本地缓存加载联系人（含群成员），不调用微信接口
+     *
+     * @return 加载到的联系人数量，为0表示无可用缓存
+     */
+    int loadCachedContacts();
+
+    /**
+     * 扫码登录后清空本地联系人缓存，后续同步只做插入/更新
+     */
+    void resetContactCache();
+
     void WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException;
 
     /**

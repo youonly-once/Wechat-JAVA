@@ -149,19 +149,9 @@ public class Contacts {
         }
     }
     private ContactsType type;
-    /**
-     * 是否为联系人(false则为群成员)
-     */
-    @JSONField(serialize = false)
-    private Boolean iscontacts;
-    /**
-     * 头像
-     */
-    @JSONField(serialize = false)
-    private ImageIcon avatarIcon;
 
     /**
-     * 群id
+     * 当前联系人为群成员时，该值为群id
      */
     @JSONField(serialize = false)
     private String groupName;

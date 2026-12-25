@@ -13,6 +13,7 @@ import cn.shu.wechat.entity.LoginSession;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.exception.WebWXException;
 import cn.shu.wechat.mapper.LoginInfoMapper;
+import cn.shu.wechat.repository.ContactRepository;
 import cn.shu.wechat.repository.LoginSessionRepository;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.components.Colors;
@@ -25,6 +26,7 @@ import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.*;
 import com.melloware.jintellitype.HotkeyListener;
 import com.melloware.jintellitype.JIntellitype;
+import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.bytedeco.javacpp.Loader;
 
@@ -49,6 +51,10 @@ import java.util.stream.Collectors;
  */
 @Log4j2
 public final class LoginFrame extends JFrame {
+
+
+    @Resource
+    private ContactRepository contactRepository;
     /**
      * 登陆服务实现类
      */
@@ -349,7 +355,7 @@ public final class LoginFrame extends JFrame {
             WxInitResponse wxInitResponse = loginService.restoreLogin(session);
             refreshCodeBt.setVisible(false);
             showMessage("自动登录成功，微信初始化...");
-            afterLogin(wxInitResponse, dHImg);
+            afterLogin(wxInitResponse, dHImg, true);
             return true;
         } catch (WebWXException e) {
             // 服务端明确拒绝该会话，后续启动不再尝试自动登录
@@ -434,6 +440,8 @@ public final class LoginFrame extends JFrame {
             SpringContextHolder.getBean(LoginInfoMapper.class).insert(loginInfo);
 
             WxInitResponse wxInitResponse = loginService.webWxInit();
+            //扫码登录后清空上次的联系人缓存，后续同步只做增量更新
+            loginService.resetContactCache();
             afterLogin(wxInitResponse, dHImg);
         } catch (Exception e) {
             log.error(e.getMessage(),e);
@@ -448,13 +456,24 @@ public final class LoginFrame extends JFrame {
      * @param dHImg          是否下载头像
      */
     private void afterLogin(WxInitResponse wxInitResponse, boolean dHImg) {
+        afterLogin(wxInitResponse, dHImg, false);
+    }
+
+    /**
+     * 登录成功后的公共初始化流程（扫码登录与自动登录共用）
+     *
+     * @param wxInitResponse 微信初始化返回
+     * @param dHImg          是否下载头像
+     * @param restoredLogin  是否为自动登录恢复的会话
+     */
+    private void afterLogin(WxInitResponse wxInitResponse, boolean dHImg, boolean restoredLogin) {
         //初始化列表的联系人
         List<RoomItem> roomItems = new ArrayList<>();
         for (Contacts contacts : wxInitResponse.getContactList()) {
             if (contacts==null){
                 return;
             }
-            ContactsTools.addContacts(contacts);
+            ContactsTools.addContacts(contacts,false);
             RoomItem roomItem = new RoomItem(contacts, "", 0, false);
             roomItems.add(roomItem);
         }
@@ -484,11 +503,17 @@ public final class LoginFrame extends JFrame {
         });
 
         ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
-            log.info("获取联系人信息");
-            DownloadTask<Void> objectDownloadTask = new DownloadTask<>();
-            objectDownloadTask.setTaskId("webWxGetContact");
-            objectDownloadTask.setType(DownloadType.GetContacts);
-            DownloadManager.submitAwait(objectDownloadTask);
+            //自动登录时联系人ID不会变化，直接读本地缓存，不再调用联系人接口
+            boolean cacheLoaded = restoredLogin && loginService.loadCachedContacts() > 0;
+            if (cacheLoaded) {
+                log.info("自动登录，联系人已从本地缓存加载，跳过联系人接口");
+            } else {
+                log.info("获取联系人信息");
+                DownloadTask<Void> contactsTask = new DownloadTask<>();
+                contactsTask.setTaskId("webWxGetContact");
+                contactsTask.setType(DownloadType.GetContacts);
+                DownloadManager.submitAwait(contactsTask);
+            }
 
             List<RoomItem> chatSetRoomItems = Arrays.stream(wxInitResponse.getChatSet().split(","))
                     .map(userId -> Core.getMemberMap().get(userId))
@@ -500,9 +525,14 @@ public final class LoginFrame extends JFrame {
             });
             ContactsPanel.getContext().notifyDataSetChanged();
 
-            log.info("获取群好友及群好友列表");
-            objectDownloadTask.setType(DownloadType.GetBatchContacts);
-            DownloadManager.submitAwait(objectDownloadTask);
+            if (!cacheLoaded) {
+                log.info("获取群好友及群好友列表");
+                //群成员拉取用独立任务ID，避免复用上面的任务时被判定为"任务已完成"而直接跳过
+                DownloadTask<Void> batchTask = new DownloadTask<>();
+                batchTask.setTaskId("webWxGetBatchContact");
+                batchTask.setType(DownloadType.GetBatchContacts);
+                DownloadManager.submitAwait(batchTask);
+            }
             log.info(" 开始接收消息");
             loginService.startReceiving();
             Core.setBootSuccess(true);

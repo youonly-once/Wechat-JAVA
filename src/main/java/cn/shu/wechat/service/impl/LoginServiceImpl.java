@@ -20,6 +20,7 @@ import cn.shu.wechat.dto.response.wxinit.WxInitResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.LoginSession;
 import cn.shu.wechat.exception.WebWXException;
+import cn.shu.wechat.repository.ContactRepository;
 import cn.shu.wechat.repository.LoginSessionRepository;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.utils.*;
@@ -68,6 +69,9 @@ public class LoginServiceImpl implements LoginService {
 
     @Resource
     private LoginSessionRepository loginSessionRepository;
+
+    @Resource
+    private ContactRepository contactRepository;
 
     /**
      * 1205限流冷却时长（毫秒）：30分钟
@@ -440,7 +444,7 @@ public class LoginServiceImpl implements LoginService {
         Core.setUserName(me.getUsername());
         Core.setNickName(me.getNickname());
         Core.setUserSelf(me);
-        ContactsTools.addContacts(me);
+        ContactsTools.addContacts(me,false);
 
         return wxInitResponse;
     }
@@ -620,10 +624,36 @@ public class LoginServiceImpl implements LoginService {
             ContactsTools.addContacts(Contacts.builder().username("filehelper").displayname("文件传输助手")
                     .type(Contacts.ContactsType.ORDINARY_USER).build());
         }
+        contactRepository.saveAll(Core.getMemberMap().values().stream().filter(contact -> !ContactsTools.isRoomContact(contact)).collect(Collectors.toSet()));
 
 
     }
 
+    @Override
+    public int loadCachedContacts() {
+        List<Contacts> cachedContacts = contactRepository.loadAll();
+        for (Contacts contacts : cachedContacts) {
+            Contacts existing = Core.getMemberMap().get(contacts.getUsername());
+            if (existing != null) {
+                //本次初始化已拿到最新的联系人信息，只用缓存补齐群成员列表，避免旧数据覆盖新数据
+                if ((existing.getMemberlist() == null || existing.getMemberlist().isEmpty())
+                        && contacts.getMemberlist() != null && !contacts.getMemberlist().isEmpty()) {
+                    existing.setMemberlist(contacts.getMemberlist());
+                }
+                continue;
+            }
+            ContactsTools.addContacts(contacts,false);
+        }
+        log.info("从本地缓存加载联系人{}个", cachedContacts.size());
+        return cachedContacts.size();
+    }
+
+
+    @Override
+    public void resetContactCache() {
+        contactRepository.clearAccount();
+        log.info("扫码登录，已清空本地联系人缓存");
+    }
 
     @Override
     public void WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException {
@@ -783,11 +813,14 @@ public class LoginServiceImpl implements LoginService {
     @Override
     public void WebWxBatchGetContact() throws IOException, InterruptedException {
         WebWxBatchGetContact(Core.getMemberMap().keySet().stream().filter(ContactsTools::isRoomContact).collect(Collectors.toSet()));
+        //全量联系人已同步到内存，异步落库供下次自动登录直接读取（不阻塞当前联系人刷新流程）
+        contactRepository.saveAll(Core.getMemberMap().values().stream().filter(ContactsTools::isRoomContact).collect(Collectors.toSet()));
     }
 
     @Override
     public void WebWxBatchGetContact(String groupName) throws IOException, InterruptedException {
         WebWxBatchGetContact(Sets.newHashSet(groupName));
+        contactRepository.save(Core.getMemberMap().get(groupName));
     }
 
     /**

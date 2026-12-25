@@ -123,7 +123,6 @@ public class ContactsTools {
             new DiffField("是否群主", Contacts::getIsowner),
             new DiffField("票据", Contacts::getTicket),
             new DiffField("类型", Contacts::getType),
-            new DiffField("是否联系人", Contacts::getIscontacts),
             new DiffField("群名称", Contacts::getGroupName)
     );
 
@@ -165,8 +164,6 @@ public class ContactsTools {
             Map.entry("ticket", Contacts::getTicket),
             Map.entry("manualCreate", Contacts::isManualCreate),
             Map.entry("type", Contacts::getType),
-            Map.entry("iscontacts", Contacts::getIscontacts),
-            Map.entry("avatarIcon", Contacts::getAvatarIcon),
             Map.entry("groupName", Contacts::getGroupName)
     );
 
@@ -941,7 +938,6 @@ public class ContactsTools {
      */
     public static void addContacts(Contacts contacts, boolean compare) {
 
-        contacts.setIscontacts(true);
         String userName = contacts.getUsername();
         String nickName = contacts.getNickname();
 

@@ -694,17 +694,6 @@ public class ChatMembersPanel extends ParentAvailablePanel {
         JOptionPane.showMessageDialog(null, "退出群聊：" + roomId, "退出群聊", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /**
-     * 更新群成员头像
-     *
-     * @param pos   联系人位置
-     * @param image 联系人头像
-     */
-    public void updateAvatar(int pos, ImageIcon image) {
-        Contacts contacts = displayMembers.get(pos);
-        contacts.setAvatarIcon(image);
-        listView.notifyItemChanged(pos);
-    }
 
     /**
      * 群成员条布局：按固定格子尺寸从左到右排列，一行放不下时自动换行。
