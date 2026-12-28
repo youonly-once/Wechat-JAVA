@@ -4,6 +4,7 @@ import lombok.Getter;
 
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 线程池工具类
@@ -70,6 +71,64 @@ public class ExecutorServiceUtil {
             return thread;
         }
     }
+     public static class MonitoredThreadPoolExecutor extends ThreadPoolExecutor {
 
+        private final ThreadLocal<Long> startTime = new ThreadLocal<>();
+
+        private final AtomicLong totalDuration = new AtomicLong();
+        private final AtomicLong completedCount = new AtomicLong();
+        private final AtomicLong lastTaskDuration = new AtomicLong();
+        private final AtomicLong maxTaskDuration = new AtomicLong();
+
+        public MonitoredThreadPoolExecutor(
+                int corePoolSize,
+                int maximumPoolSize,
+                long keepAliveTime,
+                TimeUnit unit,
+                BlockingQueue<Runnable> queue,
+                ThreadFactory threadFactory,
+                RejectedExecutionHandler handler) {
+
+            super(corePoolSize, maximumPoolSize, keepAliveTime,
+                    unit, queue, threadFactory, handler);
+        }
+
+        @Override
+        protected void beforeExecute(Thread thread, Runnable task) {
+            super.beforeExecute(thread, task);
+            startTime.set(System.nanoTime());
+        }
+
+        @Override
+        protected void afterExecute(Runnable task, Throwable error) {
+            try {
+                long duration = TimeUnit.NANOSECONDS.toMillis(
+                        System.nanoTime() - startTime.get()
+                );
+
+                lastTaskDuration.set(duration);
+                totalDuration.addAndGet(duration);
+                completedCount.incrementAndGet();
+                maxTaskDuration.accumulateAndGet(duration, Math::max);
+
+            } finally {
+                startTime.remove();
+                super.afterExecute(task, error);
+            }
+        }
+
+        public long getLastTaskDuration() {
+            return lastTaskDuration.get();
+        }
+
+        public long getAverageTaskDuration() {
+            long count = completedCount.get();
+            return count == 0 ? 0 : totalDuration.get() / count;
+        }
+
+        public long getMaxTaskDuration() {
+            return maxTaskDuration.get();
+        }
+    }
 
 }

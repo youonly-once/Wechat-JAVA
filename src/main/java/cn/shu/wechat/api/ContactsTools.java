@@ -14,6 +14,7 @@ import cn.shu.wechat.entity.subtype.ImageMessage;
 import cn.shu.wechat.entity.subtype.TextMessage;
 import cn.shu.wechat.mapper.AttrHistoryMapper;
 import cn.shu.wechat.mapper.StatusMapper;
+import cn.shu.wechat.service.ContactService;
 import cn.shu.wechat.task.DownloadManager;
 import cn.shu.wechat.task.DownloadTask;
 import cn.shu.wechat.utils.AvatarUtil;
@@ -50,6 +51,7 @@ public class ContactsTools {
     public static final Map<String, String> attributeMap = new HashMap<>();
     private static final Pattern pattern = Pattern.compile(".+\\?seq=(\\d+).+");
     private static final AttrHistoryMapper attrHistoryMapper = SpringContextHolder.getBean(AttrHistoryMapper.class);
+    private static final ContactService contactService = SpringContextHolder.getBean(ContactService.class);
 
     private static final WechatConfiguration configuration = SpringContextHolder.getBean(WechatConfiguration.class);
     private static final StatusMapper statusMapper = SpringContextHolder.getBean(StatusMapper.class);
@@ -631,6 +633,7 @@ public class ContactsTools {
                         .toUsername("filehelper")
                         .build());
                 MessageTools.sendMsgByUserId(messages);
+                contactService.save(newMap.get(addedId));
             }
             // 删除的用户
             Set<String> removedIds = new HashSet<>(oldKeys);
@@ -647,6 +650,7 @@ public class ContactsTools {
                         .toUsername("filehelper")
                         .build());
                 MessageTools.sendMsgByUserId(messages);
+                contactService.delete(removeId);
             }
             //交集
             //oldKeys.removeAll(removedIds);

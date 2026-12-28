@@ -15,4 +15,10 @@ public interface ContactWriterMonitorMBean {
     long getRejectedTaskCount();
 
     boolean isShutdown();
+
+    long getLastTaskDuration();
+
+    long getAverageTaskDuration();
+
+    long getMaxTaskDuration();
 }

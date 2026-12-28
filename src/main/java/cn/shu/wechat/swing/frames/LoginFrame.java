@@ -544,6 +544,7 @@ public final class LoginFrame extends JFrame {
                 batchTask.setTaskId("webWxGetBatchContact");
                 batchTask.setType(DownloadType.GetBatchContacts);
                 DownloadManager.submitAwait(batchTask);
+                contactRepository.saveAll(Core.getMemberMap().values());
             }
             log.info(" 开始接收消息");
             loginService.startReceiving();

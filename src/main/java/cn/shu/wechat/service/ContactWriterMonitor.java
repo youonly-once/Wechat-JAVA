@@ -1,5 +1,6 @@
 package cn.shu.wechat.service;
 
+import cn.shu.wechat.utils.ExecutorServiceUtil;
 import lombok.AllArgsConstructor;
 
 import java.util.concurrent.ThreadPoolExecutor;
@@ -8,7 +9,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 public class ContactWriterMonitor
         implements ContactWriterMonitorMBean {
 
-    private final ThreadPoolExecutor executor;
+    private final ExecutorServiceUtil.MonitoredThreadPoolExecutor executor;
 
     private final ContactService.ContactTaskQueue queue;
 
@@ -47,4 +48,21 @@ public class ContactWriterMonitor
     public boolean isShutdown() {
         return executor.isShutdown();
     }
+
+    @Override
+    public long getLastTaskDuration() {
+        return executor.getLastTaskDuration();
+    }
+
+    @Override
+    public long getAverageTaskDuration() {
+        return executor.getAverageTaskDuration();
+    }
+
+    @Override
+    public long getMaxTaskDuration() {
+        return executor.getMaxTaskDuration();
+    }
+
+
 }

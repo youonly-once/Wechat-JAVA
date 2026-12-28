@@ -1,6 +1,7 @@
 package cn.shu.wechat.mapper;
 
 import cn.shu.wechat.entity.Contacts;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -12,7 +13,7 @@ import java.util.List;
  *
  * @author 舒新胜
  */
-public interface ContactCacheMapper {
+public interface ContactCacheMapper extends BaseMapper<Contacts> {
 
     /**
      * 建表（幂等）

@@ -158,6 +158,8 @@ public class Contacts {
     @JSONField(serialize = false)
     private String groupName;
 
+    private boolean deleted;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

@@ -4,6 +4,8 @@ import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.mapper.ContactCacheMapper;
+import cn.shu.wechat.utils.ExecutorServiceUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.PostConstruct;
 import lombok.AllArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -51,7 +53,7 @@ public class ContactService {
      * 缓存写入专用单线程：写库是阻塞 I/O，放到独立平台线程串行执行，
      * 避免阻塞联系人刷新/登录流程，也避免多个虚拟线程同时抢 SQLite 写锁。
      */
-    private final ThreadPoolExecutor writeExecutor = new ThreadPoolExecutor(
+    private final ExecutorServiceUtil.MonitoredThreadPoolExecutor writeExecutor = new ExecutorServiceUtil.MonitoredThreadPoolExecutor(
             1,
             1,
             0L,
@@ -129,6 +131,7 @@ public class ContactService {
             if (!saveable(contacts)) {
                 continue;
             }
+            contacts.setDeleted(false);
             addRows(memberContacts, contacts);
         }
         contactsList.addAll(memberContacts);
@@ -160,6 +163,7 @@ public class ContactService {
         if (contacts == null) {
             return;
         }
+        contacts.setDeleted(false);
         writeExecutor.execute(new ContactsUpdateRunnable(contacts));
     }
 
@@ -217,7 +221,8 @@ public class ContactService {
             if (!saveable(member)) {
                 continue;
             }
-            member.setGroupName(contacts.getGroupName());
+            member.setDeleted(false);
+            member.setGroupName(contacts.getUsername());
             contactsSet.add(member);
         }
     }
@@ -309,6 +314,19 @@ public class ContactService {
 
             // 添加新任务
             return super.offer(task);
+        }
+
+
+    }
+    public void delete(String userName){
+        writeExecutor.execute(()->{
+            contactCacheMapper.update(Wrappers.<Contacts>lambdaUpdate().set(Contacts::isDeleted,true)
+                    .eq(Contacts::getUsername,userName));
+        });
+    }
+    public void delete(Set<String> userName){
+        for (String username : userName) {
+            delete(username);
         }
     }
 }

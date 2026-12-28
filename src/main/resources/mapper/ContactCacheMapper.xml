@@ -37,6 +37,7 @@
         <result column="type" jdbcType="VARCHAR" property="type"
                 typeHandler="org.apache.ibatis.type.EnumTypeHandler"/>
         <result column="manual_create" jdbcType="BOOLEAN" property="manualCreate"/>
+        <result column="deleted" jdbcType="BOOLEAN" property="deleted"/>
     </resultMap>
 
     <!-- 群成员行额外回填所属群 -->
@@ -47,7 +48,7 @@
     <update id="createTableIfNotExists" statementType="STATEMENT">
         CREATE TABLE IF NOT EXISTS contact_cache (
             account TEXT NOT NULL,
-            group_name TEXT NOT NULL DEFAULT '',
+            group_name TEXT,
             username TEXT NOT NULL,
             nickname TEXT,
             signature TEXT,
@@ -82,6 +83,7 @@
             type TEXT,
             manual_create INTEGER,
             update_time TEXT,
+            deleted INTEGER,
             PRIMARY KEY (account, username)
         )
     </update>
@@ -92,7 +94,7 @@
             chatroomid, attrstatus, status, pyquanpin, encrychatroomid, displayname, verifyflag,
             unifriend, contactflag, starfriend, headimgurl, appaccountflag, membercount,
             remarkpyinitial, snsflag, alias, keyword, hideinputbarflag, remarkpyquanpin, uin,
-            owneruin, isowner, pyinitial, ticket, type, manual_create, update_time
+            owneruin, isowner, pyinitial, ticket, type, manual_create, update_time,deleted
         )
         VALUES
         <foreach collection="list" item="item" separator=",">
@@ -131,13 +133,14 @@
              #{item.ticket,jdbcType=VARCHAR},
              #{item.type,jdbcType=VARCHAR,typeHandler=org.apache.ibatis.type.EnumTypeHandler},
              #{item.manualCreate,jdbcType=BOOLEAN},
+            #{item.deleted,jdbcType=BOOLEAN},
              #{updateTime,jdbcType=VARCHAR})
         </foreach>
     </insert>
 
     <!-- 一次查出账号下全部行（联系人/群本身 + 群成员），group_name 回填到 groupName 供调用方分组 -->
     <select id="selectContacts" resultMap="MemberResultMap">
-        SELECT * FROM contact_cache WHERE account = #{account}
+        SELECT * FROM contact_cache WHERE account = #{account} and deleted = 0
     </select>
 
 

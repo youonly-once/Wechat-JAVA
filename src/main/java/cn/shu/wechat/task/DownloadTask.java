@@ -362,13 +362,13 @@ public class DownloadTask<R> implements Callable<R> {
             }
             endTime = System.currentTimeMillis();
             status = DownloadStatus.SUCCESS;
-            log.info("资源下载完成({})({}ms)：{}", type.getDescription(), endTime - beginTime, this);
+            log.info("任务完成({})({}ms)：{}", type.getDescription(), endTime - beginTime, this);
             return (R) result;
 
         } catch (Exception e) {
             endTime = System.currentTimeMillis();
             status = DownloadStatus.FAIL;
-            log.error("下载文件失败({})({}ms)：{},{}", type.getDescription(), endTime - beginTime, this.toString(), e.getMessage(), e);
+            log.error("任务失败({})({}ms)：{},{}", type.getDescription(), endTime - beginTime, this.toString(), e.getMessage(), e);
         }
         return null;
     }
