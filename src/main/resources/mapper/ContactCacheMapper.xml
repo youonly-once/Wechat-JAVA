@@ -133,8 +133,8 @@
              #{item.ticket,jdbcType=VARCHAR},
              #{item.type,jdbcType=VARCHAR,typeHandler=org.apache.ibatis.type.EnumTypeHandler},
              #{item.manualCreate,jdbcType=BOOLEAN},
-            #{item.deleted,jdbcType=BOOLEAN},
-             #{updateTime,jdbcType=VARCHAR})
+             #{updateTime,jdbcType=VARCHAR},
+             #{item.deleted,jdbcType=BOOLEAN})
         </foreach>
     </insert>
 
