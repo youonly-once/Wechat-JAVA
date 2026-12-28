@@ -67,7 +67,6 @@ public class WechatMessageTools {
      * @return 执行结果说明
      */
     @Tool(name = "sendTextMessage", description = "向指定微信联系人或群聊发送一条文本消息，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送内容末尾会自动追加【AI自动回复】标记")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送一条文本消息，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送内容末尾会自动追加【AI自动回复】标记")
     public String sendTextMessage(
             @ToolParam(description = "接收对象：联系人备注名、群名称或以@或@开头的微信用户唯一id") String to,
             @ToolParam(description = "消息内容") String content) {
@@ -82,7 +81,6 @@ public class WechatMessageTools {
      * @return 执行结果说明
      */
     @Tool(name = "sendImageMessage", description = "向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地图片，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
     public String sendImageMessage(
             @ToolParam(description = "接收对象：联系人备注名、群名称或以@或@开头的微信用户唯一i") String to,
             @ToolParam(description = "本地图片文件的绝对路径") String imagePath) {
@@ -108,7 +106,6 @@ public class WechatMessageTools {
      * @return 执行结果说明
      */
     @Tool(name = "sendFileMessage", description = "向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
-    @dev.langchain4j.agent.tool.Tool("向指定微信联系人或群聊发送本地文件，图片会自动按图片消息发送，接收对象可用备注名、群名称或以@或@开头的微信用户唯一i，发送后会补发一条【AI自动回复】文本")
     public String sendFileMessage(
             @ToolParam(description = "接收对象：联系人备注名、群名称或以@或@开头的微信用户唯一i") String to,
             @ToolParam(description = "本地文件的绝对路径") String filePath) {
@@ -214,9 +211,6 @@ public class WechatMessageTools {
     @Tool(
             name = "searchContactsByNamePattern",
             description = "根据联系人名称前缀或后缀搜索微信联系人。支持PREFIX前缀匹配和SUFFIX后缀匹配。例如搜索名称以张开头的联系人，使用PREFIX；搜索名称以总结尾的联系人，使用SUFFIX。匹配联系人备注名、显示名称和昵称，返回所有符合条件的联系人及其微信UserName。"
-    )
-    @dev.langchain4j.agent.tool.Tool(
-            "根据联系人名称前缀或后缀搜索微信联系人，支持PREFIX前缀匹配和SUFFIX后缀匹配，返回所有匹配联系人@开头的ID列表。"
     )
     public List<String> searchContactsByNamePattern(
             @ToolParam(description = "联系人名称匹配关键词") String keyword,

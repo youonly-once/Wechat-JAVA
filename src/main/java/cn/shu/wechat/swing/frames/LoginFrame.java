@@ -349,7 +349,7 @@ public final class LoginFrame extends JFrame {
         long loginTime = session.getLoginTime() == null ? 0L : session.getLoginTime();
         if (loginTime <= 0 || System.currentTimeMillis() - loginTime > SESSION_MAX_AGE_MS) {
             log.info("上次登录会话已超过有效期，使用扫码登录");
-            return false;
+          //  return false;
         }
         showMessage("正在自动登录...");
         try {
