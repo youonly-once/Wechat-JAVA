@@ -100,7 +100,7 @@ public class ContactService {
         } catch (Exception e) {
             log.error("初始化联系人缓存表失败", e);
         }
-        Runtime.getRuntime().addShutdownHook(new Thread(()->{doSaveAll(new HashSet<>(Core.getMemberMap().values()));}, "login-session-flush"));
+        Runtime.getRuntime().addShutdownHook(new Thread(()->{doSaveAll(Core.getMemberMap().values());}, "login-session-flush"));
     }
 
     /**
@@ -116,17 +116,17 @@ public class ContactService {
         if (contactsList == null || contactsList.isEmpty() || !fullSavePending.compareAndSet(false, true)) {
             return;
         }
-        Set<Contacts> snapshot = new HashSet<>(contactsList);
+        List<Contacts> snapshot = new ArrayList<>(contactsList);
         writeExecutor.execute(new ContactsAllUpdateRunnable(snapshot));
     }
 
-    private void doSaveAll(Set<Contacts> contactsList) {
+    private void doSaveAll(Collection<Contacts> contactsList) {
         String account = Core.getUserName();
         if (StringUtils.isBlank(account)) {
             return;
         }
 
-        Set<Contacts> memberContacts = new HashSet<>();
+        List<Contacts> memberContacts = new ArrayList<>();
         for (Contacts contacts : contactsList) {
             if (!saveable(contacts)) {
                 continue;
@@ -275,7 +275,7 @@ public class ContactService {
     }
     @AllArgsConstructor
     class ContactsAllUpdateRunnable implements Runnable {
-        private Set<Contacts> contactsList;
+        private List<Contacts> contactsList;
         @Override
         public void run() {
             try {
