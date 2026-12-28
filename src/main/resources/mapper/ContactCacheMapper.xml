@@ -48,7 +48,7 @@
     <update id="createTableIfNotExists" statementType="STATEMENT">
         CREATE TABLE IF NOT EXISTS contact_cache (
             account TEXT NOT NULL,
-            group_name TEXT,
+            group_name TEXT NOT NULL default '',
             username TEXT NOT NULL,
             nickname TEXT,
             signature TEXT,
@@ -84,7 +84,7 @@
             manual_create INTEGER,
             update_time TEXT,
             deleted INTEGER,
-            PRIMARY KEY (account, username)
+            PRIMARY KEY (account,group_name, username)
         )
     </update>
 

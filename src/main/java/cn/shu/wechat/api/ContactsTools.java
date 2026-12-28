@@ -650,7 +650,7 @@ public class ContactsTools {
                         .toUsername("filehelper")
                         .build());
                 MessageTools.sendMsgByUserId(messages);
-                contactService.delete(removeId);
+                contactService.delete(newGroup.getUsername(),removeId);
             }
             //交集
             //oldKeys.removeAll(removedIds);

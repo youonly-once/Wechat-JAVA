@@ -3,6 +3,7 @@ package cn.shu.wechat.entity;
 import cn.afterturn.easypoi.excel.annotation.Excel;
 import com.alibaba.fastjson.annotation.JSONField;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
 import javax.swing.*;
@@ -18,6 +19,7 @@ import java.util.Objects;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@TableName("contact_cache")
 public class Contacts {
     @Excel(name="用户名",width = 50)
     private String username;

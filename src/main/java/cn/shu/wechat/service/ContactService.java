@@ -131,6 +131,7 @@ public class ContactService {
             if (!saveable(contacts)) {
                 continue;
             }
+            contacts.setGroupName("");
             contacts.setDeleted(false);
             addRows(memberContacts, contacts);
         }
@@ -163,7 +164,7 @@ public class ContactService {
         if (contacts == null) {
             return;
         }
-        contacts.setDeleted(false);
+
         writeExecutor.execute(new ContactsUpdateRunnable(contacts));
     }
 
@@ -172,7 +173,8 @@ public class ContactService {
         if (StringUtils.isBlank(account) || !saveable(contacts)) {
             return;
         }
-
+        contacts.setDeleted(false);
+        contacts.setGroupName("");
         List<Contacts> rowsByGroup = new LinkedList<>();
         addRows(rowsByGroup, contacts);
         insertRows(account, rowsByGroup);
@@ -318,15 +320,17 @@ public class ContactService {
 
 
     }
-    public void delete(String userName){
+    public void delete(String groupName,String userName){
         writeExecutor.execute(()->{
             contactCacheMapper.update(Wrappers.<Contacts>lambdaUpdate().set(Contacts::isDeleted,true)
-                    .eq(Contacts::getUsername,userName));
+                    .eq(Contacts::getUsername,userName)
+                    .eq(Contacts::getGroupName,groupName)
+                    );
         });
     }
-    public void delete(Set<String> userName){
+    public void delete(String groupName,Set<String> userName){
         for (String username : userName) {
-            delete(username);
+            delete(groupName,username);
         }
     }
 }
