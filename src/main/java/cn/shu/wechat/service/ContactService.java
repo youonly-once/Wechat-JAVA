@@ -5,16 +5,23 @@ import cn.shu.wechat.core.Core;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.mapper.ContactCacheMapper;
 import jakarta.annotation.PostConstruct;
+import lombok.AllArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
+import javax.management.MBeanServer;
+import javax.management.ObjectName;
+import java.lang.management.ManagementFactory;
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 /**
  * 联系人本地缓存：Contacts 的每个字段对应表中的一列，按登录账号保存到本地 sqlite。
@@ -39,24 +46,49 @@ public class ContactService {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final ContactCacheMapper contactCacheMapper;
-
+    private final  ContactTaskQueue queue=     new ContactTaskQueue();
     /**
      * 缓存写入专用单线程：写库是阻塞 I/O，放到独立平台线程串行执行，
      * 避免阻塞联系人刷新/登录流程，也避免多个虚拟线程同时抢 SQLite 写锁。
      */
-    private final ExecutorService writeExecutor = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "ContactCache-Writer");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ThreadPoolExecutor writeExecutor = new ThreadPoolExecutor(
+            1,
+            1,
+            0L,
+            TimeUnit.MILLISECONDS,queue
+            ,
+            runnable -> {
+                Thread thread = new Thread(runnable, "ContactCache-Writer");
+                thread.setDaemon(true);
+                return thread;
+                     },
+            new ThreadPoolExecutor.AbortPolicy()
+    );
 
     /** 是否已有全量刷新任务在排队或执行，避免定时同步重复堆积 */
     private final AtomicBoolean fullSavePending = new AtomicBoolean(false);
 
     public ContactService(ContactCacheMapper contactCacheMapper) {
         this.contactCacheMapper = contactCacheMapper;
-    }
+        registerMBean();
 
+    }
+    private void registerMBean() {
+        try {
+            MBeanServer server =
+                    ManagementFactory.getPlatformMBeanServer();
+
+            ObjectName objectName =
+                    new ObjectName("com.shu:type=ContactWriter");
+
+            server.registerMBean(
+                    new ContactWriterMonitor(writeExecutor,queue),
+                    objectName
+            );
+        }catch (Exception e){
+            log.error(e.getMessage(),e);
+        }
+    }
     @PostConstruct
     public void initTable() {
         try {
@@ -66,7 +98,7 @@ public class ContactService {
         } catch (Exception e) {
             log.error("初始化联系人缓存表失败", e);
         }
-        Runtime.getRuntime().addShutdownHook(new Thread(()->{doSaveAll((Set<Contacts>) Core.getMemberMap().values());}, "login-session-flush"));
+        Runtime.getRuntime().addShutdownHook(new Thread(()->{doSaveAll(new HashSet<>(Core.getMemberMap().values()));}, "login-session-flush"));
     }
 
     /**
@@ -83,15 +115,7 @@ public class ContactService {
             return;
         }
         Set<Contacts> snapshot = new HashSet<>(contactsList);
-        writeExecutor.execute(() -> {
-            try {
-                doSaveAll(snapshot);
-            } catch (Exception e) {
-                log.error(e.getMessage(), e);
-            }finally {
-                fullSavePending.set(false);
-            }
-        });
+        writeExecutor.execute(new ContactsAllUpdateRunnable(snapshot));
     }
 
     private void doSaveAll(Set<Contacts> contactsList) {
@@ -136,7 +160,7 @@ public class ContactService {
         if (contacts == null) {
             return;
         }
-        writeExecutor.execute(() -> doSave(contacts));
+        writeExecutor.execute(new ContactsUpdateRunnable(contacts));
     }
 
     private void doSave(Contacts contacts) {
@@ -144,7 +168,7 @@ public class ContactService {
         if (StringUtils.isBlank(account) || !saveable(contacts)) {
             return;
         }
-        String now = LocalDateTime.now().format(UPDATE_TIME_FORMATTER);
+
         List<Contacts> rowsByGroup = new LinkedList<>();
         addRows(rowsByGroup, contacts);
         insertRows(account, rowsByGroup);
@@ -162,20 +186,17 @@ public class ContactService {
         }
         try {
             List<Contacts> contactsList = contactCacheMapper.selectContacts(account);
-            List<Contacts> memberList = contactCacheMapper.selectMembers(account);
-            Map<String, Contacts> contactMap = new HashMap<>(contactsList.size());
+            Map<String, List<Contacts>> group = contactsList.parallelStream()
+                    .collect(Collectors.groupingBy(contact -> StringUtils.isEmpty(contact.getGroupName())?"contacts":contact.getGroupName()));
+
+            contactsList = group.get("contacts");
             for (Contacts contacts : contactsList) {
                 if (ContactsTools.isRoomContact(contacts)&& contacts.getMemberlist() == null) {
                     contacts.setMemberlist(new ArrayList<>());
                 }
-                contactMap.put(contacts.getUsername(), contacts);
-            }
-            for (Contacts member : memberList) {
-                Contacts group = contactMap.get(member.getGroupName());
-                if (group == null) {
-                    continue;
+                if (group.containsKey(contacts.getUsername())) {
+                    contacts.getMemberlist().addAll(group.get(contacts.getUsername()));
                 }
-                group.getMemberlist().add(member);
             }
             return contactsList;
         } catch (Exception e) {
@@ -232,5 +253,62 @@ public class ContactService {
                 && StringUtils.isNotBlank(contacts.getUsername())
                 && !contacts.isManualCreate()
                 && !Objects.equals(contacts.getUsername(), Core.getUserName());
+    }
+    @AllArgsConstructor
+    class ContactsUpdateRunnable implements Runnable {
+        private Contacts contacts;
+        @Override
+        public void run() {
+            try {
+                doSave(contacts);
+            }catch (Exception e) {
+                log.error(e.getMessage(),e);
+            }
+        }
+    }
+    @AllArgsConstructor
+    class ContactsAllUpdateRunnable implements Runnable {
+        private Set<Contacts> contactsList;
+        @Override
+        public void run() {
+            try {
+                doSaveAll(contactsList);
+            } catch (Exception e) {
+                log.error(e.getMessage(), e);
+            }finally {
+                fullSavePending.set(false);
+            }
+        }
+    }
+     class ContactTaskQueue extends LinkedBlockingQueue<Runnable> {
+         private final AtomicLong replacedTaskCount = new AtomicLong();
+
+         public long getReplacedTaskCount() {
+             return replacedTaskCount.get();
+         }
+        @Override
+        public synchronized boolean offer(@NonNull Runnable task) {
+            if (task instanceof ContactsUpdateRunnable newTask) {
+                // 查找相同手机号的等待任务
+                for (Runnable old : this) {
+                    ContactsUpdateRunnable oldTask = (ContactsUpdateRunnable) old;
+
+                    if (oldTask.equals(newTask)) {
+                        boolean remove = super.remove(old);
+                        if (remove) {
+                            // 记录替换次数
+                            replacedTaskCount.incrementAndGet();
+                        }else{
+                            log.error("替换识别！");
+                        }
+
+                        break;
+                    }
+                }
+            }
+
+            // 添加新任务
+            return super.offer(task);
+        }
     }
 }

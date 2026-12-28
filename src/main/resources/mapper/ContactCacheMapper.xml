@@ -135,14 +135,11 @@
         </foreach>
     </insert>
 
-    <select id="selectContacts" resultMap="BaseResultMap">
-        SELECT * FROM contact_cache WHERE account = #{account} AND group_name = ''
+    <!-- 一次查出账号下全部行（联系人/群本身 + 群成员），group_name 回填到 groupName 供调用方分组 -->
+    <select id="selectContacts" resultMap="MemberResultMap">
+        SELECT * FROM contact_cache WHERE account = #{account}
     </select>
 
-    <select id="selectMembers" resultMap="MemberResultMap">
-        SELECT * FROM contact_cache
-        WHERE account = #{account} AND group_name &lt;&gt; '' AND group_name IS NOT NULL
-    </select>
 
     <delete id="deleteByAccount">
         DELETE FROM contact_cache WHERE account = #{account}

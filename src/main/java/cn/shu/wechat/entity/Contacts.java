@@ -2,6 +2,7 @@ package cn.shu.wechat.entity;
 
 import cn.afterturn.easypoi.excel.annotation.Excel;
 import com.alibaba.fastjson.annotation.JSONField;
+import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.*;
 
 import javax.swing.*;
@@ -120,6 +121,7 @@ public class Contacts {
 
     @Getter
     @Setter
+    @TableField(exist = false)
     private boolean manualCreate;
 
 
