@@ -129,18 +129,22 @@ public class ContactService {
 
         //同一联系人属于多个群时按群各存一行，所以用 List 收集：Contacts.equals 只比较 username，
         //用 Set 会把同一联系人在其它群的行判重丢掉
+        List<Contacts> rows = new ArrayList<>(contactsList);
         //按对象身份记录已收集过的行：同一个对象第二次出现时才拷贝
         Set<Contacts> collected = Collections.newSetFromMap(new IdentityHashMap<>());
-        collected.addAll(contactsList);
-        for (Contacts contacts : contactsList) {
+        collected.addAll(rows);
+        //按下标遍历展开前的顶层联系人，避免边遍历边往 rows 追加导致并发修改
+        int topLevelSize = rows.size();
+        for (int i = 0; i < topLevelSize; i++) {
+            Contacts contacts = rows.get(i);
             if (!saveable(contacts)) {
                 continue;
             }
             contacts.setDeleted(false);
-            addRows(contactsList, collected, contacts);
+            addRows(rows, collected, contacts);
         }
         //只做插入/更新，保留未出现在本次同步里的历史行；全量清理只在扫码登录后执行
-        insertRows(account, contactsList);
+        insertRows(account, rows);
     }
 
     /**
@@ -199,6 +203,9 @@ public class ContactService {
                     .collect(Collectors.groupingBy(contact -> StringUtils.isEmpty(contact.getGroupName())?"contacts":contact.getGroupName()));
 
             contactsList = group.get("contacts");
+            if (contactsList == null || contactsList.isEmpty()) {
+                return List.of();
+            }
             for (Contacts contacts : contactsList) {
                 if (ContactsTools.isRoomContact(contacts)&& contacts.getMemberlist() == null) {
                     contacts.setMemberlist(new ArrayList<>());
