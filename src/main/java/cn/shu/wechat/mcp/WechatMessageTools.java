@@ -404,7 +404,7 @@ public class WechatMessageTools {
     /**
      * 解析接收对象：UserName 直接使用，否则按备注名匹配，未命中时按显示名（昵称/群名）兜底
      */
-    private String resolveUserName(String to) {
+    public String resolveUserName(String to) {
         if (to == null || to.isBlank()) {
             return null;
         }

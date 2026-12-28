@@ -5,13 +5,16 @@ import cn.shu.wechat.api.MessageTools;
 import cn.shu.wechat.constant.WxReqParamsConstant;
 import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.core.Core;
+import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.Status;
+import cn.shu.wechat.entity.subtype.TextMessage;
 import cn.shu.wechat.entity.subtype.app.FileOfAppMessage;
 import cn.shu.wechat.entity.subtype.VoiceMessage;
 import cn.shu.wechat.mapper.MessageMapper;
 import cn.shu.wechat.mapper.StatusMapper;
+import cn.shu.wechat.mcp.WechatMessageTools;
 import cn.shu.wechat.service.impl.IMsgHandlerFaceImpl;
 import cn.shu.wechat.swing.panels.chat.ChatPanelContainer;
 import cn.shu.wechat.utils.ChartUtil;
@@ -24,6 +27,7 @@ import dev.langchain4j.agent.tool.Tool;
 import jakarta.annotation.Resource;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -34,6 +38,8 @@ import java.util.stream.Collectors;
 @Component
 public class FunctionCallingService {
 
+    @Resource
+    private WechatMessageTools wechatMessageTools;
     private static final ThreadLocal<String> contextToUserName = new ThreadLocal<>();
 
     /**
@@ -335,7 +341,64 @@ public class FunctionCallingService {
                     .orElse("生成【" + attributeEn + "】分布图失败");
         });
     }
+    @Tool(value = "把某条历史语音转发给指定联系人或群聊。msgIdS 必须来自 getRecentVoiceMessage 返回，不要自己编造",
+            returnBehavior = ReturnBehavior.IMMEDIATE)
+    public String getVoiceMessage(
+            @P("语音消息ID,多值逗号拼接，来自 getRecentVoiceMessage") String msgIdS,
+            @P("接收人：备注名、群名称或微信UserName") String toUser) {
+        String s = wechatMessageTools.resolveUserName(toUser);
+        if (StringUtils.isEmpty(s)) {
+            return "联系人匹配失败，没找到"+toUser;
+        }
+        for (String msgId : msgIdS.split(",")) {
+            Message message = messageMapper.selectByPrimaryKey(msgId);
+            if (message instanceof VoiceMessage voiceMessage) {
+                message.setFromUsername(Core.getUserName());
+                message.setId(MessageTools.randomMessageId());
+                message.setToUsername(s);
+                voiceMessage.setFileName("来自"+(StringUtils.isNotEmpty(message.getFromRemarkname())?message.getFromRemarkname():message.getFromNickname())+"："+message.getPlaintext());
+                WebWXSendMsgResponse webWXSendMsgResponse = MessageTools.sendMsgByUserId(message);
+                if (StringUtils.isNotEmpty(voiceMessage.getVoiceText())){
+                    TextMessage  textMessage = TextMessage.builder().msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
+                            .content("转文本："+voiceMessage.getVoiceText())
+                            .plaintext(voiceMessage.getFileName())
+                            .fromUsername(Core.getUserName())
+                            .id(MessageTools.randomMessageId()).build();
+                    MessageTools.sendMsgByUserId(textMessage);
+                }
 
+                if (webWXSendMsgResponse != null && webWXSendMsgResponse.getBaseResponse().getRet() == 0){
+                }else{
+                    throw new RuntimeException("发送失败");
+                }
+            }
+
+        }
+       return "";
+    }
+    @Tool(value = "查询历史语音消息")
+    public String getRecentVoiceMessage(
+            @P("查询数量") int count) {
+        return safeRun(() -> {
+            String toUserName = contextToUserName.get();
+            Contacts contacts = Core.getMemberMap().get(toUserName);
+            if (contacts == null) {
+                throw new RuntimeException("没找到联系人");
+            }
+            String remarkName = ContactsTools.getContactRemarkNameByUserName(contacts);
+            String nickName = ContactsTools.getContactNickNameByUserName(contacts);
+
+            List<Message> messageList = messageMapper.selectByPageAi(
+                    1, clampMessageCount(count), toUserName, remarkName, nickName, WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_VOICE.getCode());
+
+            if (messageList != null && !messageList.isEmpty()) {
+                return messageList.stream().map(Message::getId).collect(Collectors.joining(","));
+            }
+            else {
+                throw new RuntimeException("未找到聊天记录");
+            }
+        });
+    }
     /**
      * 获取最近聊天记录，工具结果只能是文本，图片等非文本消息用占位符表示
      */
