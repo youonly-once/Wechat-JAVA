@@ -99,7 +99,7 @@
         VALUES
         <foreach collection="list" item="item" separator=",">
             (#{account,jdbcType=VARCHAR},
-             #{item.groupName,jdbcType=VARCHAR},
+             IFNULL(#{item.groupName,jdbcType=VARCHAR}, ''),
              #{item.username,jdbcType=VARCHAR},
              #{item.nickname,jdbcType=VARCHAR},
              #{item.signature,jdbcType=VARCHAR},

@@ -116,8 +116,7 @@ public class ContactService {
         if (contactsList == null || contactsList.isEmpty() || !fullSavePending.compareAndSet(false, true)) {
             return;
         }
-        List<Contacts> snapshot = new ArrayList<>(contactsList);
-        writeExecutor.execute(new ContactsAllUpdateRunnable(snapshot));
+        writeExecutor.execute(new ContactsAllUpdateRunnable(contactsList));
     }
 
     private void doSaveAll(Collection<Contacts> contactsList) {
@@ -126,18 +125,18 @@ public class ContactService {
             return;
         }
 
-        List<Contacts> memberContacts = new ArrayList<>();
+        //同一联系人属于多个群时按群各存一行，所以用 List 收集：Contacts.equals 只比较 username，
+        //用 Set 会把同一联系人在其它群的行判重丢掉
+        List<Contacts> rows = new ArrayList<>(contactsList);
         for (Contacts contacts : contactsList) {
             if (!saveable(contacts)) {
                 continue;
             }
-            contacts.setGroupName("");
             contacts.setDeleted(false);
-            addRows(memberContacts, contacts);
+            addRows(rows, contacts);
         }
-        contactsList.addAll(memberContacts);
         //只做插入/更新，保留未出现在本次同步里的历史行；全量清理只在扫码登录后执行
-        insertRows(account, contactsList);
+        insertRows(account, rows);
     }
 
     /**
@@ -174,10 +173,9 @@ public class ContactService {
             return;
         }
         contacts.setDeleted(false);
-        contacts.setGroupName("");
-        List<Contacts> rowsByGroup = new LinkedList<>();
-        addRows(rowsByGroup, contacts);
-        insertRows(account, rowsByGroup);
+        List<Contacts> rows = new LinkedList<>();
+        addRows(rows, contacts);
+        insertRows(account, rows);
     }
 
     /**
@@ -214,7 +212,7 @@ public class ContactService {
     /**
      * 把联系人本身及其群成员展开成按 group_name 分组的表记录
      */
-    private void addRows(Collection<Contacts> contactsSet, Contacts contacts) {
+    private void addRows(Collection<Contacts> rows, Contacts contacts) {
         if (contacts == null || contacts.getMemberlist() == null) {
             return;
         }
@@ -225,7 +223,7 @@ public class ContactService {
             }
             member.setDeleted(false);
             member.setGroupName(contacts.getUsername());
-            contactsSet.add(member);
+            rows.add(member);
         }
     }
 
@@ -275,7 +273,7 @@ public class ContactService {
     }
     @AllArgsConstructor
     class ContactsAllUpdateRunnable implements Runnable {
-        private List<Contacts> contactsList;
+        private Collection<Contacts> contactsList;
         @Override
         public void run() {
             try {
