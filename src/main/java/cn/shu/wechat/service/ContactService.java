@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.management.MBeanServer;
@@ -116,7 +117,8 @@ public class ContactService {
         if (contactsList == null || contactsList.isEmpty() || !fullSavePending.compareAndSet(false, true)) {
             return;
         }
-        writeExecutor.execute(new ContactsAllUpdateRunnable(contactsList));
+        List<Contacts> snapshot = new ArrayList<>(contactsList);
+        writeExecutor.execute(new ContactsAllUpdateRunnable(snapshot));
     }
 
     private void doSaveAll(Collection<Contacts> contactsList) {
@@ -128,12 +130,15 @@ public class ContactService {
         //同一联系人属于多个群时按群各存一行，所以用 List 收集：Contacts.equals 只比较 username，
         //用 Set 会把同一联系人在其它群的行判重丢掉
         List<Contacts> rows = new ArrayList<>(contactsList);
+        //按对象身份记录已收集过的行：同一个对象第二次出现时才拷贝
+        Set<Contacts> collected = Collections.newSetFromMap(new IdentityHashMap<>());
+        collected.addAll(rows);
         for (Contacts contacts : contactsList) {
             if (!saveable(contacts)) {
                 continue;
             }
             contacts.setDeleted(false);
-            addRows(rows, contacts);
+            addRows(rows, collected, contacts);
         }
         //只做插入/更新，保留未出现在本次同步里的历史行；全量清理只在扫码登录后执行
         insertRows(account, rows);
@@ -174,7 +179,8 @@ public class ContactService {
         }
         contacts.setDeleted(false);
         List<Contacts> rows = new LinkedList<>();
-        addRows(rows, contacts);
+        Set<Contacts> collected = Collections.newSetFromMap(new IdentityHashMap<>());
+        addRows(rows, collected, contacts);
         insertRows(account, rows);
     }
 
@@ -211,20 +217,41 @@ public class ContactService {
 
     /**
      * 把联系人本身及其群成员展开成按 group_name 分组的表记录
+     * <p>
+     * 同一个成员对象可能同时挂在多个群的 memberlist 上（见 ContactsTools 的补齐逻辑），
+     * 所以按对象身份判断：第一次出现直接用对象本身，已经收集过才拷贝一份，
+     * 避免后面的 setGroupName 把先前那一行也改掉
      */
-    private void addRows(Collection<Contacts> rows, Contacts contacts) {
+    private void addRows(Collection<Contacts> rows, Set<Contacts> collected, Contacts contacts) {
         if (contacts == null || contacts.getMemberlist() == null) {
             return;
         }
-        for (Contacts member : contacts.getMemberlist()) {
+        String groupName = contacts.getUsername();
+        for (Contacts member : new ArrayList<>(contacts.getMemberlist())) {
             //手动创建的未知联系人占位（信息不完整）不入库
             if (!saveable(member)) {
                 continue;
             }
             member.setDeleted(false);
-            member.setGroupName(contacts.getUsername());
-            rows.add(member);
+            if (collected.add(member)) {
+                member.setGroupName(groupName);
+                rows.add(member);
+            } else {
+                //这个对象已经作为别的行收集过，拷贝一份，group_name 只写在拷贝上
+                Contacts row = copyRow(member);
+                row.setGroupName(groupName);
+                rows.add(row);
+            }
         }
+    }
+
+    /**
+     * 浅拷贝一行，行对象与原联系人解引用，写入的 group_name 只影响这一行
+     */
+    private Contacts copyRow(Contacts contacts) {
+        Contacts row = new Contacts();
+        BeanUtils.copyProperties(contacts, row);
+        return row;
     }
 
 
