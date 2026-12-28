@@ -1,0 +1,236 @@
+package cn.shu.wechat.service;
+
+import cn.shu.wechat.api.ContactsTools;
+import cn.shu.wechat.core.Core;
+import cn.shu.wechat.entity.Contacts;
+import cn.shu.wechat.mapper.ContactCacheMapper;
+import jakarta.annotation.PostConstruct;
+import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * 联系人本地缓存：Contacts 的每个字段对应表中的一列，按登录账号保存到本地 sqlite。
+ * <p>
+ * 群成员以 group_name 区分：group_name 为空表示联系人/群本身，等于群用户名表示该群的成员；
+ * 同一联系人属于多个群时按群各存一行，保证群内昵称（displayname）互不覆盖。
+ * <p>
+ * 自动登录时直接读取缓存，省去启动时全量拉取联系人接口。
+ *
+ * @author 舒新胜
+ */
+@Log4j2
+@Service
+public class ContactService {
+
+
+    /** 单条 SQL 最多写入的行数，避免超过 sqlite 的参数个数上限 */
+    private static final int WRITE_BATCH_SIZE = 500;
+
+    /** update_time 以可读文本存库 */
+    private static final DateTimeFormatter UPDATE_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final ContactCacheMapper contactCacheMapper;
+
+    /**
+     * 缓存写入专用单线程：写库是阻塞 I/O，放到独立平台线程串行执行，
+     * 避免阻塞联系人刷新/登录流程，也避免多个虚拟线程同时抢 SQLite 写锁。
+     */
+    private final ExecutorService writeExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "ContactCache-Writer");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    /** 是否已有全量刷新任务在排队或执行，避免定时同步重复堆积 */
+    private final AtomicBoolean fullSavePending = new AtomicBoolean(false);
+
+    public ContactService(ContactCacheMapper contactCacheMapper) {
+        this.contactCacheMapper = contactCacheMapper;
+    }
+
+    @PostConstruct
+    public void initTable() {
+        try {
+            //库中存在历史遗留的 contacts 表（旧版大写列名），这里用独立表名避免与之冲突
+            contactCacheMapper.createTableIfNotExists();
+            log.info("联系人缓存表已就绪");
+        } catch (Exception e) {
+            log.error("初始化联系人缓存表失败", e);
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(()->{doSaveAll((Set<Contacts>) Core.getMemberMap().values());}, "login-session-flush"));
+    }
+
+    /**
+     * 异步刷新当前登录账号的联系人缓存（联系人 + 各群成员），只做插入/更新，不删除已有行。
+     * <p>
+     * 调用方立即返回；真正展开与写库在写线程串行执行，同一 group_name 的记录合并成一条
+     * 多值 INSERT，减少 SQLite 事务提交次数。
+     * 需要清理旧数据时只在扫码登录后调用 {@link #clearAccount()}。
+     *
+     * @param contactsList 联系人集合（群联系人包含成员列表）
+     */
+    public void saveAll(Collection<Contacts> contactsList) {
+        if (contactsList == null || contactsList.isEmpty() || !fullSavePending.compareAndSet(false, true)) {
+            return;
+        }
+        Set<Contacts> snapshot = new HashSet<>(contactsList);
+        writeExecutor.execute(() -> {
+            try {
+                doSaveAll(snapshot);
+            } catch (Exception e) {
+                log.error(e.getMessage(), e);
+            }finally {
+                fullSavePending.set(false);
+            }
+        });
+    }
+
+    private void doSaveAll(Set<Contacts> contactsList) {
+        String account = Core.getUserName();
+        if (StringUtils.isBlank(account)) {
+            return;
+        }
+
+        Set<Contacts> memberContacts = new HashSet<>();
+        for (Contacts contacts : contactsList) {
+            if (!saveable(contacts)) {
+                continue;
+            }
+            addRows(memberContacts, contacts);
+        }
+        contactsList.addAll(memberContacts);
+        //只做插入/更新，保留未出现在本次同步里的历史行；全量清理只在扫码登录后执行
+        insertRows(account, contactsList);
+    }
+
+    /**
+     * 异步清空当前登录账号的联系人缓存，只在扫码登录后调用，用于丢弃上一个账号/上一次登录的残留数据
+     */
+    public void clearAccount() {
+        String account = Core.getUserName();
+        if (StringUtils.isBlank(account)) {
+            return;
+        }
+        writeExecutor.execute(() -> {
+            try {
+                contactCacheMapper.deleteByAccount(account);
+            } catch (Exception e) {
+                log.error("清空联系人缓存失败", e);
+            }
+        });
+    }
+
+    /**
+     * 异步保存单个联系人/群（群会连同成员列表一起保存）
+     */
+    public void save(Contacts contacts) {
+        if (contacts == null) {
+            return;
+        }
+        writeExecutor.execute(() -> doSave(contacts));
+    }
+
+    private void doSave(Contacts contacts) {
+        String account = Core.getUserName();
+        if (StringUtils.isBlank(account) || !saveable(contacts)) {
+            return;
+        }
+        String now = LocalDateTime.now().format(UPDATE_TIME_FORMATTER);
+        List<Contacts> rowsByGroup = new LinkedList<>();
+        addRows(rowsByGroup, contacts);
+        insertRows(account, rowsByGroup);
+    }
+
+    /**
+     * 读取当前登录账号的联系人缓存，群成员按 group_name 挂回所属群
+     *
+     * @return 缓存为空或读取失败时返回空集合
+     */
+    public List<Contacts> loadAll() {
+        String account = Core.getUserName();
+        if (StringUtils.isBlank(account)) {
+            return List.of();
+        }
+        try {
+            List<Contacts> contactsList = contactCacheMapper.selectContacts(account);
+            List<Contacts> memberList = contactCacheMapper.selectMembers(account);
+            Map<String, Contacts> contactMap = new HashMap<>(contactsList.size());
+            for (Contacts contacts : contactsList) {
+                if (ContactsTools.isRoomContact(contacts)&& contacts.getMemberlist() == null) {
+                    contacts.setMemberlist(new ArrayList<>());
+                }
+                contactMap.put(contacts.getUsername(), contacts);
+            }
+            for (Contacts member : memberList) {
+                Contacts group = contactMap.get(member.getGroupName());
+                if (group == null) {
+                    continue;
+                }
+                group.getMemberlist().add(member);
+            }
+            return contactsList;
+        } catch (Exception e) {
+            log.error("读取联系人缓存失败", e);
+            return List.of();
+        }
+    }
+
+    /**
+     * 把联系人本身及其群成员展开成按 group_name 分组的表记录
+     */
+    private void addRows(Collection<Contacts> contactsSet, Contacts contacts) {
+        if (contacts == null || contacts.getMemberlist() == null) {
+            return;
+        }
+        for (Contacts member : contacts.getMemberlist()) {
+            //手动创建的未知联系人占位（信息不完整）不入库
+            if (!saveable(member)) {
+                continue;
+            }
+            member.setGroupName(contacts.getGroupName());
+            contactsSet.add(member);
+        }
+    }
+
+
+    /**
+     * 按分组批量写库，每组超过单条 SQL 上限时拆成多次
+     */
+    private void insertRows(String account, Collection<Contacts> rows) {
+        String now = LocalDateTime.now().format(UPDATE_TIME_FORMATTER);
+        List<Contacts> list ;
+        if (rows instanceof List<Contacts> l) {
+            list = l;
+        }else{
+            list = new ArrayList<>(rows);
+        }
+
+        try {
+            for (int from = 0; from < list.size(); from += WRITE_BATCH_SIZE) {
+                int to = Math.min(from + WRITE_BATCH_SIZE, list.size());
+                contactCacheMapper.insertOrReplaceList(account, now, list.subList(from, to));
+            }
+        } catch (Exception e) {
+            log.error("保存联系人缓存失败：{}",e.getMessage() , e);
+        }
+    }
+
+    /**
+     * 自己与手动创建的未知联系人占位不写入缓存
+     */
+    private boolean saveable(Contacts contacts) {
+        return contacts != null
+                && StringUtils.isNotBlank(contacts.getUsername())
+                && !contacts.isManualCreate()
+                && !Objects.equals(contacts.getUsername(), Core.getUserName());
+    }
+}

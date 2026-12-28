@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.shu.wechat.mapper.LoginSessionMapper">
+
+    <resultMap id="BaseResultMap" type="cn.shu.wechat.entity.LoginSession">
+        <result column="uin" jdbcType="VARCHAR" property="uin"/>
+        <result column="uuid" jdbcType="VARCHAR" property="uuid"/>
+        <result column="skey" jdbcType="VARCHAR" property="skey"/>
+        <result column="wxsid" jdbcType="VARCHAR" property="wxsid"/>
+        <result column="wxuin" jdbcType="VARCHAR" property="wxuin"/>
+        <result column="pass_ticket" jdbcType="VARCHAR" property="passTicket"/>
+        <result column="device_id" jdbcType="VARCHAR" property="deviceId"/>
+        <result column="base_url" jdbcType="VARCHAR" property="baseUrl"/>
+        <result column="file_url" jdbcType="VARCHAR" property="fileUrl"/>
+        <result column="sync_url" jdbcType="VARCHAR" property="syncUrl"/>
+        <result column="sync_key" jdbcType="VARCHAR" property="syncKey"/>
+        <result column="sync_check_key" jdbcType="VARCHAR" property="syncCheckKey"/>
+        <result column="cookies" jdbcType="VARCHAR" property="cookies"/>
+        <result column="login_time" jdbcType="BIGINT" property="loginTime"/>
+        <result column="update_time" jdbcType="BIGINT" property="updateTime"/>
+        <result column="status" jdbcType="VARCHAR" property="status"/>
+    </resultMap>
+
+    <update id="createTableIfNotExists" statementType="STATEMENT">
+        CREATE TABLE IF NOT EXISTS login_session (
+            id INTEGER PRIMARY KEY,
+            uin TEXT,
+            uuid TEXT,
+            skey TEXT,
+            wxsid TEXT,
+            wxuin TEXT,
+            pass_ticket TEXT,
+            device_id TEXT,
+            base_url TEXT,
+            file_url TEXT,
+            sync_url TEXT,
+            sync_key TEXT,
+            sync_check_key TEXT,
+            cookies TEXT,
+            login_time INTEGER,
+            update_time INTEGER,
+            status TEXT
+        )
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM login_session WHERE id = #{id}
+    </select>
+
+    <insert id="insertOrReplace">
+        INSERT OR REPLACE INTO login_session
+            (id, uin, uuid, skey, wxsid, wxuin, pass_ticket, device_id, base_url, file_url,
+             sync_url, sync_key, sync_check_key, cookies, login_time, update_time, status)
+        VALUES (#{id},
+                #{session.uin,jdbcType=VARCHAR},
+                #{session.uuid,jdbcType=VARCHAR},
+                #{session.skey,jdbcType=VARCHAR},
+                #{session.wxsid,jdbcType=VARCHAR},
+                #{session.wxuin,jdbcType=VARCHAR},
+                #{session.passTicket,jdbcType=VARCHAR},
+                #{session.deviceId,jdbcType=VARCHAR},
+                #{session.baseUrl,jdbcType=VARCHAR},
+                #{session.fileUrl,jdbcType=VARCHAR},
+                #{session.syncUrl,jdbcType=VARCHAR},
+                #{session.syncKey,jdbcType=VARCHAR},
+                #{session.syncCheckKey,jdbcType=VARCHAR},
+                #{session.cookies,jdbcType=VARCHAR},
+                #{session.loginTime,jdbcType=BIGINT},
+                #{session.updateTime,jdbcType=BIGINT},
+                #{session.status,jdbcType=VARCHAR})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE login_session SET status = #{status,jdbcType=VARCHAR}, update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+</mapper>

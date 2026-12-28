@@ -13,8 +13,8 @@ import cn.shu.wechat.entity.LoginSession;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.exception.WebWXException;
 import cn.shu.wechat.mapper.LoginInfoMapper;
-import cn.shu.wechat.repository.ContactRepository;
-import cn.shu.wechat.repository.LoginSessionRepository;
+import cn.shu.wechat.service.ContactService;
+import cn.shu.wechat.service.LoginSessionService;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
@@ -45,7 +45,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 /**
  * Created by 舒新胜 on 08/06/2017.
@@ -54,8 +53,8 @@ import java.util.stream.Collectors;
 public final class LoginFrame extends JFrame {
 
 
-    @Resource
-    private ContactRepository contactRepository;
+
+    private ContactService contactRepository;
     /**
      * 登陆服务实现类
      */
@@ -69,7 +68,7 @@ public final class LoginFrame extends JFrame {
     /**
      * 登录会话持久化
      */
-    private final LoginSessionRepository loginSessionRepository;
+    private final LoginSessionService loginSessionRepository;
 
     /**
      * 上次登录会话的最长可用时长，超过后直接扫码，避免每次启动都白等一次初始化
@@ -107,7 +106,8 @@ public final class LoginFrame extends JFrame {
 //        }
         loginService = SpringContextHolder.getBean(LoginService.class);
         wechatConfiguration = SpringContextHolder.getBean(WechatConfiguration.class);
-        loginSessionRepository = SpringContextHolder.getBean(LoginSessionRepository.class);
+        loginSessionRepository = SpringContextHolder.getBean(LoginSessionService.class);
+         contactRepository = SpringContextHolder.getBean(ContactService.class);
     }
 
 
@@ -470,7 +470,7 @@ public final class LoginFrame extends JFrame {
     private void afterLogin(WxInitResponse wxInitResponse, boolean dHImg, boolean restoredLogin) {
         //初始化列表的联系人
         List<RoomItem> roomItems = new ArrayList<>();
-        ContactRepository contactRepository = SpringContextHolder.getBean(ContactRepository.class);
+
         for (Contacts contacts : wxInitResponse.getContactList()) {
             if (contacts==null){
                 return;

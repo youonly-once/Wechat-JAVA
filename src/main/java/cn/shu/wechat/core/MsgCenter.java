@@ -10,7 +10,7 @@ import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.entity.subtype.MessageFactory;
 import cn.shu.wechat.mapper.MessageMapper;
-import cn.shu.wechat.repository.ContactRepository;
+import cn.shu.wechat.service.ContactService;
 import cn.shu.wechat.service.IMsgHandlerFace;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.swing.frames.MainFrame;
@@ -54,7 +54,7 @@ public class MsgCenter {
     private MessageMapper messageMapper;
 
     @Resource
-    private ContactRepository contactRepository;
+    private ContactService contactRepository;
 
     /**
      * 群消息处理

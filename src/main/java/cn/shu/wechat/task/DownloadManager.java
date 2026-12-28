@@ -3,7 +3,7 @@ package cn.shu.wechat.task;
 import cn.shu.wechat.constant.DownloadStatus;
 import cn.shu.wechat.constant.DownloadType;
 import cn.shu.wechat.core.Core;
-import cn.shu.wechat.repository.ContactRepository;
+import cn.shu.wechat.service.ContactService;
 import cn.shu.wechat.swing.frames.MainFrame;
 import cn.shu.wechat.utils.SpringContextHolder;
 import lombok.extern.log4j.Log4j2;
@@ -349,7 +349,7 @@ public class DownloadManager {
 
     }
     private static void saveContacts() {
-        ContactRepository bean = SpringContextHolder.getBean(ContactRepository.class);
+        ContactService bean = SpringContextHolder.getBean(ContactService.class);
         bean.saveAll(Core.getMemberMap().values());
     }
 

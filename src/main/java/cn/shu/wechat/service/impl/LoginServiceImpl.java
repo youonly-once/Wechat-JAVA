@@ -20,8 +20,8 @@ import cn.shu.wechat.dto.response.wxinit.WxInitResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.LoginSession;
 import cn.shu.wechat.exception.WebWXException;
-import cn.shu.wechat.repository.ContactRepository;
-import cn.shu.wechat.repository.LoginSessionRepository;
+import cn.shu.wechat.service.ContactService;
+import cn.shu.wechat.service.LoginSessionService;
 import cn.shu.wechat.service.LoginService;
 import cn.shu.wechat.utils.*;
 import com.alibaba.fastjson.JSON;
@@ -68,10 +68,10 @@ public class LoginServiceImpl implements LoginService {
     private MsgDedupCache msgDedupCache;
 
     @Resource
-    private LoginSessionRepository loginSessionRepository;
+    private LoginSessionService loginSessionRepository;
 
     @Resource
-    private ContactRepository contactRepository;
+    private ContactService contactRepository;
 
     /**
      * 1205限流冷却时长（毫秒）：30分钟

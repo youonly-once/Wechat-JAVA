@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.shu.wechat.mapper.ContactCacheMapper">
+
+    <resultMap id="BaseResultMap" type="cn.shu.wechat.entity.Contacts">
+        <result column="username" jdbcType="VARCHAR" property="username"/>
+        <result column="nickname" jdbcType="VARCHAR" property="nickname"/>
+        <result column="signature" jdbcType="VARCHAR" property="signature"/>
+        <result column="sex" jdbcType="TINYINT" property="sex"/>
+        <result column="remarkname" jdbcType="VARCHAR" property="remarkname"/>
+        <result column="province" jdbcType="VARCHAR" property="province"/>
+        <result column="city" jdbcType="VARCHAR" property="city"/>
+        <result column="chatroomid" jdbcType="INTEGER" property="chatroomid"/>
+        <result column="attrstatus" jdbcType="BIGINT" property="attrstatus"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="pyquanpin" jdbcType="VARCHAR" property="pyquanpin"/>
+        <result column="encrychatroomid" jdbcType="VARCHAR" property="encrychatroomid"/>
+        <result column="displayname" jdbcType="VARCHAR" property="displayname"/>
+        <result column="verifyflag" jdbcType="INTEGER" property="verifyflag"/>
+        <result column="unifriend" jdbcType="INTEGER" property="unifriend"/>
+        <result column="contactflag" jdbcType="INTEGER" property="contactflag"/>
+        <result column="starfriend" jdbcType="INTEGER" property="starfriend"/>
+        <result column="headimgurl" jdbcType="VARCHAR" property="headimgurl"/>
+        <result column="appaccountflag" jdbcType="INTEGER" property="appaccountflag"/>
+        <result column="membercount" jdbcType="INTEGER" property="membercount"/>
+        <result column="remarkpyinitial" jdbcType="VARCHAR" property="remarkpyinitial"/>
+        <result column="snsflag" jdbcType="INTEGER" property="snsflag"/>
+        <result column="alias" jdbcType="VARCHAR" property="alias"/>
+        <result column="keyword" jdbcType="VARCHAR" property="keyword"/>
+        <result column="hideinputbarflag" jdbcType="INTEGER" property="hideinputbarflag"/>
+        <result column="remarkpyquanpin" jdbcType="VARCHAR" property="remarkpyquanpin"/>
+        <result column="uin" jdbcType="BIGINT" property="uin"/>
+        <result column="owneruin" jdbcType="INTEGER" property="owneruin"/>
+        <result column="isowner" jdbcType="INTEGER" property="isowner"/>
+        <result column="pyinitial" jdbcType="VARCHAR" property="pyinitial"/>
+        <result column="ticket" jdbcType="VARCHAR" property="ticket"/>
+        <result column="type" jdbcType="VARCHAR" property="type"
+                typeHandler="org.apache.ibatis.type.EnumTypeHandler"/>
+        <result column="manual_create" jdbcType="BOOLEAN" property="manualCreate"/>
+    </resultMap>
+
+    <!-- 群成员行额外回填所属群 -->
+    <resultMap id="MemberResultMap" type="cn.shu.wechat.entity.Contacts" extends="BaseResultMap">
+        <result column="group_name" jdbcType="VARCHAR" property="groupName"/>
+    </resultMap>
+
+    <update id="createTableIfNotExists" statementType="STATEMENT">
+        CREATE TABLE IF NOT EXISTS contact_cache (
+            account TEXT NOT NULL,
+            group_name TEXT NOT NULL DEFAULT '',
+            username TEXT NOT NULL,
+            nickname TEXT,
+            signature TEXT,
+            sex INTEGER,
+            remarkname TEXT,
+            province TEXT,
+            city TEXT,
+            chatroomid INTEGER,
+            attrstatus INTEGER,
+            status INTEGER,
+            pyquanpin TEXT,
+            encrychatroomid TEXT,
+            displayname TEXT,
+            verifyflag INTEGER,
+            unifriend INTEGER,
+            contactflag INTEGER,
+            starfriend INTEGER,
+            headimgurl TEXT,
+            appaccountflag INTEGER,
+            membercount INTEGER,
+            remarkpyinitial TEXT,
+            snsflag INTEGER,
+            alias TEXT,
+            keyword TEXT,
+            hideinputbarflag INTEGER,
+            remarkpyquanpin TEXT,
+            uin INTEGER,
+            owneruin INTEGER,
+            isowner INTEGER,
+            pyinitial TEXT,
+            ticket TEXT,
+            type TEXT,
+            manual_create INTEGER,
+            update_time TEXT,
+            PRIMARY KEY (account, username)
+        )
+    </update>
+
+    <insert id="insertOrReplaceList">
+        INSERT OR REPLACE INTO contact_cache (
+            account, group_name, username, nickname, signature, sex, remarkname, province, city,
+            chatroomid, attrstatus, status, pyquanpin, encrychatroomid, displayname, verifyflag,
+            unifriend, contactflag, starfriend, headimgurl, appaccountflag, membercount,
+            remarkpyinitial, snsflag, alias, keyword, hideinputbarflag, remarkpyquanpin, uin,
+            owneruin, isowner, pyinitial, ticket, type, manual_create, update_time
+        )
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{account,jdbcType=VARCHAR},
+             #{item.groupName,jdbcType=VARCHAR},
+             #{item.username,jdbcType=VARCHAR},
+             #{item.nickname,jdbcType=VARCHAR},
+             #{item.signature,jdbcType=VARCHAR},
+             #{item.sex,jdbcType=TINYINT},
+             #{item.remarkname,jdbcType=VARCHAR},
+             #{item.province,jdbcType=VARCHAR},
+             #{item.city,jdbcType=VARCHAR},
+             #{item.chatroomid,jdbcType=INTEGER},
+             #{item.attrstatus,jdbcType=BIGINT},
+             #{item.status,jdbcType=INTEGER},
+             #{item.pyquanpin,jdbcType=VARCHAR},
+             #{item.encrychatroomid,jdbcType=VARCHAR},
+             #{item.displayname,jdbcType=VARCHAR},
+             #{item.verifyflag,jdbcType=INTEGER},
+             #{item.unifriend,jdbcType=INTEGER},
+             #{item.contactflag,jdbcType=INTEGER},
+             #{item.starfriend,jdbcType=INTEGER},
+             #{item.headimgurl,jdbcType=VARCHAR},
+             #{item.appaccountflag,jdbcType=INTEGER},
+             #{item.membercount,jdbcType=INTEGER},
+             #{item.remarkpyinitial,jdbcType=VARCHAR},
+             #{item.snsflag,jdbcType=INTEGER},
+             #{item.alias,jdbcType=VARCHAR},
+             #{item.keyword,jdbcType=VARCHAR},
+             #{item.hideinputbarflag,jdbcType=INTEGER},
+             #{item.remarkpyquanpin,jdbcType=VARCHAR},
+             #{item.uin,jdbcType=BIGINT},
+             #{item.owneruin,jdbcType=INTEGER},
+             #{item.isowner,jdbcType=INTEGER},
+             #{item.pyinitial,jdbcType=VARCHAR},
+             #{item.ticket,jdbcType=VARCHAR},
+             #{item.type,jdbcType=VARCHAR,typeHandler=org.apache.ibatis.type.EnumTypeHandler},
+             #{item.manualCreate,jdbcType=BOOLEAN},
+             #{updateTime,jdbcType=VARCHAR})
+        </foreach>
+    </insert>
+
+    <select id="selectContacts" resultMap="BaseResultMap">
+        SELECT * FROM contact_cache WHERE account = #{account} AND group_name = ''
+    </select>
+
+    <select id="selectMembers" resultMap="MemberResultMap">
+        SELECT * FROM contact_cache
+        WHERE account = #{account} AND group_name &lt;&gt; '' AND group_name IS NOT NULL
+    </select>
+
+    <delete id="deleteByAccount">
+        DELETE FROM contact_cache WHERE account = #{account}
+    </delete>
+</mapper>
