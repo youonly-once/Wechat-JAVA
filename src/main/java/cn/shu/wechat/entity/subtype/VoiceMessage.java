@@ -32,11 +32,17 @@ public class VoiceMessage extends Message implements ResourceMessageInterface {
     @TableField("voice_text")
     private String voiceText;
 
+    @TableField(exist = false)
+    /*
+      语音转发时发送出去的文件名
+     */
+    private String fileName;
+
     @Override
     public void prepareIncoming(AddMsgList msg) {
         msg.setPlainText("[语音]");
         setVoiceLength(msg.getVoiceLength());
-        setPlaintext("[语音]"+msg.getVoiceLength()+"秒");
+        setPlaintext("[语音]"+Math.max(1, Math.round(msg.getVoiceLength() / 1000.0))+"秒");
 
     }
 

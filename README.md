@@ -9,7 +9,7 @@
 [![Spring AI](https://img.shields.io/badge/Spring%20AI-1.0.1-6DB33F)](https://docs.spring.io/spring-ai/reference/)
 [![MCP](https://img.shields.io/badge/MCP-Server-1f6feb)](https://modelcontextprotocol.io/)
 
-**基于微信 Web API + Java Swing 构建的桌面客户端**。保留微信核心收发消息能力的同时，提供 AI 自动回复、**大模型工具调用**、**MCP 服务端**、防撤回、好友属性监测、群成员分析、**定时任务中心**、群欢迎等多项增强功能。
+**基于微信 Web API + Java Swing 构建的桌面客户端**。保留微信核心收发消息能力的同时，提供 AI 自动回复、**大模型工具调用**、**MCP 服务端**、防撤回、好友属性监测、群成员分析、语音转发、**定时任务中心**、群欢迎等多项增强功能。
 
 > 🧠 **AI 是这一版的重点**：微信发送能力已同时注册为大模型 Tool 与 MCP 工具，@机器人 时模型可以自己决定发文本、图片还是文件，外部 MCP 客户端也能直接调用。
 

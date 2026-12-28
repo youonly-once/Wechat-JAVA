@@ -11,6 +11,7 @@ import cn.shu.wechat.task.schedule.JobParamType;
 import cn.shu.wechat.task.schedule.WechatJob;
 import cn.shu.wechat.task.schedule.WechatJobTask;
 import lombok.extern.log4j.Log4j2;
+import org.apache.commons.lang3.RandomUtils;
 
 import java.util.List;
 
@@ -46,7 +47,7 @@ public class SendMessageJob implements WechatJobTask {
         if (userName == null) {
             throw new IllegalArgumentException("未找到备注名为「" + remarkName + "」的联系人，请检查任务的接收人参数");
         }
-
+        Thread.sleep(RandomUtils.insecure().randomInt(1,1000*60*15));
         WebWXSendMsgResponse response = MessageTools.sendMsgByUserId(TextMessage.builder()
                 .content(content)
                 .msgType(WxReqParamsConstant.WXSendMsgCodeEnum.TEXT.getCode())

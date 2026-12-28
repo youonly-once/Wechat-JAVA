@@ -2,12 +2,15 @@ package cn.shu.wechat.swing.frames;
 
 import cn.shu.wechat.api.ContactsTools;
 import cn.shu.wechat.api.MessageTools;
+import cn.shu.wechat.constant.WxRespConstant;
 import cn.shu.wechat.core.Core;
 import cn.shu.wechat.dto.response.msg.send.WebWXSendMsgResponse;
 import cn.shu.wechat.entity.Contacts;
 import cn.shu.wechat.entity.Message;
 import cn.shu.wechat.entity.RoomItem;
 import cn.shu.wechat.entity.SelectUserData;
+import cn.shu.wechat.entity.subtype.TextMessage;
+import cn.shu.wechat.entity.subtype.VoiceMessage;
 import cn.shu.wechat.swing.components.Colors;
 import cn.shu.wechat.swing.components.GBC;
 import cn.shu.wechat.swing.components.RCButton;
@@ -18,6 +21,7 @@ import cn.shu.wechat.utils.ChatUtil;
 import cn.shu.wechat.utils.ExecutorServiceUtil;
 import cn.shu.wechat.utils.FontUtil;
 import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 
 import javax.swing.*;
@@ -153,14 +157,31 @@ public class ForwardMsgDialog extends JDialog {
         ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
             WebWXSendMsgResponse wxCreateRoomResp;
             List<SelectUserData> successList = new ArrayList<>();
-            for (SelectUserData selectUserData : selectUserPanel.getSelectedUser()) {
-                Message newMsg = BeanUtils.instantiateClass(message.getClass());
-                BeanUtils.copyProperties(message, newMsg);
-                newMsg.setFromUsername(Core.getUserName());
-                newMsg.setToUsername(selectUserData.getUserName());
-                newMsg.setId(MessageTools.randomMessageId());
 
+            Message newMsg = BeanUtils.instantiateClass(message.getClass());
+            BeanUtils.copyProperties(message, newMsg);
+            newMsg.setFromUsername(Core.getUserName());
+            newMsg.setId(MessageTools.randomMessageId());
+            TextMessage textMessage = null;
+            if (newMsg instanceof VoiceMessage voiceMessage) {
+                voiceMessage.setFileName("来自"+(StringUtils.isNotEmpty(message.getFromRemarkname())?message.getFromRemarkname():message.getFromNickname())+"："+message.getPlaintext());
+                if (StringUtils.isNotEmpty(voiceMessage.getVoiceText())){
+                     textMessage = TextMessage.builder().msgType(WxRespConstant.WXReceiveMsgCodeEnum.MSGTYPE_TEXT.getCode())
+                        .content("转文本："+voiceMessage.getVoiceText())
+                        .plaintext(voiceMessage.getFileName())
+                        .fromUsername(Core.getUserName())
+                        .id(MessageTools.randomMessageId()).build();
+                }
+            }
+
+
+            for (SelectUserData selectUserData : selectUserPanel.getSelectedUser()) {
+                newMsg.setToUsername(selectUserData.getUserName());
                 wxCreateRoomResp = MessageTools.sendMsgByUserId(newMsg);
+                if (message instanceof VoiceMessage && textMessage != null) {
+                    textMessage.setToUsername(selectUserData.getUserName());
+                    MessageTools.sendMsgByUserId(textMessage);
+                }
                 if (wxCreateRoomResp != null && wxCreateRoomResp.getBaseResponse().getRet() == 0
                 ) {
                     successList.add(selectUserData);

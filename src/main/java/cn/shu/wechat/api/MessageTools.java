@@ -121,6 +121,7 @@ public class MessageTools {
 
                     case ContactsCardMessage m->  sendCardMsgByUserId(toUserName, content);
                     case FileOfAppMessage m-> sendAppMsgByUserId(toUserName, m.getFilePath(), content, callback);
+                    case VoiceMessage m-> sendAppMsgByUserId(toUserName, m.getFilePath(), null,m.getFileName(), callback);
                     default -> throw new IllegalStateException("Unexpected value: " + message);
                 };
                 String filePath = switch (message){
@@ -666,6 +667,9 @@ public class MessageTools {
      * @date 2017年5月10日 上午12:21:28
      */
     private static WebWXSendMsgResponse sendAppMsgByUserId(String userId, String filePath, String content, UploadTaskCallback callback) throws IOException, WebWXException, InterruptedException {
+        return sendAppMsgByUserId(userId,filePath,content,new File(filePath).getName(),callback);
+    }
+    private static WebWXSendMsgResponse sendAppMsgByUserId(String userId, String filePath, String content,String fileName, UploadTaskCallback callback) throws IOException, WebWXException, InterruptedException {
         String url = String.format(WxURLEnum.WEB_WX_SEND_APP_MSG.getUrl(), Core.getLoginResultData().getUrl(),
                 Core.getLoginResultData().getPassTicket());
         WebWXSendMsgRequest msgRequest = new WebWXSendMsgRequest();
@@ -677,7 +681,7 @@ public class MessageTools {
             String[] split = title.split("\\.");
             String fileext = "";
             if (split.length > 1) {
-                 fileext = title.split("\\.")[1];
+                fileext = title.split("\\.")[1];
             }
 
             WebWXUploadMediaResponse webWXUploadMediaResponse = webWxUploadMedia(filePath, Core.getUserName(), userId, callback);
@@ -685,7 +689,7 @@ public class MessageTools {
             attachid_ = webWXUploadMediaResponse.getMediaId();
             fileMd5 = webWXUploadMediaResponse.getFileMd5();
             content = "<appmsg appid='wxeb7ec651dd0aefa9' sdkver=''>" +
-                    "<title>" + title + "</title>" +
+                    "<title>" + fileName + "</title>" +
                     "<des></des>" +
                     "<action></action>" +
                     "<type>6</type>" +
@@ -735,7 +739,6 @@ public class MessageTools {
         webWXSendMsgResponse.setMediaId(attachid_.toString());
         return webWXSendMsgResponse;
     }
-
     /**
      * 发送APP消息
      *
