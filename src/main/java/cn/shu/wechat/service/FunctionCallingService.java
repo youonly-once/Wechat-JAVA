@@ -339,7 +339,7 @@ public class FunctionCallingService {
     /**
      * 获取最近聊天记录，工具结果只能是文本，图片等非文本消息用占位符表示
      */
-    @Tool("获取当前会话最近N条聊天记录，图片等非文本消息以占位符表示")
+    @Tool("按时间倒序获取当前会话最近N条聊天记录，图片等非文本消息以占位符表示")
     public String getRecentChatMessages(
             @P("要获取的聊天条数，例如 20") int count) {
         return safeRun(() -> {
