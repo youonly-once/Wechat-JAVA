@@ -430,6 +430,10 @@ public final class LoginFrame extends JFrame {
 
 
             showMessage("登陆成功，微信初始化...");
+
+
+
+
             //保存登录信息
             LoginInfo loginInfo = new LoginInfo();
             loginInfo.setUuid(Core.getUuid());
@@ -442,7 +446,9 @@ public final class LoginFrame extends JFrame {
 
             WxInitResponse wxInitResponse = loginService.webWxInit();
             //扫码登录后清空上次的联系人缓存，后续同步只做增量更新
-            loginService.resetContactCache();
+            LoginSession session = loginSessionRepository.loadActiveSession();
+            String account = session.getAccount();
+            loginService.resetContactCache(account);
             afterLogin(wxInitResponse, dHImg);
         } catch (Exception e) {
             log.error(e.getMessage(),e);

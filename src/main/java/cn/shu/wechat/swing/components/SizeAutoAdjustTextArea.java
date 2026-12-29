@@ -46,6 +46,7 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
     private int emojiSize = 20;
     private MouseAdapter mouseAdapter;
     private static final Pattern wxEmojiPattern = Pattern.compile("(\\[.*?\\])");
+    private static final Pattern referencePattern = Pattern.compile("「(.*)」(?:<br/>|\\n)- - - - - - - - - - - - - - -(?:<br/>|\\n)(.*)");
     @Setter
     private boolean parseUrl = false;
     private MouseMotionAdapter mouseMotionListener;
@@ -71,14 +72,15 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
     }
     @Override
     public void setText(String t) {
-        if (t == null) {
+        if (t == null || t.isEmpty()) {
             return;
         }
 
         // 本组件只用于展示（消息正文、发送者昵称、附件名、联系人信息等），
         // 先把外部数据里残留的表情 span 等 HTML 片段转成纯文本，避免标签被原样画出来
         t = HtmlTextUtil.toDisplayText(t);
-
+        ReferenceInfo reference = findReference(t);
+        t = reference.getText();
         // 每一行的信息
         List<Line> lineEmojiInfoList = parseLineEmojiInfo(t);
 
@@ -126,7 +128,7 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
             // 解析网址
             highlightUrls(t);
         }
-
+        downplayReference(reference);
         // 微软雅黑缺字形的 emoji 等字符改用回退字体，避免显示成方框；须在网址高亮之后执行
         try {
             FontFallback.applyToDocument(getStyledDocument(), getFont());
@@ -207,6 +209,38 @@ public class SizeAutoAdjustTextArea extends JIMSendTextPane {
 
         return new Dimension(maxLineWidth, totalHeight);
     }
+    private ReferenceInfo findReference(String text) {
+        Matcher matcher = referencePattern.matcher(text);
+        ReferenceInfo referenceInfo = new ReferenceInfo();
+        if (matcher.find()) {
+            referenceInfo.setStart((matcher.group(2)+"\n").length());
+            referenceInfo.setEnd((matcher.group(2)+"\n"+matcher.group(1)).length());
+            referenceInfo.setText(matcher.group(2)+"\n"+matcher.group(1));
+            referenceInfo.setMatch(true);
+            return referenceInfo;
+        }
+        referenceInfo.setText(text);
+        return referenceInfo;
+    }
+
+    private void downplayReference(ReferenceInfo referenceInfo){
+        if (referenceInfo.match) {
+            SimpleAttributeSet bSet = new SimpleAttributeSet();
+            StyleConstants.setForeground(bSet, Color.gray);
+            StyleConstants.setFontSize(bSet, 14);
+            StyledDocument doc = getStyledDocument();
+            doc.setCharacterAttributes(referenceInfo.start, referenceInfo.end-referenceInfo.start, bSet, false);
+
+        }
+    }
+    @Data
+    class ReferenceInfo {
+        boolean match;
+        int start;
+        int end;
+        String text;
+    }
+
     /**
      * 网址高亮
      *

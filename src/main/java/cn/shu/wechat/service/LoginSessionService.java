@@ -152,6 +152,7 @@ public class LoginSessionService {
         session.setLoginTime(loginTime);
         session.setUpdateTime(System.currentTimeMillis());
         session.setStatus(LoginSession.STATUS_ACTIVE);
+        session.setAccount(Core.getUserName());
         try {
             loginSessionMapper.insertOrReplace(SESSION_ID, session);
             return true;

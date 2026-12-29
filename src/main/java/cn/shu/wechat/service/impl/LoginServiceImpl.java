@@ -639,8 +639,8 @@ public class LoginServiceImpl implements LoginService {
 
 
     @Override
-    public void resetContactCache() {
-        contactRepository.clearAccount();
+    public void resetContactCache(String account) {
+        contactRepository.clearAccount(account);
         log.info("扫码登录，已清空本地联系人缓存");
     }
 

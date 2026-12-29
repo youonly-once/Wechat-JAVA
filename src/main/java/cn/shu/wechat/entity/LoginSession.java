@@ -13,7 +13,7 @@ public class LoginSession {
     public static final String STATUS_ACTIVE = "ACTIVE";
     /** 会话状态：已失效，需重新扫码 */
     public static final String STATUS_EXPIRED = "EXPIRED";
-
+    private String account;
     private String uin;
     private String uuid;
     private String skey;

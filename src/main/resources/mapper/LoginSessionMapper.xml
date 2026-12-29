@@ -4,6 +4,7 @@
 
     <resultMap id="BaseResultMap" type="cn.shu.wechat.entity.LoginSession">
         <result column="uin" jdbcType="VARCHAR" property="uin"/>
+        <result column="account" jdbcType="VARCHAR" property="account"/>
         <result column="uuid" jdbcType="VARCHAR" property="uuid"/>
         <result column="skey" jdbcType="VARCHAR" property="skey"/>
         <result column="wxsid" jdbcType="VARCHAR" property="wxsid"/>
@@ -25,6 +26,7 @@
         CREATE TABLE IF NOT EXISTS login_session (
             id INTEGER PRIMARY KEY,
             uin TEXT,
+            account TEXT,
             uuid TEXT,
             skey TEXT,
             wxsid TEXT,
@@ -49,10 +51,11 @@
 
     <insert id="insertOrReplace">
         INSERT OR REPLACE INTO login_session
-            (id, uin, uuid, skey, wxsid, wxuin, pass_ticket, device_id, base_url, file_url,
+            (id, uin,account, uuid, skey, wxsid, wxuin, pass_ticket, device_id, base_url, file_url,
              sync_url, sync_key, sync_check_key, cookies, login_time, update_time, status)
         VALUES (#{id},
                 #{session.uin,jdbcType=VARCHAR},
+                #{session.account,jdbcType=VARCHAR},
                 #{session.uuid,jdbcType=VARCHAR},
                 #{session.skey,jdbcType=VARCHAR},
                 #{session.wxsid,jdbcType=VARCHAR},

@@ -150,8 +150,7 @@ public class ContactService {
     /**
      * 异步清空当前登录账号的联系人缓存，只在扫码登录后调用，用于丢弃上一个账号/上一次登录的残留数据
      */
-    public void clearAccount() {
-        String account = Core.getUserName();
+    public void clearAccount(String account) {
         if (StringUtils.isBlank(account)) {
             return;
         }

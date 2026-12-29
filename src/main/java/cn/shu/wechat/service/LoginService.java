@@ -117,7 +117,8 @@ public interface LoginService {
     /**
      * 扫码登录后清空本地联系人缓存，后续同步只做插入/更新
      */
-    void resetContactCache();
+
+    void resetContactCache(String account);
 
     boolean WebWxBatchGetContact(Set<String> groupName) throws IOException, InterruptedException;
 
