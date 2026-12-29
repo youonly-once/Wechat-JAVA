@@ -16,6 +16,8 @@ import java.awt.geom.Arc2D;
 import java.awt.geom.Line2D;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.util.HashSet;
+import java.util.Set;
 
 
 /**
@@ -107,6 +109,11 @@ public class ImageViewerFrame extends JFrame {
      * 图片加载请求代次，防止快速翻页时旧图异步返回后覆盖新图
      */
     private int requestGeneration;
+
+    /**
+     * 已经用系统看图程序打开过的图片路径，避免反复翻页时重复拉起外部程序
+     */
+    private final Set<String> externallyOpenedPaths = new HashSet<>();
 
     private boolean disposed;
 
@@ -476,16 +483,44 @@ public class ImageViewerFrame extends JFrame {
         final File file = new File(item.getPath());
         ExecutorServiceUtil.getGlobalExecutorService().submit(() -> {
             BufferedImage image = null;
+            boolean unsupported = false;
             if (file.exists() && file.length() > 0) {
                 try {
                     image = ImageIO.read(file);
                 } catch (IOException e) {
                     log.warn("读取图片失败：{}，{}", file.getAbsolutePath(), e.getMessage());
+                } catch (RuntimeException e) {
+                    // 部分损坏的图片会让解码器抛出非受检异常，这里兜底避免窗口一直空白
+                    log.warn("读取图片失败：{}", file.getAbsolutePath(), e);
                 }
+                // 消息图片统一按 .gif 后缀保存，后缀不可信；ImageIO 解不出来说明是 WebP 等内置不支持的格式
+                unsupported = image == null;
             }
             BufferedImage finalImage = image;
-            SwingUtilities.invokeLater(() -> applyImage(finalImage, generation));
+            boolean finalUnsupported = unsupported;
+            SwingUtilities.invokeLater(() -> {
+                if (finalUnsupported) {
+                    openWithSystemViewer(file, generation);
+                } else {
+                    applyImage(finalImage, generation);
+                }
+            });
         });
+    }
+
+    /**
+     * 内置解码器不支持的图片（例如后缀为 .gif 实际是 WebP）：窗口内给出提示，并改用系统看图程序打开
+     */
+    private void openWithSystemViewer(File file, int generation) {
+        if (disposed || generation != requestGeneration) {
+            return;
+        }
+        imageLabel.showMessage("该图片格式暂不支持预览，已用系统看图程序打开");
+        updateNavigation();
+        String path = file.getAbsolutePath();
+        if (externallyOpenedPaths.add(path)) {
+            FileUtil.openFileWithDefaultApplication(path);
+        }
     }
 
     private void applyImage(Image image, int generation) {

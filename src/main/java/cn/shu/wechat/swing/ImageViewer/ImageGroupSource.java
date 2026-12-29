@@ -107,8 +107,13 @@ public class ImageGroupSource {
      */
     public static ImageGroupSource fromChat(String roomId, List<Message> messages, Message clicked) {
         ImageGroupSource source = new ImageGroupSource(roomId);
+        boolean clickedIncluded = false;
         for (Message message : messages) {
-            if (!(message instanceof ImageMessage imageMessage) || message instanceof EmoticonMessage) {
+            if (!(message instanceof ImageMessage imageMessage)) {
+                continue;
+            }
+            // 表情默认不进入图片组；但被点击的那张必须加入，否则定位不到当前位置，会显示成组内第一张
+            if (message instanceof EmoticonMessage && !isClicked(message, clicked)) {
                 continue;
             }
             String path = imageMessage.getFilePath();
@@ -120,10 +125,19 @@ public class ImageGroupSource {
             }
             if (isClicked(message, clicked)) {
                 source.index = source.items.size();
+                clickedIncluded = true;
             }
             source.items.add(new ImageItem(message.getId(), path, null));
             if (message.getId() != null) {
                 source.loadedMessageIds.add(message.getId());
+            }
+        }
+        // 被点击的图片不在已加载消息里（例如路径为空）时，单独预览它，避免错误地显示别的图片
+        if (!clickedIncluded && clicked instanceof ImageMessage clickedImage) {
+            String path = StringUtils.isNotEmpty(clickedImage.getFilePath())
+                    ? clickedImage.getFilePath() : clickedImage.getSlavePath();
+            if (StringUtils.isNotEmpty(path)) {
+                return single(path);
             }
         }
         if (source.items.isEmpty()) {
