@@ -545,7 +545,7 @@ public class LoginServiceImpl implements LoginService {
                         case LOGIN_OTHERWHERE: {
                             log.warn(syncCheckRetCodeEnum.getType());
                             // 会话已失效，标记后下次启动直接走扫码登录
-                            loginSessionRepository.markExpired();
+                           // loginSessionRepository.markExpired();
                             //重启客户端
                             //WeChatStater.restartApplication();
                             break;
