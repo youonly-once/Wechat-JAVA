@@ -54,7 +54,14 @@ public class LoginSessionService {
         }
         Runtime.getRuntime().addShutdownHook(new Thread(this::flushOnShutdown, "login-session-flush"));
     }
-
+    public LoginSession loadSession() {
+        try {
+            return loginSessionMapper.selectById(SESSION_ID);
+        } catch (Exception e) {
+            log.error("读取登录会话失败", e);
+            return null;
+        }
+    }
     /**
      * 读取有效会话，供启动时尝试自动登录
      *

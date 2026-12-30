@@ -446,7 +446,7 @@ public final class LoginFrame extends JFrame {
 
             WxInitResponse wxInitResponse = loginService.webWxInit();
             //扫码登录后清空上次的联系人缓存，后续同步只做增量更新
-            LoginSession session = loginSessionRepository.loadActiveSession();
+            LoginSession session = loginSessionRepository.loadSession();
             String account = session.getAccount();
             loginService.resetContactCache(account);
             afterLogin(wxInitResponse, dHImg);

@@ -44,7 +44,7 @@ public class WechatMessageTools {
     /**
      * 通过工具发送的文本消息，末尾统一追加该标记，便于接收方区分 AI 自动回复
      */
-    private static final String AI_REPLY_SUFFIX = "\n【本消息由AI生成并由对方确认后自动发送】";
+    private static final String AI_REPLY_SUFFIX = "\n【本消息由AI生成并由对方确认后自动发送】\n";
 
     /**
      * 单次查询历史消息的最大条数，避免返回内容过大
