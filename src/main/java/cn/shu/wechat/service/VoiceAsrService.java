@@ -13,7 +13,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.io.FileInputStream;
+import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -40,14 +40,14 @@ public class VoiceAsrService {
         String format = "mp3";
         int sampleRate = 16000;
         //注释提高效率
-//        try( FFmpegFrameGrabber grabber =
-//                 new FFmpegFrameGrabber(filePath)){
-//        grabber.start();
-//            format = grabber.getFormat();
-//             sampleRate = grabber.getSampleRate();
-//        } catch (FrameGrabber.Exception e) {
-//            log.error(e.getMessage());
-//        }
+        try( FFmpegFrameGrabber grabber =
+                 new FFmpegFrameGrabber(filePath)){
+        grabber.start();
+            format = grabber.getFormat();
+             sampleRate = grabber.getSampleRate();
+        } catch (FrameGrabber.Exception e) {
+            log.error(e.getMessage());
+        }
         recognize(filePath,format,sampleRate,onUpdate,onComplete,onError);
 
     }
@@ -90,7 +90,7 @@ public class VoiceAsrService {
             Path path = Paths.get(filePath);
             try (FileInputStream fis = new FileInputStream(path.toFile())) {
                 // 3200 字节 ≈ 16kHz × 200ms
-                byte[] buffer = new byte[3200];
+                byte[] buffer = new byte[sampleRate*2];
                 int bytesRead;
                 while ((bytesRead = fis.read(buffer)) != -1) {
                     ByteBuffer byteBuffer = ByteBuffer.wrap(buffer, 0, bytesRead);
