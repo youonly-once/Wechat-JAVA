@@ -59,6 +59,20 @@
 
 
     <dependencies>
+        <!--ACP CLIENT-->
+        <dependency>
+            <groupId>com.agentclientprotocol</groupId>
+            <artifactId>acp-core</artifactId>
+            <version>0.84.0</version>
+        </dependency>
+        <!-- Jackson 2 (com.fasterxml.jackson.databind) -->
+        <dependency>
+            <groupId>com.agentclientprotocol</groupId>
+            <artifactId>acp-json-jackson2</artifactId>
+            <version>0.84.0</version>
+        </dependency>
+
+
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>dashscope-sdk-java</artifactId>
