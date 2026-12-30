@@ -145,10 +145,18 @@ public class MainFrame extends JFrame {
 
             @Override
             public void mousePressed(MouseEvent e) {
-                if (e.getButton() != MouseEvent.BUTTON1) {
-                    super.mouseClicked(e);
+                // 右键显示 Swing 菜单
+                if (e.getButton() == MouseEvent.BUTTON3) {
+                    showTrayPopupMenu(
+                            e.getXOnScreen(),
+                            e.getYOnScreen()
+                    );
                     return;
                 }
+                if (e.getButton() == MouseEvent.BUTTON1) {
+
+
+
                 // 显示主窗口
                 if (isLock){
                    lock();
@@ -164,40 +172,207 @@ public class MainFrame extends JFrame {
 
 
                 super.mouseClicked(e);
+                }
             }
         });
 
-        PopupMenu menu = new PopupMenu();
-
-        MenuItem exitItem = new MenuItem("退出");
-        exitItem.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                WeChatTool.webWXLogOut();
-                System.exit(1);
-            }
-        });
-
-        MenuItem showItem = new MenuItem("打开微信");
-        showItem.addActionListener(
-                e -> {
-                    if (isLock)lock();
-                    else unLock();
-                });
-        MenuItem lockItem = new MenuItem("锁屏");
-        lockItem.addActionListener(
-                e -> lock());
-
-        menu.add(showItem);
-        menu.add(lockItem);
-        menu.add(exitItem);
-
-        // 监听托盘图标鼠标事件
-        trayIcon.setPopupMenu(menu);
+//        JPopupMenu menu = new JPopupMenu();
+//
+//        JMenuItem  exitItem = new JMenuItem ("退出");
+//        exitItem.addActionListener(new ActionListener() {
+//            @Override
+//            public void actionPerformed(ActionEvent e) {
+//               // WeChatTool.webWXLogOut();
+//                System.exit(0);
+//            }
+//        });
+//
+//        JMenuItem  exitMandatoryItem = new JMenuItem ("强制退出");
+//        exitMandatoryItem.addActionListener(new ActionListener() {
+//            @Override
+//            public void actionPerformed(ActionEvent e) {
+//                // WeChatTool.webWXLogOut();
+//                System.exit(1);
+//            }
+//        });
+//
+//        JMenuItem  reLogin = new JMenuItem ("重新登录");
+//        reLogin.addActionListener(new ActionListener() {
+//            @Override
+//            public void actionPerformed(ActionEvent e) {
+//                WeChatTool.webWXLogOut();
+//                System.exit(1);
+//            }
+//        });
+//
+//        JMenuItem  showItem = new JMenuItem ("打开微信");
+//        showItem.addActionListener(
+//                e -> {
+//                    if (isLock)lock();
+//                    else unLock();
+//                });
+//        JMenuItem  lockItem = new JMenuItem ("锁屏");
+//        lockItem.addActionListener(
+//                e -> lock());
+//
+//        menu.add(showItem);
+//        menu.add(lockItem);
+//        menu.add(reLogin);
+//        menu.add(exitMandatoryItem);
+//        menu.add(exitItem);
+//
+//        // 监听托盘图标鼠标事件
+//        trayIcon.setPopupMenu(menu);
         systemTray.add(trayIcon);
 
     }
+    private void showTrayPopupMenu(int x, int y) {
+        SwingUtilities.invokeLater(() -> {
 
+            JWindow window = new JWindow();
+            JPanel anchor = new JPanel();
+
+
+
+            JPopupMenu menu = new JPopupMenu();
+
+            Font font = FontUtil.getDefaultFont();
+
+            menu.setFont(font);
+
+            JMenuItem showItem = new JMenuItem("打开微信");
+            JMenuItem lockItem = new JMenuItem("锁屏");
+            JMenuItem exitItem = new JMenuItem("退出");
+            JMenuItem exitMandatoryItem = new JMenuItem("强制退出");
+            JMenuItem reLogin = new JMenuItem("重新登录");
+
+            JMenuItem[] items = {
+                    showItem,
+                    lockItem,
+                    reLogin,
+                    exitMandatoryItem,
+                    exitItem
+            };
+
+            for (JMenuItem item : items) {
+                item.setFont(font);
+                menu.add(item);
+            }
+
+            showItem.addActionListener(e -> {
+                if (isLock) {
+                    lock();
+                } else {
+                    setVisible(true);
+                    setState(JFrame.NORMAL);
+                }
+            });
+
+            lockItem.addActionListener(e -> lock());
+
+            exitItem.addActionListener(e -> System.exit(0));
+
+            exitMandatoryItem.addActionListener(e -> System.exit(1));
+
+            reLogin.addActionListener(e -> {
+                WeChatTool.webWXLogOut();
+                System.exit(1);
+            });
+            window.setContentPane(anchor);
+
+            window.setContentPane(anchor);
+            window.setSize(1, 1);
+            window.setLocation(x, y - menu.getPreferredSize().height);
+
+// 防止重复释放
+            final boolean[] disposed = {false};
+
+// 统一关闭窗口
+            Runnable closeWindow = () -> {
+                if (!disposed[0]) {
+                    disposed[0] = true;
+                    window.dispose();
+                }
+            };
+
+// 全局监听鼠标点击和移动
+            AWTEventListener mouseListener = event -> {
+
+                if (!(event instanceof MouseEvent)) {
+                    return;
+                }
+
+                MouseEvent mouseEvent = (MouseEvent) event;
+
+                int id = mouseEvent.getID();
+
+                // 只处理鼠标按下和移动
+                if (id != MouseEvent.MOUSE_PRESSED
+                        && id != MouseEvent.MOUSE_MOVED) {
+                    return;
+                }
+
+                if (!menu.isVisible()) {
+                    return;
+                }
+
+                Point point = mouseEvent.getLocationOnScreen();
+
+                // 获取菜单真实屏幕坐标
+                Point menuLocation = menu.getLocationOnScreen();
+
+                Rectangle menuBounds = new Rectangle(
+                        menuLocation.x,
+                        menuLocation.y,
+                        menu.getWidth(),
+                        menu.getHeight()
+                );
+
+                // 菜单外点击或鼠标移动到菜单外
+                if (!menuBounds.contains(point)) {
+                    menu.setVisible(false);
+                }
+            };
+
+// 注册全局鼠标监听
+            Toolkit.getDefaultToolkit().addAWTEventListener(
+                    mouseListener,
+                    AWTEvent.MOUSE_EVENT_MASK
+                            | AWTEvent.MOUSE_MOTION_EVENT_MASK
+            );
+
+// 菜单关闭后清理监听
+            menu.addPopupMenuListener(
+                    new javax.swing.event.PopupMenuListener() {
+
+                        @Override
+                        public void popupMenuWillBecomeVisible(
+                                javax.swing.event.PopupMenuEvent e) {
+                        }
+
+                        @Override
+                        public void popupMenuWillBecomeInvisible(
+                                javax.swing.event.PopupMenuEvent e) {
+                            Toolkit.getDefaultToolkit()
+                                    .removeAWTEventListener(mouseListener);
+                            closeWindow.run();
+                        }
+
+                        @Override
+                        public void popupMenuCanceled(
+                                javax.swing.event.PopupMenuEvent e) {
+                            Toolkit.getDefaultToolkit()
+                                    .removeAWTEventListener(mouseListener);
+                            closeWindow.run();
+                        }
+                    }
+            );
+
+            window.setVisible(true);
+            menu.show(anchor, 0, 0);
+
+        });
+    }
     /**
      * 显示通知
      *
