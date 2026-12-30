@@ -558,7 +558,7 @@ public class LoginServiceImpl implements LoginService {
                             log.error(syncCheckRetCodeEnum.getType());
                             if (syncCheckRetCodeEnum == WxRespConstant.SyncCheckRetCodeEnum.TICKET_ERROR
                                     || syncCheckRetCodeEnum == WxRespConstant.SyncCheckRetCodeEnum.NOT_LOGIN_WARN) {
-                                loginSessionRepository.markExpired();
+                               // loginSessionRepository.markExpired();
                             }
                             break;
                         }
